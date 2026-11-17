@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block heading %}기상기술자료 검색{% endblock %}
+{% block sub %}규정·교범·사례·예보문·영상 분석 통합 검색 · 취급 등급({{ profile.get_clearance_display }}) 이하 자료만 표시{% endblock %}
+{% block content %}
+<form class="filters">
+  <input name="q" value="{{ q }}" placeholder="예: 복사안개 발생 조건" class="grow" maxlength="200">
+  {% for val, label in type_choices %}<label><input type="checkbox" name="type" value="{{ val }}" {% if val in types %}checked{% endif %}> {{ label }}</label>{% endfor %}
+  <button class="btn primary">검색</button>
+</form>
+{% if q %}
+<p class="muted">「{{ q }}」 검색 결과 {{ hits|length }}건 (BM25 키워드 검색 · 운영 시 벡터+키워드 하이브리드)</p>
+{% for h, snip in hits %}
+<div class="card hit"><a href="{{ h.entry.url }}"><b>{{ h.entry.title }}</b></a>
+<span class="badge">{{ h.entry.get_data_type_display }}</span> <span class="badge cls-{{ h.entry.classification }}">{{ h.entry.get_classification_display }}</span>
+<span class="muted small">{{ h.entry.valid_time|date:"Y-m-d H:i" }} · {{ h.entry.source }} · 점수 {{ h.score|floatformat:2 }}</span>
+<p>{{ snip }}</p></div>
+{% empty %}<p class="muted">결과 없음</p>{% endfor %}
+{% endif %}
+{% endblock %}

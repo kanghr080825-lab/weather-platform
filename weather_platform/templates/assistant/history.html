@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block heading %}질의 이력{% endblock %}
+{% block sub %}모든 질의·답변·근거는 감사 로그와 함께 보관됩니다{% endblock %}
+{% block content %}
+<table class="grid-table"><tr><th>시작</th><th>첫 질문</th><th>메시지</th><th></th></tr>
+{% for s in sessions %}<tr><td>{{ s.created_at|date:"m-d H:i" }}</td><td>{{ s.title|default:"(빈 대화)" }}</td><td>{{ s.messages.all|length }}</td>
+<td><a class="btn" href="{% url 'assistant:open_session' s.pk %}">열기</a></td></tr>
+{% empty %}<tr><td colspan="4" class="muted">이력 없음</td></tr>{% endfor %}</table>
+{% endblock %}

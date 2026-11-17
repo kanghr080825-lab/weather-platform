@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block heading %}광명제원{% endblock %}
+{% block sub %}{{ year }}년 {{ month }}월 {{ station.name }} 일출·일몰·박명 (근사식, ±2분) · 월출·월몰은 2단계{% endblock %}
+{% block content %}
+<form class="filters">
+  <label>기지 <select name="station">{% for s in stations %}<option value="{{ s.code }}" {% if s == station %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>
+  <label>년 <input type="number" name="year" value="{{ year }}" min="2000" max="2100" class="w6"></label>
+  <label>월 <select name="month">{% for m in months %}<option value="{{ m }}" {% if m == month %}selected{% endif %}>{{ m }}월</option>{% endfor %}</select></label>
+  <button class="btn primary">조회</button>
+</form>
+<table class="grid-table small">
+<tr><th>일</th><th>BMNT<br><small>항해박명 시작</small></th><th>시민박명 시작</th><th>일출</th><th>남중</th><th>일몰</th><th>시민박명 종료</th><th>EENT<br><small>항해박명 종료</small></th></tr>
+{% for r in rows %}<tr class="{% if r.date == today %}today{% endif %}"><td>{{ r.date|date:"d (D)" }}</td>
+<td>{{ r.bmnt|time:"H:i" }}</td><td>{{ r.civil_begin|time:"H:i" }}</td><td><b>{{ r.sunrise|time:"H:i" }}</b></td><td>{{ r.transit|time:"H:i" }}</td>
+<td><b>{{ r.sunset|time:"H:i" }}</b></td><td>{{ r.civil_end|time:"H:i" }}</td><td>{{ r.eent|time:"H:i" }}</td></tr>{% endfor %}
+</table>
+{% endblock %}

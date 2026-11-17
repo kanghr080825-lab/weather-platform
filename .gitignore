@@ -1,0 +1,10 @@
+# 환경·대용량 자료는 저장소에서 제외 (코드만 백업)
+.venv/
+SAT_data/
+RADAR_data/
+surface/
+pdf/
+~$*
+__pycache__/
+*.pyc
+.claude/settings.local.json

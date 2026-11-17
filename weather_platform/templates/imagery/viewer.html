@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% load static %}
+{% block heading %}{{ kind.label }}{% endblock %}
+{% block sub %}{% if current %}{{ current.product }} · {{ current.source }}{% endif %}{% endblock %}
+{% block content %}
+{% if frames %}
+<div class="viewer">
+  <div class="card">
+    <div class="frame-bar"><button class="btn" id="playBtn">▶</button>
+      <input type="range" id="frameSlider" min="0" max="{{ frames|length|add:'-1' }}" value="{{ frames|length|add:'-1' }}">
+      <b id="frameTime"></b></div>
+    <div class="frame-box">{% for f in frames %}<img src="{{ f.image.url }}" data-time="{{ f.valid_time|date:'m-d H:i' }} KST" alt="{{ f }}" class="frame {{ kind.value }}{% if forloop.last %} on{% endif %}">{% endfor %}</div>
+  </div>
+  <div class="card">
+    <h3>AI 분석 캡션 <small class="muted">(색인되어 대화 검색에 사용)</small></h3>
+    <p>{{ current.caption|default:"-" }}</p>
+    {% if detections %}
+    <h3>자동 탐지 (FR-10)</h3>
+    <table class="grid-table small"><tr><th>유형</th><th>최대(dBZ)</th><th>위치</th><th>면적</th><th>이동</th></tr>
+    {% for d in detections %}<tr><td>{{ d.label }}</td><td>{{ d.max_value|floatformat:0 }}</td><td>{{ d.lat }}N {{ d.lon }}E</td>
+    <td>{{ d.area_km2|floatformat:0 }}km²</td><td>{% if d.motion_dir is not None %}{{ d.motion_dir }}° {{ d.motion_kt }}kt{% else %}-{% endif %}</td></tr>{% endfor %}</table>
+    <p class="muted small">탐지 모델: {{ detections.0.model_name }} (운영 시 객체탐지 모델로 교체)</p>
+    {% endif %}
+  </div>
+</div>
+{% else %}<p class="muted">영상 없음</p>{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/viewer.js' %}"></script>{% endblock %}

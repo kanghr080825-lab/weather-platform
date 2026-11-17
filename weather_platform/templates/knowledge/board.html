@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block heading %}기상기후 주요기사{% endblock %}
+{% block content %}
+<table class="grid-table"><tr><th>번호</th><th>제목</th><th>작성자</th><th>작성일</th><th>조회</th></tr>
+{% for d in page %}<tr><td>{{ d.pk }}</td><td><a href="{% url 'knowledge:detail' d.pk %}">{{ d.title }}</a></td><td>{{ d.author }}</td>
+<td>{{ d.published_at|date:"Y-m-d" }}</td><td>{{ d.views }}</td></tr>
+{% empty %}<tr><td colspan="5" class="muted">게시물 없음</td></tr>{% endfor %}</table>
+<div class="pager">{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">이전</a>{% endif %}
+{{ page.number }} / {{ page.paginator.num_pages }}{% if page.has_next %} <a href="?page={{ page.next_page_number }}">다음</a>{% endif %}</div>
+{% endblock %}

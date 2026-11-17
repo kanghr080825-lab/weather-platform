@@ -1,0 +1,26 @@
+{% load static %}<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로그인 - {{ PLATFORM_NAME }}</title><link rel="stylesheet" href="{% static 'css/app.css' %}"></head>
+<body class="login-page">
+<main class="login-box">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="19" fill="#1a73c9"/>
+      <path d="M11 25.5h17a5 5 0 0 0 .4-10 7 7 0 0 0-13.3 1.6A4.3 4.3 0 0 0 11 25.5z" fill="#fff"/>
+      <path d="M9 30.5l22-4" stroke="#7fd0ff" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>
+    <span class="brand-text"><strong>통합작전기상지원</strong></span>
+  </div>
+  <h1>{{ PLATFORM_NAME }}</h1>
+  <p class="muted small">국방망 전용 · 인가된 사용자만 접속</p>
+  {% if form.errors %}<div class="flash flash-error">아이디 또는 비밀번호가 올바르지 않습니다.</div>{% endif %}
+  <form method="post">{% csrf_token %}
+    <label>아이디<input name="username" autofocus autocomplete="username" required></label>
+    <label>비밀번호<input type="password" name="password" autocomplete="current-password" required></label>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn primary wide">로그인</button>
+  </form>
+  <p class="muted small">데모 계정 안내는 README.md 참고</p>
+</main>
+</body></html>

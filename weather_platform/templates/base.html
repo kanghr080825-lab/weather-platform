@@ -1,0 +1,124 @@
+{% load static %}<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% if NAV_CURRENT %}{{ NAV_CURRENT.label }} - {% endif %}{{ PLATFORM_NAME }}{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+{% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#main">본문 바로가기</a>
+
+<div class="util-bar">
+  <div class="wrap util-row">
+    <span class="slogan">관측에서 결심까지, 하나로 잇는 작전기상정보</span>
+    {% if user.is_authenticated %}
+    <div class="util">
+      <span class="badge role-{{ profile.role }}">{{ profile.get_role_display }}</span>
+      <strong>{{ user.first_name|default:user.username }}</strong>
+      <span class="util-sep">취급 {{ profile.get_clearance_display }}</span>
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">체계관리</a>{% endif %}
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="util-btn">로그아웃</button></form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="brand" href="{% url 'core:home' %}" aria-label="{{ PLATFORM_NAME }} 홈">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="19" fill="#1a73c9"/>
+        <path d="M11 25.5h17a5 5 0 0 0 .4-10 7 7 0 0 0-13.3 1.6A4.3 4.3 0 0 0 11 25.5z" fill="#fff"/>
+        <path d="M9 30.5l22-4" stroke="#7fd0ff" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-text"><strong>통합작전기상지원</strong><small>{{ PLATFORM_NAME }}</small></span>
+    </a>
+
+    <input type="checkbox" id="navToggle" class="nav-toggle" aria-label="메뉴 열기">
+    <label for="navToggle" class="nav-burger" aria-hidden="true"><span></span><span></span><span></span></label>
+
+    <nav class="gnb" aria-label="주 메뉴">
+      <ul>
+        {% for g in NAV %}
+        <li class="gnb-item{% if g.active %} active{% endif %}">
+          <a class="gnb-link" href="{{ g.links.0.href }}">{{ g.group }}</a>
+          <div class="gnb-sub{% if g.sections|length > 1 %} multi{% endif %}">
+            {% for s in g.sections %}<div class="gnb-sec">
+              {% if s.title %}<span class="gnb-sec-title">{{ s.title }}</span>{% endif %}
+              {% for l in s.links %}<a href="{{ l.href }}" class="{% if l.active %}active{% endif %}{% if l.planned %} planned{% endif %}"{% if l.active %} aria-current="page"{% endif %}>{{ l.label }}{% if l.planned %}<em>예정</em>{% endif %}</a>{% endfor %}
+            </div>{% endfor %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </nav>
+
+    <div class="head-tools">
+      <form class="ask-mini" action="{% url 'assistant:chat' %}" method="get" role="search">
+        <input name="q" maxlength="1000" placeholder="AI 기상비서에게 질문" aria-label="AI 기상비서에게 질문">
+        <button aria-label="질문하기"><svg viewBox="0 0 24 24" width="20" height="20"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      </form>
+      <details class="allmenu">
+        <summary aria-label="전체메뉴"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>전체메뉴</span></summary>
+        <div class="allmenu-panel">
+          <div class="wrap allmenu-grid">
+            {% for g in NAV %}
+            <div class="allmenu-col">
+              <h4>{{ g.group }}</h4>
+              {% for s in g.sections %}{% if s.title %}<h5>{{ s.title }}</h5>{% endif %}
+              {% for l in s.links %}<a href="{{ l.href }}" class="{% if l.active %}active{% endif %}{% if l.planned %} planned{% endif %}">{{ l.label }}{% if l.planned %}<em>예정</em>{% endif %}</a>{% endfor %}{% endfor %}
+            </div>
+            {% endfor %}
+            <div class="allmenu-col extra">
+              <h4>{{ NAV_EXTRA.group }}</h4>
+              {% for l in NAV_EXTRA.links %}<a href="{{ l.href }}"{% if l.active %} class="active"{% endif %}>{{ l.label }}</a>{% endfor %}
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  {% block pagehead %}
+  <section class="sub-head">
+    <div class="wrap">
+      <ol class="crumbs">
+        <li><a href="{% url 'core:home' %}">홈</a></li>
+        {% if NAV_CURRENT %}<li>{{ NAV_CURRENT.group }}</li>{% if NAV_CURRENT.section %}<li>{{ NAV_CURRENT.section }}</li>{% endif %}{% endif %}
+        <li aria-current="page">{% block crumb %}{{ NAV_CURRENT.label|default:"" }}{% endblock %}</li>
+      </ol>
+      <h1>{% block heading %}{% endblock %}</h1>
+      <p class="page-sub">{% block sub %}{% endblock %}</p>
+    </div>
+  </section>
+  {% if NAV_SECTION and NAV_SECTION.links|length > 1 %}
+  <div class="wrap">
+    <nav class="sub-tabs" aria-label="{{ NAV_SECTION.group }} 하위 메뉴">
+      {# 대메뉴 안에 소분류가 있으면 현재 소분류의 메뉴만 보여 준다(다른 소분류는 상단 메뉴에서 이동) #}
+      {% if NAV_CURRENT.section %}<span class="sub-tabs-sec">{{ NAV_CURRENT.section }}</span>{% endif %}
+      {% for l in NAV_SECTION.links %}{% if l.section == NAV_CURRENT.section %}<a href="{{ l.href }}" class="{% if l.active %}active{% endif %}{% if l.planned %} planned{% endif %}"{% if l.active %} aria-current="page"{% endif %}>{{ l.label }}</a>{% endif %}{% endfor %}
+    </nav>
+  </div>
+  {% endif %}
+  {% endblock %}
+
+  <div class="wrap content">
+    {% for m in messages %}<div class="flash flash-{{ m.tags }}">{{ m }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-row">
+    <div class="foot-brand">통합작전기상지원 <small>{{ PLATFORM_NAME }}</small></div>
+    <p>시연용 초안 — 표시되는 모든 수치·문서·영상은 합성 데이터입니다.<br>
+       국방망 폐쇄망 운용 기준 · 외부 CDN·외부 AI API 미사용 · 시각은 한국표준시(KST) 기준</p>
+  </div>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

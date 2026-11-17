@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "weather-platform",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["weather_platform/manage.py", "runserver", "8000", "--noreload"],
+      "port": 8000
+    }
+  ]
+}

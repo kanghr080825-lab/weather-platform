@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+{% for f in items %}
+<div class="card"><h3>{{ f.title }}</h3>
+<div class="muted small">발표 {{ f.issue_time|date:"m-d H:i" }} · 유효 {{ f.valid_from|date:"m-d H:i" }} ~ {{ f.valid_to|date:"m-d H:i" }} · {{ f.issued_by }}</div>
+<p class="pre mono">{{ f.text }}</p></div>
+{% empty %}<p class="muted">예보 없음</p>{% endfor %}
+{% endblock %}

@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block heading %}기상전망{% endblock %}
+{% block sub %}담당자가 작성한 전망 자료(PPT)를 슬라이드로 봅니다{% endblock %}
+{% block content %}
+<div class="ol-bar">
+  <div class="ol-tabs" role="tablist">
+    <button type="button" role="tab" class="on" data-tab="view" aria-selected="true">{% if current %}{{ current.period }} 전망{% else %}기상전망{% endif %}</button>
+    <button type="button" role="tab" data-tab="archive" aria-selected="false">과거자료 조회 <small>{{ items|length }}</small></button>
+    {% if can_upload %}<button type="button" role="tab" data-tab="upload" aria-selected="false">자료 올리기</button>{% endif %}
+  </div>
+  {% if current %}
+  <div class="btns">
+    {% if current.pdf %}<a class="btn" href="{{ current.pdf.url }}" target="_blank" rel="noopener">기상전망(PDF)</a>{% endif %}
+    <a class="btn" href="{{ current.pptx.url }}" download>기상전망(PPT)</a>
+    {% if slides %}<button type="button" class="btn" id="olFull">전체화면</button>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<section class="ol-pane" data-pane="view">
+  {% if not current %}
+  <div class="card ol-empty">
+    <p><b>등록된 기상전망 자료가 없습니다.</b></p>
+    <p class="muted">{% if can_upload %}'자료 올리기' 탭에서 작성한 PPT(.pptx)를 올리면 슬라이드로 변환해 여기에 표출합니다.{% else %}예보관·체계관리자가 자료를 올리면 여기에 표출됩니다.{% endif %}</p>
+  </div>
+  {% else %}
+  <div class="ol-layout">
+    <div class="ol-main">
+      {% if not is_latest %}<div class="flash flash-warning">과거 자료를 보고 있습니다. <a href="{% url 'climate:outlook' %}">최신 전망 보기</a></div>{% endif %}
+      {% if slides %}
+      <div class="ol-stage" id="olStage" tabindex="0" aria-label="슬라이드 보기">
+        <img id="olImg" src="{{ slides.0.image.url }}" alt="{{ current.title }} 1쪽">
+        <button type="button" class="ol-nav prev" id="olPrev" aria-label="이전 쪽"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" class="ol-nav next" id="olNext" aria-label="다음 쪽"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <span class="ol-count" id="olCount">1 / {{ slides|length }}</span>
+      </div>
+      <div class="ol-thumbs" id="olThumbs">
+        {% for s in slides %}<button type="button" data-i="{{ forloop.counter0 }}" aria-label="{{ s.number }}쪽{% if s.title %} {{ s.title }}{% endif %}"><img src="{{ s.image.url }}" alt="" loading="lazy"><span>{{ s.number }}</span></button>{% endfor %}
+      </div>
+      <p class="muted small">← → 키 또는 화면 좌우 화살표로 넘깁니다. 전체화면에서는 Esc 로 나옵니다.</p>
+      {% else %}
+      <div class="card ol-empty">
+        <p><b>{{ current.get_status_display }}</b> — 슬라이드 이미지가 없습니다.</p>
+        <p class="muted">{{ current.convert_log }}</p>
+        <div class="btns">{% if current.pdf %}<a class="btn primary" href="{{ current.pdf.url }}" target="_blank" rel="noopener">PDF 새 창에서 열기</a>{% endif %}
+          <a class="btn" href="{{ current.pptx.url }}" download>PPT 내려받기</a></div>
+      </div>
+      {% endif %}
+    </div>
+    <aside class="ol-side">
+      <div class="ol-title">{{ current.title }}</div>
+      {% if toc %}
+      <div class="ol-box">
+        <h3>목 차</h3>
+        <ol class="ol-toc" id="olToc">
+          {% for s in toc %}<li><button type="button" data-n="{{ s.number }}"><span class="t">{{ s.title }}</span><span class="dots"></span><span class="n">{{ s.number }}</span></button></li>{% endfor %}
+        </ol>
+      </div>
+      {% endif %}
+      <div class="ol-box info">
+        <dl>
+          <dt>담당자</dt><dd>{{ current.author|default:"-" }}{% if current.contact %} <span class="muted">({{ current.contact }})</span>{% endif %}</dd>
+          <dt>작성일</dt><dd>{{ current.issued|date:"Y.m.d." }}</dd>
+          <dt>탑재</dt><dd>{{ current.created|date:"Y.m.d. H:i" }}{% if current.uploaded_by %} · {{ current.uploaded_by.first_name|default:current.uploaded_by.username }}{% endif %}</dd>
+          <dt>분량</dt><dd>{{ slides|length }}쪽</dd>
+        </dl>
+        <p class="muted small">※ 전망이 바뀌지 않으면 Ctrl+F5 로 새로고침</p>
+        {% if can_upload %}
+        <form method="post" action="{% url 'climate:outlook_delete' current.pk %}" onsubmit="return confirm('이 전망 자료를 삭제할까요? 되돌릴 수 없습니다.');">
+          {% csrf_token %}<button class="btn sm danger-line">이 자료 삭제</button>
+        </form>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+  {% endif %}
+</section>
+
+<section class="ol-pane" data-pane="archive" hidden>
+  {% if items %}
+  <table class="grid-table">
+    <tr><th>대상 기간</th><th style="text-align:left">제목</th><th>작성일</th><th>담당자</th><th>분량</th><th>보기</th><th>파일</th></tr>
+    {% for o in items %}
+    <tr{% if current and o.pk == current.pk %} class="today"{% endif %}>
+      <td>{{ o.period }}</td><td style="text-align:left">{{ o.title }}</td><td>{{ o.issued|date:"Y.m.d." }}</td>
+      <td>{{ o.author|default:"-" }}</td><td>{% if o.status == Status.READY %}{{ o.slides.count }}쪽{% else %}{{ o.get_status_display }}{% endif %}</td>
+      <td><a class="btn sm" href="?id={{ o.pk }}">슬라이드</a></td>
+      <td>{% if o.pdf %}<a href="{{ o.pdf.url }}" target="_blank" rel="noopener">PDF</a> · {% endif %}<a href="{{ o.pptx.url }}" download>PPT</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">등록된 자료가 없습니다.</p>{% endif %}
+</section>
+
+{% if can_upload %}
+<section class="ol-pane" data-pane="upload" hidden>
+  <form method="post" action="{% url 'climate:outlook_upload' %}" enctype="multipart/form-data" class="card ol-form" id="olForm">
+    {% csrf_token %}
+    <h3>기상전망 자료 올리기</h3>
+    <p class="muted small">PowerPoint 로 작성한 .pptx 를 올리면 서버의 PowerPoint 가 슬라이드 이미지와 PDF 로 자동 변환합니다(수십 초 걸릴 수 있음). 각 슬라이드의 제목이 목차가 됩니다.</p>
+    <div class="ol-fields">
+      <label>제목 <input name="title" required maxlength="100" placeholder="예: '26년 11월 기상 전망"></label>
+      <label>전망 대상 기간 <input name="period" required maxlength="40" placeholder="예: 2026년 11월"></label>
+      <label>작성일 <input type="date" name="issued" required value="{{ today|date:'Y-m-d' }}"></label>
+      <label>담당자 <input name="author" maxlength="60" placeholder="예: 기후정보실 기후예측담당"></label>
+      <label>연락처 <input name="contact" maxlength="40" placeholder="예: 920-0000"></label>
+      <label>PPT 파일(.pptx) <input type="file" name="pptx" accept=".pptx" required></label>
+      <label>PDF(선택) <input type="file" name="pdf" accept=".pdf"><small class="muted">비우면 PPT 에서 자동 생성</small></label>
+    </div>
+    <div class="btns"><button class="btn primary" id="olSubmit">올리고 변환하기</button></div>
+  </form>
+</section>
+{% endif %}
+{{ slide_data|json_script:"olSlides" }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  // 탭 전환
+  var tabs = document.querySelectorAll(".ol-tabs button"), panes = document.querySelectorAll(".ol-pane");
+  function openTab(name) {
+    tabs.forEach(function (b) { var on = b.dataset.tab === name; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+    panes.forEach(function (p) { p.hidden = p.dataset.pane !== name; });
+  }
+  tabs.forEach(function (b) { b.addEventListener("click", function () { openTab(b.dataset.tab); }); });
+  if (location.hash === "#archive" || location.hash === "#upload") openTab(location.hash.slice(1));
+
+  var form = document.getElementById("olForm");
+  if (form) form.addEventListener("submit", function () {
+    var b = document.getElementById("olSubmit");
+    b.disabled = true; b.textContent = "변환 중… 창을 닫지 마세요";
+  });
+
+  // 슬라이드 보기
+  var slides = JSON.parse(document.getElementById("olSlides").textContent);
+  if (!slides.length) return;
+  var img = document.getElementById("olImg"), count = document.getElementById("olCount"), stage = document.getElementById("olStage");
+  var thumbs = document.querySelectorAll("#olThumbs button"), toc = document.querySelectorAll("#olToc button");
+  var cur = 0;
+  slides.forEach(function (s) { var im = new Image(); im.src = s.url; });  // 미리 불러오기
+
+  function show(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    var s = slides[cur];
+    img.src = s.url;
+    img.alt = (s.title || "슬라이드") + " " + s.n + "쪽";
+    count.textContent = (cur + 1) + " / " + slides.length;
+    document.getElementById("olPrev").disabled = cur === 0;
+    document.getElementById("olNext").disabled = cur === slides.length - 1;
+    thumbs.forEach(function (b, k) {
+      b.classList.toggle("on", k === cur);
+      if (k === cur && !document.fullscreenElement) b.scrollIntoView({block: "nearest", inline: "nearest"});
+    });
+    // 목차: 현재 쪽이 속한 항목(현재 쪽 이하에서 가장 가까운 제목) 강조
+    var active = null;
+    toc.forEach(function (b) { if (+b.dataset.n <= s.n) active = b; });
+    toc.forEach(function (b) { b.classList.toggle("on", b === active); });
+    try { history.replaceState(null, "", location.pathname + location.search + "#p" + s.n); } catch (e) {}
+  }
+  document.getElementById("olPrev").addEventListener("click", function (e) { e.stopPropagation(); show(cur - 1); });
+  document.getElementById("olNext").addEventListener("click", function (e) { e.stopPropagation(); show(cur + 1); });
+  thumbs.forEach(function (b) { b.addEventListener("click", function () { show(+b.dataset.i); }); });
+  toc.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var i = slides.findIndex(function (s) { return s.n === +b.dataset.n; });
+      show(i < 0 ? 0 : i);
+      stage.focus({preventScroll: true});
+    });
+  });
+  img.addEventListener("click", function (e) {
+    var r = img.getBoundingClientRect();
+    show(cur + (e.clientX - r.left < r.width / 2 ? -1 : 1));
+  });
+  document.addEventListener("keydown", function (e) {
+    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if (document.querySelector('.ol-pane[data-pane="view"]').hidden) return;
+    if (e.key === "ArrowRight" || e.key === "PageDown" || (e.key === " " && document.fullscreenElement)) { e.preventDefault(); show(cur + 1); }
+    if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(cur - 1); }
+    if (e.key === "Home") show(0);
+    if (e.key === "End") show(slides.length - 1);
+  });
+  var full = document.getElementById("olFull");
+  if (full) full.addEventListener("click", function () {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (stage.requestFullscreen) stage.requestFullscreen();
+  });
+
+  var m = /^#p(\d+)$/.exec(location.hash);
+  var start = m ? slides.findIndex(function (s) { return s.n === +m[1]; }) : 0;
+  show(start < 0 ? 0 : start);
+})();
+</script>
+{% endblock %}

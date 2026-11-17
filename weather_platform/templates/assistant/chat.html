@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load static %}
+{% block heading %}AI 기상비서{% endblock %}
+{% block sub %}근거가 붙은 답변 · 역할({{ profile.get_role_display }})별 상세도 · 모든 답변은 예보관 미검토 상태로 제공됩니다{% endblock %}
+{% block content %}
+<div class="chat-wrap">
+  <div id="chatLog" class="chat-log"></div>
+  <div class="examples">{% for e in examples %}<button class="chip" type="button">{{ e }}</button>{% endfor %}</div>
+  <form id="askForm" class="chat-form">
+    {% csrf_token %}
+    <textarea id="question" rows="2" maxlength="1000" placeholder="질문을 입력하세요. 지점·시간·임무를 넣으면 더 정확합니다.">{{ prefill }}</textarea>
+    <button class="btn primary" id="sendBtn">보내기</button>
+    <a class="btn" href="?new=1">새 대화</a>
+  </form>
+</div>
+{{ messages_json|json_script:"initialMessages" }}
+{{ conf_label|json_script:"confLabel" }}
+{% endblock %}
+{% block scripts %}
+<script>window.URLS = {ask: "{% url 'assistant:api_ask' %}", review: "{% url 'assistant:request_review' 0 %}"};
+window.AUTO_ASK = {{ prefill|yesno:"true,false" }};</script>
+<script src="{% static 'js/chat.js' %}"></script>
+{% endblock %}

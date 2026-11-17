@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block heading %}기상위성{% endblock %}
+{% block sub %}위성·지역·영상을 골라 최근 영상을 연속 재생(영상 동화)합니다{% endblock %}
+{% block content %}
+<div class="sat-layout">
+  <section class="sat-view" aria-label="위성영상">
+    <div class="anim-bar">
+      <div class="anim-track">
+        <div class="anim-day" id="animDay">{{ frames.0.day }}</div>
+        <input type="range" id="animSlider" min="0" max="{{ frames|length|add:'-1' }}" value="{{ frames|length|add:'-1' }}"
+               aria-label="영상 시각 선택">
+        <div class="anim-ticks">{% for f in frames %}<button type="button" data-i="{{ forloop.counter0 }}">{{ f.kst }}</button>{% endfor %}</div>
+      </div>
+      <button type="button" class="anim-btn" id="animPlay" aria-label="재생">
+        <svg viewBox="0 0 24 24" width="18" height="18" class="i-play"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>
+        <svg viewBox="0 0 24 24" width="18" height="18" class="i-pause"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg>
+      </button>
+      <button type="button" class="anim-btn" id="animStop" aria-label="정지(최신 영상으로)">
+        <svg viewBox="0 0 24 24" width="16" height="16"><rect x="5" y="5" width="14" height="14" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <div class="sat-frame" style="max-width: {{ img_w }}px">
+      <div class="sat-title{% if use_real %} sr-only{% endif %}" id="satTitle">{{ frames.0.title }}</div>
+      <div class="sat-img" style="aspect-ratio: {{ img_w }} / {{ img_h }}">
+        <span class="sat-loading" id="satLoading">영상 불러오는 중…</span>
+      </div>
+    </div>
+  </section>
+
+  <aside class="sat-ctrl">
+    <form method="get" id="satForm">
+      <div class="ctrl-row">
+        <input type="date" name="date" value="{{ sel_date }}" aria-label="날짜">
+        <select name="hour" aria-label="시(KST)">{% for h in hours %}<option value="{{ h }}"{% if h == sel_hour %} selected{% endif %}>{{ h|stringformat:"02d" }}시</option>{% endfor %}</select>
+        <label class="ctrl-lbl">재생간격
+          <select name="speed" id="animSpeed">{% for s in speeds %}<option value="{{ s }}"{% if s == speed %} selected{% endif %}>{{ s }}</option>{% endfor %}</select>초</label>
+        <label class="ctrl-lbl">장수
+          <select name="count">{% for c in counts %}<option value="{{ c }}"{% if c == count %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>장</label>
+        <button class="btn primary sm">조회</button>
+        <a class="btn sm" href="?sat={{ sat }}&area={{ area }}&product={{ product }}&count={{ count }}&speed={{ speed }}">최근</a>
+      </div>
+      <div class="ctrl-row">
+        <select id="frameSelect" aria-label="영상 시각">{% for f in frames %}<option value="{{ forloop.counter0 }}"{% if forloop.last %} selected{% endif %}>{{ f.kst_full }}</option>{% endfor %}</select>
+        <span class="muted small">{{ interval_note }}{% if not is_latest %} · 과거 영상{% endif %}</span>
+      </div>
+      <div class="sat-source {% if use_real %}real{% endif %}">
+        {% if use_real %}<b>수신 영상</b> SAT_data 폴더 · {{ frames|length }}장 표출 (보유 {{ real_total }}장)
+          {% if gaps %}<br><span class="muted">결측: {{ gaps|join:", " }} KST</span>{% endif %}
+        {% else %}<b>시연용 합성 영상</b> 이 조합의 수신 영상이 없어 합성 영상을 표출합니다{% endif %}
+      </div>
+
+      <div class="ctrl-group" role="radiogroup" aria-label="위성">
+        <span class="ctrl-name">위성 :</span>
+        <div class="seg-btns">{% for k, v in satellites.items %}<label class="{% if k == sat %}on{% endif %}"><input type="radio" name="sat" value="{{ k }}"{% if k == sat %} checked{% endif %}>{{ v.label }}</label>{% endfor %}</div>
+      </div>
+      <div class="ctrl-group" role="radiogroup" aria-label="지역">
+        <span class="ctrl-name">지역 :</span>
+        <div class="seg-btns">{% for k, v in areas.items %}<label class="{% if k == area %}on{% endif %}{% if sat == 'gk2a' and k in real_areas %} has-real{% endif %}"><input type="radio" name="area" value="{{ k }}"{% if k == area %} checked{% endif %}>{{ v.label }}</label>{% endfor %}</div>
+      </div>
+      <div class="ctrl-group" role="radiogroup" aria-label="영상">
+        <span class="ctrl-name">영상 :</span>
+        <div class="seg-btns grid4">{% for k, v in products.items %}<label class="{% if k == product %}on{% endif %}{% if sat == 'gk2a' and k in real_products %} has-real{% endif %}"><input type="radio" name="product" value="{{ k }}"{% if k == product %} checked{% endif %}>{{ v.label }}</label>{% endfor %}</div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-name">표시 :</span>
+        {% if use_real %}
+        <input type="hidden" name="coast" value="{{ coast|yesno:'1,0' }}">{% if grid %}<input type="hidden" name="grid" value="1">{% endif %}
+        <span class="muted small ctrl-checks">해안선·경위도선은 수신 영상에 포함되어 있습니다</span>
+        {% else %}
+        <div class="ctrl-checks">
+          <input type="hidden" name="coast" value="0">
+          <label><input type="checkbox" name="coast" value="1"{% if coast %} checked{% endif %}> 해안선</label>
+          <label><input type="checkbox" name="grid" value="1"{% if grid %} checked{% endif %}> 경위도선</label>
+        </div>
+        {% endif %}
+      </div>
+      <p class="muted small sat-legend"><span class="real-dot"></span> 표시는 SAT_data 수신 영상이 있는 항목입니다(GK-2A).</p>
+    </form>
+
+    <div class="sat-help">
+      <p><b>영상 동화</b> ▶ 재생 / ❚❚ 일시정지 / ■ 최신 영상으로. 슬라이더·시각 눈금을 누르거나 키보드 ← → 로 한 장씩 넘깁니다.</p>
+      <p class="muted small">합성영상(RGB DAY+NIGHT)은 주간에 자연색, 야간에 적외 기반으로 표출됩니다. 극궤도위성은 통과 시각의 관측폭만 표시됩니다.</p>
+    </div>
+    {% if caption %}
+    <div class="card sat-caption">
+      <h3>AI 분석 캡션 <small class="muted">{{ caption.product }} · {{ caption.valid_time|date:"m-d H:i" }}</small></h3>
+      <p>{{ caption.caption }}</p>
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{{ frames|json_script:"satFrames" }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var frames = JSON.parse(document.getElementById("satFrames").textContent);
+  var box = document.querySelector(".sat-img"), title = document.getElementById("satTitle");
+  var slider = document.getElementById("animSlider"), sel = document.getElementById("frameSelect");
+  var dayEl = document.getElementById("animDay"), loading = document.getElementById("satLoading");
+  var ticks = document.querySelectorAll(".anim-ticks button");
+  var playBtn = document.getElementById("animPlay"), speedSel = document.getElementById("animSpeed");
+  var form = document.getElementById("satForm");
+  var last = frames.length - 1, cur = last, timer = null, loaded = 0;
+
+  // 모든 프레임을 겹쳐 두고 보이는 한 장만 바꾼다 — 재생 중 깜빡임·재요청 없음
+  var cache = frames.map(function (f, k) {
+    var im = new Image();
+    im.alt = f.title;
+    im.onload = im.onerror = function () {
+      loaded += 1;
+      loading.textContent = "영상 불러오는 중 " + loaded + "/" + frames.length;
+      if (loaded === frames.length) loading.hidden = true;
+    };
+    im.src = f.url;
+    box.insertBefore(im, loading);
+    return im;
+  });
+
+  function show(i) {
+    cur = (i + frames.length) % frames.length;
+    cache.forEach(function (im, k) { im.classList.toggle("on", k === cur); });
+    title.textContent = frames[cur].title;
+    slider.value = cur;
+    sel.value = cur;
+    dayEl.textContent = frames[cur].day;
+    ticks.forEach(function (b, k) { b.classList.toggle("on", k === cur); });
+  }
+  function delay() {
+    var s = parseFloat(speedSel.value) * 1000;
+    return cur === last ? s * 3 : s;  // 최신 영상에서 잠시 멈춤
+  }
+  function tick() { show(cur + 1); timer = setTimeout(tick, delay()); }
+  function play() {
+    if (timer) return;
+    playBtn.classList.add("playing");
+    playBtn.setAttribute("aria-label", "일시정지");
+    timer = setTimeout(tick, cur === last ? 200 : delay());
+  }
+  function pause() {
+    clearTimeout(timer); timer = null;
+    playBtn.classList.remove("playing");
+    playBtn.setAttribute("aria-label", "재생");
+  }
+
+  playBtn.addEventListener("click", function () { timer ? pause() : play(); });
+  document.getElementById("animStop").addEventListener("click", function () { pause(); show(last); });
+  slider.addEventListener("input", function () { pause(); show(+slider.value); });
+  sel.addEventListener("change", function () { pause(); show(+sel.value); });
+  ticks.forEach(function (b) { b.addEventListener("click", function () { pause(); show(+b.dataset.i); }); });
+  document.addEventListener("keydown", function (e) {
+    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { pause(); show(cur + 1); }
+    if (e.key === "ArrowLeft") { pause(); show(cur - 1); }
+    if (e.key === " ") { e.preventDefault(); timer ? pause() : play(); }
+  });
+
+  // 위성·지역·영상·표시 선택은 바로 조회, 재생간격은 즉시 반영(새로고침 없음)
+  form.querySelectorAll("input[type=radio], input[type=checkbox]").forEach(function (el) {
+    el.addEventListener("change", function () { form.submit(); });
+  });
+  speedSel.addEventListener("change", function () {
+    if (timer) { pause(); play(); }
+  });
+
+  show(last);
+  play();
+})();
+</script>
+{% endblock %}

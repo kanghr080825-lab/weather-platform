@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block heading %}PIREP{% endblock %}
+{% block sub %}조종사 기상보고{% endblock %}
+{% block content %}
+<table class="grid-table"><tr><th>시각</th><th>구역</th><th>기종</th><th>고도(ft)</th><th>현상</th><th>강도</th><th>원문</th></tr>
+{% for p in items %}<tr><td>{{ p.report_time|date:"m-d H:i" }}</td><td>{{ p.area }}</td><td>{{ p.aircraft }}</td><td>{{ p.altitude_ft }}</td>
+<td>{{ p.phenomenon }}</td><td>{{ p.intensity }}</td><td class="mono small">{{ p.text }}</td></tr>
+{% empty %}<tr><td colspan="7" class="muted">없음</td></tr>{% endfor %}</table>
+{% endblock %}

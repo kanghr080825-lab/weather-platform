@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block heading %}{{ doc.title }}{% endblock %}
+{% block sub %}{{ doc.get_doc_type_display }} · {{ doc.get_classification_display }} · {{ doc.published_at|date:"Y-m-d" }} · {{ doc.author }}{% endblock %}
+{% block content %}
+<div class="card"><p class="pre">{{ doc.body }}</p>
+{% if doc.attachment %}<p><a href="{{ doc.attachment.url }}">첨부 파일</a></p>{% endif %}</div>
+<a class="btn" href="{% url 'assistant:chat' %}?q={{ doc.title|urlencode }}%20%EB%82%B4%EC%9A%A9%20%EC%9A%94%EC%95%BD">AI에게 이 문서 묻기</a>
+{% endblock %}

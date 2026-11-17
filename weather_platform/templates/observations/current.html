@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block heading %}{{ title }}{% endblock %}
+{% block sub %}기상실황 · 지점별 최신 관측 · {{ now|date:"Y-m-d H:i" }} KST 기준{% endblock %}
+{% block content %}
+<div class="table-scroll">
+<table class="grid-table">
+<tr><th>지점</th><th>자료원</th><th>시각</th><th>풍향(°)</th><th>풍속(kt)</th><th>GUST</th><th>시정(m)</th><th>운고(ft)</th>
+<th>하늘상태</th><th>현천</th><th>기온(℃)</th><th>이슬점(℃)</th><th>습도(%)</th><th>QNH(inHg)</th><th>강수(mm)</th><th>QC</th></tr>
+{% for s, ob in rows %}
+<tr><td><a href="{% url 'observations:station' s.code %}">{{ s.name }}</a> <small class="muted">{{ s.icao }}</small></td>
+{% if ob %}<td>{{ ob.source }}</td><td>{{ ob.obs_time|date:"H:i" }}</td><td>{{ ob.wind_dir|default_if_none:"-" }}</td>
+<td>{{ ob.wind_speed_kt|default_if_none:"-" }}</td><td>{{ ob.gust_kt|default_if_none:"" }}</td>
+<td>{{ ob.visibility_m|floatformat:0 }}</td><td>{{ ob.ceiling_ft|floatformat:0 }}</td><td>{{ ob.clouds }}</td><td>{{ ob.weather }}</td>
+<td>{{ ob.temperature_c }}</td><td>{{ ob.dewpoint_c }}</td><td>{{ ob.humidity|floatformat:0 }}</td><td>{{ ob.qnh_inhg }}</td>
+<td>{{ ob.precip_mm|default_if_none:"" }}</td>
+<td><span class="pill qc-{{ ob.qc_flag }}" title="{{ ob.qc_notes }}">{{ ob.get_qc_flag_display }}</span></td>
+{% else %}<td colspan="15" class="muted">자료 없음</td>{% endif %}</tr>
+{% endfor %}
+</table>
+</div>
+{% endblock %}

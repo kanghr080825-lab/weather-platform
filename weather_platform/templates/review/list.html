@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block heading %}예보관 검토·승인{% endblock %}
+{% block sub %}AI 생성 산출물은 예보관 승인 후에만 공식 배포됩니다 (설계서 8장){% endblock %}
+{% block content %}
+<div class="filters">
+  <div class="tabs"><a href="?" class="{% if not status %}active{% endif %}">전체</a>
+  {% for val, label in statuses %}<a href="?status={{ val }}" class="{% if status == val %}active{% endif %}">{{ label }}</a>{% endfor %}</div>
+  <form method="post" action="{% url 'review:briefing' %}">{% csrf_token %}<button class="btn primary">정시 브리핑 초안 생성</button></form>
+</div>
+<table class="grid-table"><tr><th>상태</th><th>제목</th><th>종류</th><th>버전</th><th>신뢰도</th><th>생성</th><th>검토자</th></tr>
+{% for d in drafts %}<tr><td><span class="pill st-{{ d.status }}">{{ d.get_status_display }}</span></td>
+<td><a href="{% url 'review:detail' d.pk %}">{{ d.title }}</a></td><td>{{ d.get_kind_display }}</td><td>v{{ d.version }}</td>
+<td><span class="badge conf-{{ d.confidence }}">{{ d.get_confidence_display }}</span></td><td>{{ d.created_at|date:"m-d H:i" }}</td>
+<td>{{ d.reviewer|default:"-" }}</td></tr>
+{% empty %}<tr><td colspan="7" class="muted">없음</td></tr>{% endfor %}</table>
+{% endblock %}

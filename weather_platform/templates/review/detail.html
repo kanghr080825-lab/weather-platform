@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block heading %}{{ draft.title }}{% endblock %}
+{% block sub %}{{ draft.get_kind_display }} · v{{ draft.version }} · <span class="pill st-{{ draft.status }}">{{ draft.get_status_display }}</span> · 신뢰도 {{ draft.get_confidence_display }}{% endblock %}
+{% block content %}
+<div class="review">
+  <form method="post" action="{% url 'review:action' draft.pk %}" class="card">{% csrf_token %}
+    <textarea name="body" rows="22" class="mono" {% if draft.status == "approved" or draft.status == "published" %}readonly{% endif %}>{{ draft.body }}</textarea>
+    <label>검토 의견 / 반려 사유<input name="comment" maxlength="500"></label>
+    <div class="btns">
+      {% if draft.status != "approved" and draft.status != "published" %}<button name="action" value="save" class="btn">수정 저장</button>{% endif %}
+      {% if draft.status == "draft" or draft.status == "rejected" %}<button name="action" value="submit" class="btn">검토 요청</button>{% endif %}
+      {% if can_approve %}
+        {% if draft.status == "draft" or draft.status == "in_review" %}
+          <button name="action" value="approve" class="btn primary">승인</button>
+          <button name="action" value="reject" class="btn danger">반려</button>{% endif %}
+        {% if draft.status == "approved" %}<button name="action" value="publish" class="btn primary">배포</button>{% endif %}
+      {% else %}<span class="muted small">승인·반려·배포는 예보관만 할 수 있습니다.</span>{% endif %}
+    </div>
+  </form>
+  <aside>
+    <div class="card"><h3>근거 자료</h3>
+    <ul class="small">{% for e in draft.evidence %}<li><b>{{ e.kind }}</b> {{ e.title }} <span class="muted">{{ e.time }}</span></li>{% empty %}<li class="muted">없음</li>{% endfor %}</ul></div>
+    <div class="card"><h3>이력</h3>
+    <ul class="small">{% for r in revisions %}<li>{{ r.created_at|date:"m-d H:i" }} v{{ r.version }} <b>{{ r.action }}</b> {{ r.edited_by|default:"system" }} {% if r.comment %}— {{ r.comment }}{% endif %}</li>{% endfor %}</ul>
+    {% if draft.approved_at %}<p class="small">승인: {{ draft.reviewer }} {{ draft.approved_at|date:"m-d H:i" }}</p>{% endif %}
+    {% if draft.published_at %}<p class="small">배포: {{ draft.published_at|date:"m-d H:i" }}</p>{% endif %}</div>
+  </aside>
+</div>
+{% endblock %}
