@@ -1,4 +1,4 @@
-"""기후 › 데이터분석(지점별 통계) 테스트."""
+"""기상분석 › 데이터분석(지점별 통계) 테스트."""
 from datetime import date, datetime, timezone as dt_tz
 
 from django.contrib.auth.models import User

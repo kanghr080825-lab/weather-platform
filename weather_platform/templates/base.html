@@ -43,7 +43,7 @@
       <ul>
         {% for g in NAV %}
         <li class="gnb-item{% if g.active %} active{% endif %}">
-          <a class="gnb-link" href="{{ g.links.0.href }}">{{ g.group }}</a>
+          <a class="gnb-link" href="{{ g.href }}">{{ g.group }}</a>
           <div class="gnb-sub{% if g.sections|length > 1 %} multi{% endif %}">
             {% for s in g.sections %}<div class="gnb-sec">
               {% if s.title %}<span class="gnb-sec-title">{{ s.title }}</span>{% endif %}

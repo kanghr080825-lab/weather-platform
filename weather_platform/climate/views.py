@@ -20,7 +20,7 @@ def _can_upload(request):
 
 
 def outlook(request):
-    """기후 › 기상전망: 담당자가 올린 PPT 를 슬라이드로 표출 + 과거 자료 조회."""
+    """예보 › 기상전망: 담당자가 올린 PPT 를 슬라이드로 표출 + 과거 자료 조회."""
     items = list(Outlook.objects.all()[:60])
     current = None
     if request.GET.get("id", "").isdigit():

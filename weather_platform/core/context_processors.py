@@ -36,6 +36,7 @@ MENU = [
     ("예보", [
         ("기지예보", "forecasts:taf", "기지 예보(TAF)"),
         ("AI예보", None, "AI 기반 예보"),
+        ("기상전망", "climate:outlook", "월간 기상전망(PPT 슬라이드)"),
         ("수치예보", [
             ("KIM", "forecasts:nwp", "수치예보 지점 시계열"),
             ("WRF", None, ""),
@@ -60,12 +61,9 @@ MENU = [
         ("우주기상실황", None, ""),
         ("우주기상예보", "core:space_forecast", ""),
     ]),
-    ("기후", [
-        ("기상전망", "climate:outlook", ""),
+    ("기상분석", [  # 기존 '기후'와 '기상자료' 메뉴를 합친 대메뉴 (기상전망은 '예보'로 이동)
         ("기상분석", None, ""),
         ("데이터분석", "climate:analysis", "시각화, LLM"),
-    ]),
-    ("기상자료", [
         ("규정·기상이해·관측법 자료", "knowledge:search", "규정·기상이해·관측법 PDF 탑재, 사용자 요구 지식 제공"),
     ]),
     ("AI 기상비서", [
@@ -115,7 +113,10 @@ def _group(group, items, path):
         if links or title:
             sections.append({"title": title, "links": links})
     links = [l for s in sections for l in s["links"]]
-    return {"group": group, "sections": sections, "links": links, "active": any(l["active"] for l in links)}
+    # 대메뉴를 눌렀을 때 가는 곳: 화면이 있는 첫 중메뉴(없으면 첫 중메뉴)
+    first = next((l for l in links if not l["planned"]), links[0] if links else None)
+    return {"group": group, "sections": sections, "links": links, "href": first["href"] if first else "#",
+            "active": any(l["active"] for l in links)}
 
 
 def _nav(path):
