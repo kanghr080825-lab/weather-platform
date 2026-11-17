@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone as dt_tz
 from pathlib import Path
 
 from django.conf import settings
-from django.http import FileResponse, Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
@@ -62,6 +62,6 @@ def surface_image(request, stamp):
     path = charts().get(t)
     if path is None:
         raise Http404
-    resp = FileResponse(open(path, "rb"), content_type="image/png")
+    resp = HttpResponse(path.read_bytes(), content_type="image/png")  # 파일 핸들을 열어 두지 않는다(Windows)
     resp["Cache-Control"] = "private, max-age=3600"
     return resp
