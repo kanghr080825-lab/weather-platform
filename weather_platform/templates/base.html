@@ -47,7 +47,7 @@
           <div class="gnb-sub{% if g.sections|length > 1 %} multi{% endif %}">
             {% for s in g.sections %}<div class="gnb-sec">
               {% if s.title %}<span class="gnb-sec-title">{{ s.title }}</span>{% endif %}
-              {% for l in s.links %}<a href="{{ l.href }}" class="{% if l.active %}active{% endif %}{% if l.planned %} planned{% endif %}"{% if l.active %} aria-current="page"{% endif %}>{{ l.label }}{% if l.planned %}<em>예정</em>{% endif %}</a>{% endfor %}
+              {% for l in s.links %}<a href="{{ l.href }}" class="{% if l.active %}active{% endif %}{% if l.planned %} planned{% endif %}"{% if l.active %} aria-current="page"{% endif %}>{{ l.label }}{% if l.planned %}<em>예정</em>{% endif %}</a>{% empty %}<span class="gnb-empty">하위 메뉴 준비 중</span>{% endfor %}
             </div>{% endfor %}
           </div>
         </li>
@@ -68,7 +68,7 @@
             <div class="allmenu-col">
               <h4>{{ g.group }}</h4>
               {% for s in g.sections %}{% if s.title %}<h5>{{ s.title }}</h5>{% endif %}
-              {% for l in s.links %}<a href="{{ l.href }}" class="{% if l.active %}active{% endif %}{% if l.planned %} planned{% endif %}">{{ l.label }}{% if l.planned %}<em>예정</em>{% endif %}</a>{% endfor %}{% endfor %}
+              {% for l in s.links %}<a href="{{ l.href }}" class="{% if l.active %}active{% endif %}{% if l.planned %} planned{% endif %}">{{ l.label }}{% if l.planned %}<em>예정</em>{% endif %}</a>{% empty %}<span class="gnb-empty">준비 중</span>{% endfor %}{% endfor %}
             </div>
             {% endfor %}
             <div class="allmenu-col extra">

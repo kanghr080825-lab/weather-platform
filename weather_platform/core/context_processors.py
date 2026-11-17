@@ -43,13 +43,14 @@ MENU = [
         ]),
     ]),
     ("작전기상", [
-        ("공군작전", None, "하위 메뉴 구성 예정"),
-        ("지상작전", None, "하위 메뉴 구성 예정"),
-        ("해상작전", None, "하위 메뉴 구성 예정"),
-        ("난류/착빙", "operations:pirep", ""),
-        ("방공통제기상", None, ""),
-        ("조도정보", "operations:sun", ""),
-        ("정찰임무", None, ""),
+        ("공군작전", [
+            ("난류/착빙", "operations:pirep", ""),
+            ("방공통제기상", None, ""),
+            ("조도정보", "operations:sun", ""),
+            ("정찰임무", None, ""),
+        ]),
+        ("지상작전", []),  # 하위 메뉴 구성 예정
+        ("해상작전", []),  # 하위 메뉴 구성 예정
     ]),
     ("우주기상", [
         ("우주기상실황", None, ""),
@@ -87,7 +88,7 @@ def _sections(items):
             out.append((item[0], list(item[1])))
         else:
             out[0][1].append(item)
-    return [s for s in out if s[1]]
+    return [s for s in out if s[1] or s[0]]  # 이름이 있는 소분류는 하위 메뉴가 아직 없어도 칸을 만든다
 
 
 # 구현 예정 화면 안내용: 중메뉴 → (대메뉴[ › 소분류], 비고)
@@ -107,7 +108,7 @@ def _group(group, items, path):
                 continue
             links.append({"label": label, "href": href, "active": unquote(href) == path, "planned": urlname is None,
                           "section": title})
-        if links:
+        if links or title:
             sections.append({"title": title, "links": links})
     links = [l for s in sections for l in s["links"]]
     return {"group": group, "sections": sections, "links": links, "active": any(l["active"] for l in links)}

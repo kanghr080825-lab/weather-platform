@@ -67,6 +67,8 @@ button { font: inherit; }
 .gnb-item:hover .gnb-sub.multi, .gnb-item:focus-within .gnb-sub.multi { display: flex; }
 .gnb-sub.multi { left: 0; transform: none; }
 .gnb-sub.multi .gnb-sec + .gnb-sec { border-left: 1px solid var(--line); }
+.gnb-empty { display: block; padding: 7px 18px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.allmenu-col .gnb-empty { padding: 4px 0; font-size: 12px; }
 .gnb-sec-title { display: block; padding: 4px 18px 6px; font-size: 12px; font-weight: 700; color: var(--brand); }
 .allmenu-col h5 { margin: 10px 0 4px; font-size: 12px; color: var(--brand); }
 .sub-tabs-sec { align-self: center; margin-right: 8px; padding: 3px 10px; font-size: 12px; font-weight: 700; color: var(--brand);
