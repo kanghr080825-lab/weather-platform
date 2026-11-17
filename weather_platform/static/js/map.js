@@ -195,6 +195,11 @@
   if (init.overlay === "satellite") ovSat.checked = true;
   syncOverlays();
 
+  // 지점 라벨(기온 말풍선·지점명) 표시 여부 — 끄면 지점은 점으로만 남아 눌러서 선택할 수 있다. 선택은 기억한다.
+  const ovLabels = document.getElementById("ovLabels");
+  ovLabels.checked = store.get("wx.labels") !== "0";
+  ovLabels.onchange = () => { store.set("wx.labels", ovLabels.checked ? "1" : "0"); if (state) draw(); };
+
   // ── 상태 ────────────────────────────────────────────
   const missionSel = document.getElementById("mission");
   const hour = document.getElementById("hour");
@@ -235,6 +240,7 @@
     legend();
     const warned = new Set(state.warnings.flatMap(w => w.stations));
     if (mode === "impact") return drawImpact(warned);
+    if (!ovLabels.checked) return drawDots(warned);
     // 날씨 보기: 지점별 말풍선, 겹치면 밀어내고 지시선으로 연결
     const u = view.u;  // 화면 1px = u 지도단위 → 말풍선은 화면 기준 일정 크기
     const visible = (s) => { const x = px(s.lon), y = py(s.lat); return x >= view.x && x <= view.x + view.w && y >= view.y && y <= view.y + view.h; };
@@ -275,13 +281,30 @@
     }
   }
 
+  // 라벨을 끈 날씨 보기: 지점마다 점 하나(이름·기온은 마우스를 올리면 말풍선으로)
+  function drawDots(warned) {
+    for (const s of state.stations) {
+      const x = px(s.lon), y = py(s.lat);
+      if (x < view.x || x > view.x + view.w || y < view.y || y > view.y + view.h) continue;
+      const t = s.values ? s.values.temperature_c : null;
+      const g = el("g", {class: "st" + (s.code === selected ? " sel" : ""), transform: `translate(${x},${y}) scale(${view.u})`,
+        tabindex: 0, role: "button", "aria-label": `${s.name} ${t === null || t === undefined ? "자료 없음" : t + "도"}`}, stLayer);
+      if (warned.has(s.code)) el("circle", {r: 12, class: "warn-ring"}, g);
+      el("circle", {r: 12, fill: "transparent"}, g);  // 눌러야 하는 영역을 넉넉하게
+      el("circle", {r: s.code === selected ? 7 : 5.5, class: "mark g-OBS"}, g);
+      el("title", {}, g).textContent = `${s.name} ${t === null || t === undefined ? "-" : num(t) + "°"}`;
+      onPick(g, s);
+      g.addEventListener("keydown", (ev) => { if (ev.key === "Enter") select(s.code); });
+    }
+  }
+
   function drawImpact(warned) {
     const ordered = [...state.stations].sort((a, b) => (a.airbase === b.airbase ? 0 : a.airbase ? 1 : -1));
     for (const s of ordered) {
       const g = el("g", {class: "st" + (s.code === selected ? " sel" : ""), transform: `translate(${px(s.lon)},${py(s.lat)}) scale(${view.u})`}, stLayer);
       if (warned.has(s.code)) el("circle", {r: 13, class: "warn-ring"}, g);
       el("circle", {r: s.airbase ? 8 : 5, class: "mark " + (s.airbase ? `g-${s.grade}` : "g-OBS")}, g);
-      el("text", {x: 11, y: 4, class: "st-label"}, g).textContent = s.name;
+      if (ovLabels.checked) el("text", {x: 11, y: 4, class: "st-label"}, g).textContent = s.name;
       onPick(g, s);
     }
   }

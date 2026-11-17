@@ -141,6 +141,7 @@ class BaseForecastPageTests(TestCase):
     def test_home_page_wires_the_panel(self):
         r = self.client.get(reverse("core:home"))
         self.assertContains(r, 'id="bfPanel"')
+        self.assertContains(r, 'id="ovLabels"')  # 지점 라벨 체크박스(기본 켜짐)
         self.assertContains(r, "/forecast/taf/panel/CODE/")
 
     def test_no_stations(self):

@@ -33,6 +33,7 @@
       <div class="map-chips">
         <label class="chip-toggle"><input type="checkbox" id="ovRadar" {% if not radar %}disabled{% endif %}> 레이더{% if radar %} {{ radar.valid_time|date:"H:i" }}{% endif %}</label>
         <label class="chip-toggle"><input type="checkbox" id="ovSat" {% if not satellite %}disabled{% endif %}> 위성{% if satellite %} {{ satellite.valid_time|date:"H:i" }}{% endif %}</label>
+        <label class="chip-toggle"><input type="checkbox" id="ovLabels" checked> 지점 라벨</label>
       </div>
       <div class="map-hint">드래그: 관심지역 요약 · Shift+드래그: 이동 · 더블클릭/Ctrl+휠: 확대</div>
       <svg id="map" role="img" aria-label="기상 지도"></svg>
