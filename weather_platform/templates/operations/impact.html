@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block heading %}작전영향 평가{% endblock %}
-{% block sub %}기지·임무별 임계값과 관측·수치예보 값을 비교한 가/제한/불가 판정 (규칙 엔진, LLM 미관여){% endblock %}
+{% block sub %}기지·임무별 임계값과 관측·기상예보모델 값을 비교한 가/제한/불가 판정 (규칙 엔진, LLM 미관여){% endblock %}
 {% block content %}
 <form class="filters">
   <label>기지 <select name="station">{% for s in stations %}<option value="{{ s.code }}" {% if s == station %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>

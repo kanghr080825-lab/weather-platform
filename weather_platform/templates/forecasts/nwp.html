@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block heading %}수치예보 지점 시계열{% endblock %}
+{% block heading %}기상예보모델 지점 시계열{% endblock %}
 {% block sub %}{{ model }}{% if issue_time %} · 기준 {{ issue_time|date:"m-d H" }}시 KST{% endif %} · 격자값을 지점으로 추출(에이전트 도구 조회 대상){% endblock %}
 {% block content %}
 <form class="filters"><label>지점 <select name="station" onchange="this.form.submit()">
