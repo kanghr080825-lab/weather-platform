@@ -46,6 +46,38 @@ def phase_split(vals, thresh, window=3):
     return None
 
 
+DIRS = ["북", "북북동", "북동", "동북동", "동", "동남동", "남동", "남남동", "남", "남남서", "남서", "서남서", "서", "서북서", "북서", "북북서"]
+
+
+def dir_name(deg):
+    return "-" if deg is None else DIRS[round((deg % 360) / 22.5) % 16]
+
+
+def class_runs(classes, min_len=2, max_runs=4):
+    """등급 열을 연속 구간 [(시작, 끝)) 로 나눈다. 너무 짧은 구간(<min_len)은 앞 구간에 합치고,
+    max_runs 개를 넘으면 가장 짧은 구간부터 이웃에 합친다."""
+    runs = []
+    for i, c in enumerate(classes):
+        if runs and runs[-1][0] == c:
+            runs[-1][2] = i + 1
+        else:
+            runs.append([c, i, i + 1])
+    merged = []
+    for r in runs:
+        if merged and (r[2] - r[1] < min_len or merged[-1][0] == r[0]):
+            merged[-1][2] = r[2]
+        else:
+            merged.append(r)
+    while len(merged) > max_runs:
+        i = min(range(len(merged)), key=lambda k: merged[k][2] - merged[k][1])
+        if i > 0:
+            merged[i - 1][2] = merged[i][2]
+        else:
+            merged[1][1] = merged[0][1]
+        merged.pop(i)
+    return [(a, b) for _, a, b in merged]
+
+
 def _gust(p):
     return max(p.gust_kt or 0, p.wind_speed_kt or 0)
 
@@ -59,14 +91,14 @@ def wind_summary(pts):
     """'120 10/15' 형식(풍향 풍속/돌풍). 풍속이 크게 바뀌면 '→(12시) 10/20~25' 를 덧붙인다."""
     pts = [p for p in pts if p.wind_speed_kt is not None]
     if not pts:
-        return {"text": "-", "kts": "-", "dir": None}
+        return {"text": "-", "kts": "-", "dir": None, "rot": None, "name": "-"}
     cut = phase_split([_gust(p) for p in pts], 7)
     parts = [pts[:cut], pts[cut:]] if cut else [pts]
 
     def seg(ps):
         s = round(mean(p.wind_speed_kt for p in ps))
         g = [_gust(p) for p in ps]
-        return _circ_mean_dir(ps), f"{s:02d}/{_range(min(g), max(g), '{:02d}', tol=3)}"
+        return _circ_mean_dir(ps), f"{s:02d}/{_range(max(min(g), s), max(g), '{:02d}', tol=3)}"
 
     d0, t0 = seg(parts[0])
     text = f"{d0:03d} {t0}" if d0 else t0
@@ -76,7 +108,7 @@ def wind_summary(pts):
         hh = timezone.localtime(pts[cut].valid_time).hour
         text += f" →({hh}시) " + (f"{d1:03d} " if d0 and d1 and abs((d1 - d0 + 180) % 360 - 180) >= 45 else "") + t1
         kts += f" → {t1}KTS"
-    return {"text": text, "kts": kts, "dir": d0}
+    return {"text": text, "kts": kts, "dir": d0, "rot": (d0 + 180) % 360 if d0 else None, "name": dir_name(d0)}
 
 
 def _wx_code(pts):
@@ -99,8 +131,6 @@ def vis_summary(pts):
     if not pts:
         return "-"
     km = [min(p.visibility_m, 10000) / 1000 for p in pts]
-    cut = phase_split(km, 2.5)
-    parts = [(pts[:cut], km[:cut]), (pts[cut:], km[cut:])] if cut else [(pts, km)]
 
     def seg(ps, ks):
         lo, hi = min(ks), max(ks)
@@ -108,9 +138,10 @@ def vis_summary(pts):
                                          else f"{lo:.0f}~{hi:.0f}" if hi < 9.95 else f"{lo:.0f}~10+")
         return txt + _wx_code(ps)
 
-    text = seg(*parts[0])
-    if cut:
-        text += f" →({timezone.localtime(pts[cut].valid_time).hour}시) " + seg(*parts[1])
+    runs = class_runs([0 if k >= 8 else 1 if k >= 3 else 2 for k in km])
+    text = seg(pts[runs[0][0]:runs[0][1]], km[runs[0][0]:runs[0][1]])
+    for a, b in runs[1:]:
+        text += f" →({timezone.localtime(pts[a].valid_time).hour}시) " + seg(pts[a:b], km[a:b])
     return text
 
 

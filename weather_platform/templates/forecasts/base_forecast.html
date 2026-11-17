@@ -1,0 +1,117 @@
+{% extends "base.html" %}{% load static %}
+{% block heading %}기지 예보{% endblock %}
+{% block sub %}기지별 기상예보모델(KIM) 지점값을 개황·일출월출·강수예보·중기 예보로 요약한 시연용 예보입니다{% endblock %}
+{% block content %}
+{% if not station %}
+<div class="card"><p class="muted">예보를 볼 수 있는 기지가 없습니다.</p></div>
+{% else %}
+<div class="bf-layout">
+  <aside class="bf-side">
+    <div class="bf-map card">
+      <svg id="bfMap" role="group" aria-label="기지 선택 지도"></svg>
+    </div>
+    <form method="get" class="bf-pick">
+      <label for="bfStation">기지 선택</label>
+      <select id="bfStation" name="station" onchange="this.form.submit()">
+        {% for s in map_stations %}<option value="{{ s.code }}"{% if s.code == map_selected %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
+      </select>
+      <noscript><button class="btn sm">보기</button></noscript>
+    </form>
+  </aside>
+
+  <div class="bf-main">
+    <div class="bf-summary-head">
+      <div class="bf-issue">{% if d.has_data %}발표시각 : {{ d.issue_label }}{% else %}발표 자료 없음{% endif %}</div>
+      <h2><span>{{ station.name }}</span> 개황 <small>{{ station.icao|default:station.code }}</small></h2>
+      <div class="bf-act"><button type="button" class="btn sm" onclick="window.print()">인쇄</button></div>
+    </div>
+
+    {% if not d.has_data %}
+    <div class="card"><p><b>{{ station.name }}의 예보 자료가 없습니다.</b></p>
+      <p class="muted">기상예보모델 지점 예보가 입력되면 이 화면에 표출됩니다.</p></div>
+    {% else %}
+    <div class="bf-days">
+      {% for day in d.days %}
+      <article class="bf-day">
+        <header><span class="dt">{{ day.label }}</span>{% if day.rel %}<em>{{ day.rel }}</em>{% endif %}
+          <span class="tmp">{% if day.tmin is not None %}최저 <b class="lo">{{ day.tmin|floatformat:1 }}</b> / 최고 <b class="hi">{{ day.tmax|floatformat:1 }}</b>℃{% endif %}</span></header>
+        <div class="bf-code" aria-label="개황 부호">
+          <div>{{ day.wind.text }}</div>
+          <div>{{ day.vis }}</div>
+          <div>{{ day.cloud }}</div>
+        </div>
+        <table class="bf-rows">
+          <tr>
+            <th>바람</th>
+            <td>{% if day.wind.rot is not None %}<svg class="bf-arrow" viewBox="0 0 14 14" style="transform:rotate({{ day.wind.rot }}deg)" aria-hidden="true"><path d="M7 1l4 9H8v3H6v-3H3z"/></svg>{% endif %}{{ day.wind.name }}풍 {{ day.wind.kts }}</td>
+            <th>시정</th><td>{{ day.vis }}</td>
+          </tr>
+          <tr>
+            <th>날씨</th>
+            <td colspan="3" class="bf-sky">
+              {% if day.sky %}<span class="half"><span class="wx" data-sky="{{ day.sky.am.key }}" data-night="0"></span>오전 {{ day.sky.am.label }}</span>
+              <span class="half"><span class="wx" data-sky="{{ day.sky.pm.key }}" data-night="0"></span>오후 {{ day.sky.pm.label }}</span>
+              <span class="pop">강수확률 <b>{{ day.pop }}</b>%</span>{% endif %}
+            </td>
+          </tr>
+        </table>
+        {% include "forecasts/_sunmoon.html" with sm=day.sunmoon %}
+      </article>
+      {% endfor %}
+    </div>
+
+    <section class="bf-block">
+      <h3>강수예보 <small>({{ d.days|length }}일 이내)</small></h3>
+      <table class="bf-table">
+        <thead><tr><th>발표시각</th><th>강수 시작</th><th>강수 종료</th><th>예상 강수량</th><th>시간대별 강도</th></tr></thead>
+        <tbody>
+          {% for e in d.events %}
+          <tr><td>{{ d.issue_label }}</td><td>{{ e.start_label }}</td><td>{{ e.end_label }}</td>
+            <td><b>{{ e.total }}mm</b> <small>(최대 {{ e.peak }}mm/h · 확률 {{ e.pop }}%)</small></td><td class="txt">{{ e.detail }}</td></tr>
+          {% empty %}
+          <tr><td>{{ d.issue_label }}</td><td colspan="4" class="none">예보 기간 내 강수 없음</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+  </div>
+</div>
+
+{% if d.has_data %}
+<section class="bf-block">
+  {% with last=d.outlook|last %}<h3>중기 예보 <small>({{ d.outlook.0.label }} ~ {{ last.label }})</small></h3>{% endwith %}
+  <div class="bf-scroll">
+  <table class="bf-table bf-outlook">
+    <thead><tr><th></th>{% for o in d.outlook %}<th>{{ o.label }}{% if o.rel %} <em>{{ o.rel }}</em>{% endif %}</th>{% endfor %}</tr></thead>
+    <tbody>
+      <tr><th>날씨</th>{% for o in d.outlook %}<td>{% if o.sky %}<div class="bf-icons"><span class="wx" data-sky="{{ o.sky.am.key }}" data-night="0"></span><span class="wx" data-sky="{{ o.sky.pm.key }}" data-night="0"></span></div>
+        <div class="small">{% if o.sky.am.label == o.sky.pm.label %}{{ o.sky.am.label }}{% else %}{{ o.sky.am.label }} 후 {{ o.sky.pm.label }}{% endif %}</div>{% else %}<span class="none">예보 없음</span>{% endif %}</td>{% endfor %}</tr>
+      <tr><th>기온(℃)</th>{% for o in d.outlook %}<td>{% if o.tmin is not None %}<b class="lo">{{ o.tmin|floatformat:0 }}</b> / <b class="hi">{{ o.tmax|floatformat:0 }}</b>{% else %}-{% endif %}</td>{% endfor %}</tr>
+      <tr><th>바람</th>{% for o in d.outlook %}<td>{% if o.wind %}{{ o.wind.name }} {{ o.wind.kts }}{% else %}-{% endif %}</td>{% endfor %}</tr>
+      <tr><th>시정</th>{% for o in d.outlook %}<td>{% if o.sky %}{{ o.vis }}{% else %}-{% endif %}</td>{% endfor %}</tr>
+      <tr><th>강수확률</th>{% for o in d.outlook %}<td>{% if o.pop is not None %}{{ o.pop }}%{% else %}-{% endif %}</td>{% endfor %}</tr>
+      <tr><th>일출 / 일몰</th>{% for o in d.outlook %}<td>{{ o.sunmoon.sunrise }} / {{ o.sunmoon.sunset }}</td>{% endfor %}</tr>
+      <tr><th>월출 / 월몰</th>{% for o in d.outlook %}<td>{{ o.sunmoon.moonrise }} / {{ o.sunmoon.moonset }}{% if o.sunmoon.moonset_next %}<sup>+1</sup>{% endif %}</td>{% endfor %}</tr>
+      <tr><th>월령</th>{% for o in d.outlook %}<td><svg class="bf-moon" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="10" class="dark"/>{% if o.sunmoon.moon_path %}<path d="{{ o.sunmoon.moon_path }}" class="lit"{% if o.sunmoon.moon_flip %} transform="scale(-1 1)"{% endif %}/>{% endif %}</svg> {{ o.sunmoon.illum }}%</td>{% endfor %}</tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted small">시각은 한국표준시(KST). 바람 표기는 풍속/돌풍(kt), 시정은 km, 운고는 100ft 단위입니다. 월출·월몰은 계산값(오차 수 분)이며 '+1'은 다음날입니다.</p>
+</section>
+{% endif %}
+
+{% if taf %}
+<details class="bf-block bf-taf">
+  <summary>TAF 원문 <small>{{ taf.issue_time|date:"m-d H:i" }} 발표 · 유효 {{ taf.valid_from|date:"m-d H:i" }} ~ {{ taf.valid_to|date:"m-d H:i" }} · {{ taf.issued_by }}</small></summary>
+  <p class="pre mono">{{ taf.text }}</p>
+</details>
+{% endif %}
+{{ map_stations|json_script:"bfStations" }}
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if station %}
+<script src="{% static 'js/basemap.js' %}"></script>
+<script src="{% static 'js/wxicons.js' %}"></script>
+<script src="{% static 'js/base_forecast.js' %}"></script>
+{% endif %}{% endblock %}

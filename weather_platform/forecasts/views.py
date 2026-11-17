@@ -23,10 +23,21 @@ def weekly(request):
 
 
 def taf(request):
-    latest = {}
-    for f in Forecast.objects.filter(kind=ForecastKind.TAF).select_related("station"):
-        latest.setdefault(f.station_id, f)
-    return render(request, "forecasts/list.html", {"title": ForecastKind.TAF.label, "items": list(latest.values())})
+    """기지 예보: 기지를 고르면 개황·일출월출·강수예보·중기 일별예보를 보여 주고 TAF 원문을 덧붙인다."""
+    from core.utils import get_profile
+    from . import base_forecast
+    stations = list(Station.objects.filter(is_airbase=True).order_by("name"))
+    station = next((s for s in stations if s.code == request.GET.get("station")), None)
+    if station is None:
+        home_id = getattr(get_profile(request.user), "home_station_id", None)
+        station = next((s for s in stations if s.id == home_id), None) or (stations[0] if stations else None)
+    data = base_forecast.summarize(station) if station else {"has_data": False}
+    taf_text = Forecast.objects.filter(kind=ForecastKind.TAF, station=station).first() if station else None
+    return render(request, "forecasts/base_forecast.html", {
+        "station": station, "d": data, "taf": taf_text,
+        "map_stations": [{"code": s.code, "name": s.name.replace("공항", ""), "lat": s.lat, "lon": s.lon} for s in stations],
+        "map_selected": station.code if station else "",
+    })
 
 
 def warnings(request):
