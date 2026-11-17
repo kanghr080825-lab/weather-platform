@@ -221,6 +221,30 @@ class EndToEndTests(TestCase):
         from django.conf import settings
         return dict(settings.PLATFORM)
 
+    def test_surface_charts(self):
+        import tempfile
+        from pathlib import Path
+
+        from django.test import override_settings
+        from PIL import Image
+        self.client.force_login(self.user)
+        with tempfile.TemporaryDirectory() as d:
+            for name in ["surf_2026111312.png", "surf_2026111400.png", "surf_2026111412.png", "notes.txt"]:
+                if name.endswith("png"):
+                    Image.new("RGB", (20, 10), "white").save(Path(d) / name, "PNG")
+                else:
+                    (Path(d) / name).write_text("x")
+            with override_settings(PLATFORM={**self._platform(), "SURFACE_DATA_DIR": d}):
+                r = self.client.get(reverse("imagery:surface"))
+                self.assertEqual((r.context["count"], r.context["cur_stamp"], r.context["cur_label"]),
+                                 (3, "2026111412", "2026.11.14.21"))  # 최신, KST 표기
+                r = self.client.get(reverse("imagery:surface"), {"t": "2026111312"})
+                self.assertEqual((r.context["prev"], r.context["next"], r.context["cur_label"]),
+                                 ("", "2026111400", "2026.11.13.21"))
+                self.assertEqual(self.client.get(reverse("imagery:surface_image", args=["2026111400"]))["Content-Type"],
+                                 "image/png")
+                self.assertEqual(self.client.get(reverse("imagery:surface_image", args=["2026111500"])).status_code, 404)
+
     def test_every_menu_link_renders(self):
         from core.context_processors import _nav
         self.client.force_login(self.user)

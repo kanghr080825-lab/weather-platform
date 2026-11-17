@@ -143,6 +143,8 @@ PLATFORM = {
     "MAP_TILE_URL": os.environ.get("MAP_TILE_URL", ""),
     # 수신 위성영상 폴더 (GK-2A 표출 PNG, 예: gk2a_ami_le1b_rgb-s-true_ea020lc_202611170430.srv.png)
     "SAT_DATA_DIR": os.environ.get("SAT_DATA_DIR", str(BASE_DIR.parent / "SAT_data")),
+    # 지상일기도 폴더 (surf_YYYYMMDDHH.png, 시각은 UTC)
+    "SURFACE_DATA_DIR": os.environ.get("SURFACE_DATA_DIR", str(BASE_DIR.parent / "surface")),
 }
 
 LOGGING = {

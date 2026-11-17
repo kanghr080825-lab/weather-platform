@@ -14,7 +14,7 @@ MENU = [
         ("공군관측", "observations:current_af", "DB조회"),
         ("자동기상관측", "observations:amos", "DB조회"),
         ("민간공항", "observations:current_civil", "DB조회"),
-        ("지상일기도", None, ""),
+        ("지상일기도", "imagery:surface", "이미지"),
         ("기상청관측", "observations:current_kma", "DB조회"),
         ("고층기상관측", None, "DB조회"),
         ("산악기상관측", None, "DB조회"),
