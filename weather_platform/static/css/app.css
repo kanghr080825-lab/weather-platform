@@ -576,6 +576,67 @@ textarea { width: 100%; }
   .seg-btns.grid4 { grid-template-columns: repeat(2, 1fr); }
 }
 
+/* ── 기후 › 데이터분석 (공간분포) ──────────────── */
+.an-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+.an-title { font-size: 15px; margin: 0 0 8px; color: var(--ink-2); }
+.an-title b { font-size: 18px; color: var(--ink); } .an-title span { color: var(--muted); } .an-title small { color: var(--muted); margin-left: 6px; }
+.an-box { background: #cbe3f4; }
+#map.an-map { height: auto; width: 100%; aspect-ratio: 7 / 6; cursor: default; }
+#map .an-grad { opacity: .92; }
+.an-bar { position: absolute; left: 10px; bottom: 10px; width: 250px; background: rgba(255, 255, 255, .92); padding: 6px 10px 4px;
+  border-radius: 4px; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); pointer-events: none; }
+.an-bar-t { font-size: 11px; font-weight: 600; margin-bottom: 3px; color: var(--ink-2); }
+.an-bar-g { height: 10px; border-radius: 2px; border: 1px solid rgba(0, 0, 0, .25); }
+.an-bar-n { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink-2); margin-top: 2px; }
+.an-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; font-weight: 700; color: #3c4652;
+  background: rgba(255, 255, 255, .55); pointer-events: none; }
+.an-empty.hidden, .hidden.an-grad { display: none; }
+#map .an-st { cursor: pointer; }
+#map .an-dot { stroke: #fff; stroke-width: 1.2; }
+#map .an-st.sel .an-dot { stroke: #0b2a44; stroke-width: 2.2; }
+#map .an-st.sel .an-pill { stroke: #0b2a44; stroke-width: 1.6; }
+#map .an-pill { stroke: rgba(255, 255, 255, .85); stroke-width: 1; }
+#map .an-val { font-size: 11.5px; font-weight: 800; pointer-events: none; }
+#map .an-nm { font-size: 10.5px; font-weight: 700; fill: #26313d; paint-order: stroke; stroke: rgba(255, 255, 255, .92); stroke-width: 3px;
+  stroke-linejoin: round; pointer-events: none; }
+#map .an-leader { stroke: #5f6b78; stroke-width: .8; }
+.an-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.an-card { background: var(--bg-soft); border-radius: var(--radius); padding: 8px 12px; display: flex; flex-direction: column; gap: 1px; }
+.an-card em { font-style: normal; font-size: 11px; color: var(--muted); }
+.an-card b { font-size: 18px; line-height: 1.2; } .an-card span { font-size: 12px; color: var(--ink-2); }
+.an-form { display: flex; flex-direction: column; gap: 12px; }
+.an-form fieldset { border: 1px solid var(--line); border-radius: var(--radius); margin: 0; padding: 8px 12px 12px; }
+.an-form legend { padding: 0 6px; font-size: 12px; font-weight: 700; color: var(--brand-strong); }
+.an-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.an-two label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); }
+.an-form select, .an-form input[type=date], .an-form input[type=month] { height: 34px; padding: 0 8px; border: 1px solid var(--line-strong);
+  border-radius: 4px; font-size: 13px; background: #fff; width: 100%; }
+.an-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 8px; }
+.an-seg label { text-align: center; padding: 7px 4px; border: 1px solid var(--line-strong); border-radius: 3px; font-size: 13px; cursor: pointer;
+  background: #fff; color: var(--ink-2); }
+.an-seg label.on { background: #2f7fc4; border-color: #2f7fc4; color: #fff; font-weight: 600; }
+.an-seg input { position: absolute; opacity: 0; width: 0; height: 0; }
+.an-seg label:focus-within { outline: 2px solid var(--brand); outline-offset: 1px; }
+.an-period { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.an-period[hidden] { display: none; }
+.an-quick { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.an-checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+.an-checks label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.an-series h3 { margin: 0 0 8px; font-size: 13px; }
+.an-chart { width: 100%; height: auto; display: block; }
+.an-chart .ax { stroke: #b7c0ca; stroke-width: 1; } .an-chart text { font-size: 9px; fill: #6b7683; }
+.an-chart .ln { fill: none; stroke: #2f7fc4; stroke-width: 1.8; } .an-chart .pt { fill: #2f7fc4; stroke: #fff; stroke-width: 1; }
+.an-chart .bar { fill: #5ea5dc; }
+.an-tablewrap { margin-top: 18px; overflow-x: auto; }
+.an-table td, .an-table th { padding: 6px 10px; }
+.an-table tbody tr { cursor: pointer; }
+.an-meter { width: 22%; text-align: left !important; }
+.an-meter span { display: block; height: 10px; border-radius: 5px; min-width: 3px; }
+@media (max-width: 1000px) {
+  .an-layout { grid-template-columns: 1fr; }
+  .an-summary { grid-template-columns: repeat(2, 1fr); }
+}
+
 /* ── 관측/실황 › 지상일기도 ───────────────────── */
 .sf-panel { background: #e9eff6; border-radius: 6px; padding: 18px 20px; }
 .sf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
