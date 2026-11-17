@@ -42,7 +42,7 @@ MENU = [
             ("ECMWF", None, ""),
         ]),
     ]),
-    ("공군작전", [
+    ("작전기상", [
         ("난류/착빙", "operations:pirep", ""),
         ("방공통제기상", None, ""),
         ("조도정보", "operations:sun", ""),
