@@ -1,0 +1,21 @@
+# Render Blueprint: 이 파일이 있는 GitHub 저장소를 Render 에 연결하면 무료 웹 서비스가 자동으로 만들어진다.
+# 사용법은 DEPLOY.md 참고. DEMO_PASSWORD 는 보안상 값을 저장소에 적지 않고 Render 화면에서 직접 입력한다.
+services:
+  - type: web
+    name: weather-platform
+    runtime: python
+    plan: free
+    rootDir: weather_platform
+    buildCommand: bash build.sh
+    startCommand: gunicorn config.wsgi:application --workers 1 --threads 4 --timeout 120
+    healthCheckPath: /accounts/login/
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DEMO_PASSWORD
+        sync: false

@@ -21,3 +21,9 @@ urlpatterns = [
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+else:
+    # 운영(Render): 영상·업로드 파일은 별도 파일서버가 없으므로 Django 가 직접 내준다.
+    # LoginRequiredMiddleware 때문에 로그인한 사용자에게만 제공된다(시연 규모용 구성).
+    from django.urls import re_path
+    from django.views.static import serve
+    urlpatterns += [re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT})]
