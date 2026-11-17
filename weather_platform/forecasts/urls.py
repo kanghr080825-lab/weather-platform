@@ -7,6 +7,7 @@ urlpatterns = [
     path("national/", views.national, name="national"),
     path("weekly/", views.weekly, name="weekly"),
     path("taf/", views.taf, name="taf"),
+    path("taf/panel/<str:code>/", views.taf_panel, name="taf_panel"),
     path("warnings/", views.warnings, name="warnings"),
     path("nwp/", views.nwp, name="nwp"),
 ]

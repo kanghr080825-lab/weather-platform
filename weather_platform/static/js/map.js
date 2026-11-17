@@ -287,6 +287,23 @@
   }
 
   // ── 지점 선택 → 상세 ───────────────────────────────
+  // 선택한 지점의 기지예보 패널(서버가 만든 HTML 조각)을 같은 화면에 표출
+  let bfSeq = 0;
+  async function loadBaseForecast(code) {
+    const box = document.getElementById("bfPanel"), my = ++bfSeq;
+    if (!box) return;
+    try {
+      const r = await fetch(URLS.baseFc.replace("CODE", encodeURIComponent(code)));
+      if (!r.ok) throw new Error(r.status);
+      const html = await r.text();
+      if (my !== bfSeq) return;  // 더 최근에 고른 지점이 있으면 버린다
+      box.innerHTML = html;
+      box.querySelectorAll(".wx[data-sky]").forEach(e => { e.innerHTML = window.WxIcon(e.dataset.sky, e.dataset.night === "1"); });
+    } catch (e) {
+      if (my === bfSeq) box.innerHTML = `<div class="now-empty">기지예보를 불러오지 못했습니다.</div>`;
+    }
+  }
+
   async function select(code) {
     selected = code;
     store.set("wx.station", code);
@@ -299,6 +316,7 @@
       }
     }
     if (state) draw();
+    loadBaseForecast(code);
     const r = await fetch(`${URLS.detail.replace("CODE", encodeURIComponent(code))}?mission=${missionSel.value}`);
     if (!r.ok) return;
     detail = await r.json();

@@ -1,0 +1,15 @@
+{# 홈 화면 기지예보 패널(지도에서 기지를 누르면 불러온다). 입력: station, d, airbase #}
+<div class="bf-compact">
+  <div class="bfp-head">
+    <b>{{ station.name }}</b><span>기지예보</span><small>{{ station.icao|default:station.code }}</small>
+    {% if airbase and d.has_data %}<span class="iss">발표 {{ d.issue_label }}</span>
+    <a href="{% url 'forecasts:taf' %}?station={{ station.code }}">중기예보·TAF 전체 보기 ›</a>{% endif %}
+  </div>
+  {% if not airbase %}
+  <div class="now-empty">{{ station.name }}은(는) 관측소(비행장 아님)라서<br>기지예보 대상이 아닙니다.</div>
+  {% elif not d.has_data %}
+  <div class="now-empty">{{ station.name }}의 예보 자료가 없습니다.</div>
+  {% else %}
+  {% include "forecasts/_bf_body.html" %}
+  {% endif %}
+</div>

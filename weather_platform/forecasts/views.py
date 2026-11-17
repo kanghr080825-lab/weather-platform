@@ -40,6 +40,18 @@ def taf(request):
     })
 
 
+def taf_panel(request, code):
+    """홈 화면용 기지예보 패널(HTML 조각). 기지가 아닌 관측소는 안내만 보여 준다."""
+    from django.http import Http404
+
+    from . import base_forecast
+    station = Station.objects.filter(code=code).first()
+    if station is None:
+        raise Http404
+    data = base_forecast.summarize(station) if station.is_airbase else {"has_data": False}
+    return render(request, "forecasts/_bf_panel.html", {"station": station, "d": data, "airbase": station.is_airbase})
+
+
 def warnings(request):
     return render(request, "forecasts/warnings.html", {
         "active": WeatherWarning.objects.filter(active=True).prefetch_related("stations"),

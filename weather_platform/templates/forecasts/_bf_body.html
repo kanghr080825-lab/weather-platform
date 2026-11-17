@@ -1,0 +1,45 @@
+{# 기지예보 본문: 날짜별 개황 카드 + 강수예보 표. 기지예보 화면과 홈 화면 패널이 함께 쓴다. 입력: d(요약) #}
+<div class="bf-days">
+  {% for day in d.days %}
+  <article class="bf-day">
+    <header><span class="dt">{{ day.label }}</span>{% if day.rel %}<em>{{ day.rel }}</em>{% endif %}
+      <span class="tmp">{% if day.tmin is not None %}최저 <b class="lo">{{ day.tmin|floatformat:1 }}</b> / 최고 <b class="hi">{{ day.tmax|floatformat:1 }}</b>℃{% endif %}</span></header>
+    <div class="bf-code" aria-label="개황 부호">
+      <div>{{ day.wind.text }}</div>
+      <div>{{ day.vis }}</div>
+      <div>{{ day.cloud }}</div>
+    </div>
+    <table class="bf-rows">
+      <tr class="wv">
+        <th>바람</th>
+        <td>{% if day.wind.rot is not None %}<svg class="bf-arrow" viewBox="0 0 14 14" style="transform:rotate({{ day.wind.rot }}deg)" aria-hidden="true"><path d="M7 1l4 9H8v3H6v-3H3z"/></svg>{% endif %}{{ day.wind.name }}풍 {{ day.wind.kts }}</td>
+        <th>시정</th><td>{{ day.vis }}</td>
+      </tr>
+      <tr>
+        <th>날씨</th>
+        <td colspan="3" class="bf-sky">
+          {% if day.sky %}<span class="half"><span class="wx" data-sky="{{ day.sky.am.key }}" data-night="0"></span>오전 {{ day.sky.am.label }}</span>
+          <span class="half"><span class="wx" data-sky="{{ day.sky.pm.key }}" data-night="0"></span>오후 {{ day.sky.pm.label }}</span>
+          <span class="pop">강수확률 <b>{{ day.pop }}</b>%</span>{% endif %}
+        </td>
+      </tr>
+    </table>
+    {% include "forecasts/_sunmoon.html" with sm=day.sunmoon %}
+  </article>
+  {% endfor %}
+</div>
+
+<section class="bf-block">
+  <h3>강수예보 <small>({{ d.days|length }}일 이내)</small></h3>
+  <table class="bf-table">
+    <thead><tr><th>발표시각</th><th>강수 시작</th><th>강수 종료</th><th>예상 강수량</th><th>시간대별 강도</th></tr></thead>
+    <tbody>
+      {% for e in d.events %}
+      <tr><td>{{ d.issue_label }}</td><td>{{ e.start_label }}</td><td>{{ e.end_label }}</td>
+        <td><b>{{ e.total }}mm</b> <small>(최대 {{ e.peak }}mm/h · 확률 {{ e.pop }}%)</small></td><td class="txt">{{ e.detail }}</td></tr>
+      {% empty %}
+      <tr><td>{{ d.issue_label }}</td><td colspan="4" class="none">예보 기간 내 강수 없음</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>

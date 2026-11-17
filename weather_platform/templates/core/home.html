@@ -22,7 +22,7 @@
   <div class="home-left">
     <form class="loc-search" id="locForm" autocomplete="off">
       <div class="field">
-        <input id="locInput" list="stationList" placeholder="지점명 또는 ICAO 코드 입력 (예: 청주, RKTU)" aria-label="지점 검색">
+        <input id="locInput" list="stationList" placeholder="지점명·ICAO 검색 (예: 청주)" aria-label="지점 검색">
         <button aria-label="지점 검색"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       </div>
       <select id="mission" aria-label="임무">{% for m in missions %}<option value="{{ m.pk }}">{{ m.name }}</option>{% endfor %}</select>
@@ -54,6 +54,10 @@
       <b id="hourLabel">현재</b>
     </div>
   </div>
+
+  <section class="home-fc" id="bfPanel" aria-live="polite" aria-label="기지예보">
+    <div class="now-empty">지도에서 기지를 선택하면 기지예보가 나옵니다.</div>
+  </section>
 
   <aside class="now-panel" aria-live="polite">
     <div id="nowPanel" class="now-card"><div class="now-empty">지도에서 지점을 선택하거나 검색하세요.</div></div>
@@ -101,7 +105,8 @@
 {% endblock %}
 {% block scripts %}
 <script>window.URLS = {map: "{% url 'core:api_map' %}", aoi: "{% url 'core:api_aoi' %}", chat: "{% url 'assistant:chat' %}",
-  station: "{% url 'observations:station' 'CODE' %}", detail: "{% url 'core:api_station' 'CODE' %}"};</script>
+  station: "{% url 'observations:station' 'CODE' %}", detail: "{% url 'core:api_station' 'CODE' %}",
+  baseFc: "{% url 'forecasts:taf_panel' 'CODE' %}"};</script>
 <script src="{% static 'js/basemap.js' %}"></script>
 <script src="{% static 'js/wxicons.js' %}"></script>
 <script src="{% static 'js/map.js' %}"></script>

@@ -120,6 +120,29 @@ class BaseForecastPageTests(TestCase):
         self.assertContains(r, "예보 자료가 없습니다")
         self.assertEqual(self.client.get(reverse("forecasts:taf"), {"station": "nope"}).context["station"], self.af)
 
+    def test_home_panel_fragment(self):
+        self.make_points(self.af)
+        kma = Station.objects.create(code="KMA-1", name="강릉(기상청)", lat=37.75, lon=128.89, branch="KMA", is_airbase=False)
+        r = self.client.get(reverse("forecasts:taf_panel", args=["K-59"]))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "bf-compact")
+        self.assertContains(r, "청주")
+        self.assertContains(r, "강수예보")
+        self.assertContains(r, "?station=K-59")  # 전체 보기 링크
+        self.assertNotContains(r, "<html")  # 조각만 내려보낸다
+        r = self.client.get(reverse("forecasts:taf_panel", args=["K-1"]))
+        self.assertContains(r, "예보 자료가 없습니다")
+        r = self.client.get(reverse("forecasts:taf_panel", args=[kma.code]))
+        self.assertContains(r, "기지예보 대상이 아닙니다")
+        self.assertEqual(self.client.get(reverse("forecasts:taf_panel", args=["nope"])).status_code, 404)
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("forecasts:taf_panel", args=["K-59"])).status_code, 302)
+
+    def test_home_page_wires_the_panel(self):
+        r = self.client.get(reverse("core:home"))
+        self.assertContains(r, 'id="bfPanel"')
+        self.assertContains(r, "/forecast/taf/panel/CODE/")
+
     def test_no_stations(self):
         Station.objects.all().delete()
         self.assertContains(self.client.get(reverse("forecasts:taf")), "예보를 볼 수 있는 기지가 없습니다")
