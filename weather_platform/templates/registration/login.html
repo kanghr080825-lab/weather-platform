@@ -16,8 +16,9 @@
   <p class="muted small">국방망 전용 · 인가된 사용자만 접속</p>
   {% if form.errors %}<div class="flash flash-error">아이디 또는 비밀번호가 올바르지 않습니다.</div>{% endif %}
   <form method="post">{% csrf_token %}
-    <label>아이디<input name="username" autofocus autocomplete="username" required></label>
-    <label>비밀번호<input type="password" name="password" autocomplete="current-password" required></label>
+    {# 휴대폰 키보드의 자동 대문자·자동 수정이 아이디를 바꾸지 않도록 끈다 #}
+    <label>아이디<input name="username" autofocus autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" required></label>
+    <label>비밀번호<input type="password" name="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" required></label>
     <input type="hidden" name="next" value="{{ next }}">
     <button class="btn primary wide">로그인</button>
   </form>
