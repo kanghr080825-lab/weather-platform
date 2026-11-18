@@ -18,14 +18,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Check GK2A product metadata API
+      - name: Check GK2A basic observation listing API
         env:
           KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
-        run: python weather_platform/tools/probe_gk2a_api.py
-      - name: Upload metadata result
+        run: python weather_platform/tools/probe_gk2a_basic_observation.py
+      - name: Upload observation listing
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: gk2a-api-metadata
-          path: kma_probe/gk2a_metadata.json
+          name: gk2a-basic-observation
+          path: kma_probe/gk2a_basic_observation.json
           retention-days: 3
