@@ -608,6 +608,60 @@ textarea { width: 100%; }
 /* ── 예보 › 기지예보 ───────────────────────────── */
 .bf-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
 .bf-map { padding: 0; overflow: hidden; margin-bottom: 8px; background: #cfe4f3; position: relative; }
+/* 예보 › 지도기반예보: 머리글 아래 화면 전체를 지도로 쓴다 */
+.fullmap .content { max-width: none; padding: 0; min-height: 0; }
+.fullmap .site-foot { display: none; }
+.mf-stage { position: relative; height: calc(100vh - var(--mf-top, 140px)); min-height: 420px; background: #0b2a40; overflow: hidden; }
+.mf-stage:fullscreen { height: 100vh; }
+#mfMap { display: block; width: 100%; height: 100%; user-select: none; }
+.mf-img { pointer-events: none; }
+/* --k 는 mapfc.js 가 정한다: 지도 확대·창 크기와 상관없이 글자 12px, 점 지름 약 9px 로 보인다 */
+#mfMap { --k: 1; }
+.mf-ext-tag { transform: translate(calc(var(--k) * 8px), calc(var(--k) * 18px)); font-size: calc(var(--k) * 12px); font-weight: 700; fill: #e2463b; paint-order: stroke; stroke: #fff; stroke-width: calc(var(--k) * 3px); }
+.mf-st { cursor: pointer; outline: none; }
+.mf-st .dot { fill: #fff; stroke: #0b2a40; stroke-width: calc(var(--k) * 1.5px); r: calc(var(--k) * 4px); }
+.mf-st.af .dot { fill: #ffd34d; r: calc(var(--k) * 5px); }
+.mf-st .nm { transform: translate(calc(var(--k) * 9px), calc(var(--k) * 4px)); font-size: calc(var(--k) * 12px); font-weight: 700; fill: #fff; paint-order: stroke; stroke: #0b2a40; stroke-width: calc(var(--k) * 3px); stroke-linejoin: round; }
+.mf-st:hover .dot, .mf-st:focus .dot { fill: #e2463b; }
+.mf-st.on .dot { fill: #e2463b; stroke-width: calc(var(--k) * 2.2px); }
+.mf-st.on .nm { fill: #ffd34d; }
+.mf-stations.no-names .nm { display: none; }
+.mf-prov.no-names { display: none; }
+.mf-gl { font-size: calc(var(--k) * 10px); fill: #fff; opacity: .75; paint-order: stroke; stroke: rgba(8, 28, 42, .6); stroke-width: calc(var(--k) * 2px); }
+.mf-pl { font-size: calc(var(--k) * 11px); fill: rgba(255, 255, 255, .85); letter-spacing: .04em; paint-order: stroke; stroke: rgba(8, 28, 42, .55); stroke-width: calc(var(--k) * 2.5px); stroke-linejoin: round; }
+.mf-panel { position: absolute; top: 10px; left: 10px; width: 262px; background: rgba(255, 255, 255, .96); border: 1px solid var(--line-strong);
+  border-radius: 6px; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); font-size: 13px; z-index: 3; }
+.mf-panel summary { cursor: pointer; padding: 8px 12px; font-weight: 700; list-style: none; }
+.mf-panel summary small { font-weight: 400; color: var(--muted); margin-left: 4px; }
+.mf-layers { padding: 2px 12px 8px; display: grid; gap: 4px; }
+.mf-row { display: flex; align-items: center; gap: 8px; }
+.mf-row span { flex: 1; } .mf-row em { font-style: normal; color: var(--muted); font-size: 12px; }
+.mf-row input[type=range] { width: 70px; padding: 0; border: 0; accent-color: var(--brand); }
+.mf-row input[type=checkbox] { margin: 0; accent-color: var(--brand); }
+.mf-note { padding: 6px 12px 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-2); line-height: 1.55; }
+.mf-legend { display: flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 11px; }
+.mf-legend i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; }
+.mf-hint { margin-top: 6px; color: var(--muted); font-size: 11.5px; }
+.mf-station { position: absolute; right: 56px; top: 10px; width: 250px; background: #fff; border: 1px solid var(--line-strong); border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .2); padding: 10px 12px; font-size: 13px; z-index: 3; }
+.mf-station > small { color: var(--muted); }
+.mf-x { position: absolute; right: 6px; top: 4px; border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: var(--muted); }
+.mf-obs span { font-size: 12px; color: var(--ink-2); }
+.mf-obs dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 6px 0 8px; }
+.mf-obs dt { font-size: 11.5px; color: var(--muted); } .mf-obs dd { margin: 0; font-weight: 700; }
+.mf-warn { color: #b3261e; font-size: 12px; margin: 4px 0; }
+.mf-links { display: flex; gap: 6px; }
+.mf-full { position: absolute; right: 10px; top: 118px; width: 32px; height: 32px; border: 0; border-radius: 6px; background: #fff; color: var(--ink-2);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .25); cursor: pointer; display: grid; place-items: center; z-index: 3; }
+.mf-full:hover { background: var(--brand-soft); color: var(--brand); }
+.mf-time { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(620px, calc(100% - 28px)); display: flex; align-items: center;
+  gap: 12px; padding: 8px 14px; background: rgba(255, 255, 255, .95); border-radius: 22px; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); z-index: 3; }
+.mf-time input[type=range] { flex: 1; accent-color: var(--brand); padding: 0; border: 0; }
+.mf-time b { min-width: 118px; text-align: right; font-size: 13px; color: var(--ink-2); }
+.mf-attr { position: absolute; right: 8px; bottom: 4px; font-size: 11px; color: #3c4652; background: rgba(255, 255, 255, .7); padding: 1px 6px; border-radius: 3px; z-index: 2; }
+@media (max-width: 720px) {
+  .mf-panel { width: calc(100% - 20px); } .mf-station { right: 10px; top: auto; bottom: 70px; width: calc(100% - 20px); }
+}
 /* 공용 지도 확대·축소(mapzoom.js): 버튼은 지도 오른쪽 위, 확대한 뒤에는 끌어서 이동 */
 .map-zoom.mz-corner { top: 10px; }
 .map-zoom button:disabled { opacity: .4; cursor: default; background: #fff; color: var(--ink-2); }

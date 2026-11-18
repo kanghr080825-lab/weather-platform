@@ -35,6 +35,7 @@ MENU = [
     ]),
     ("예보", [
         ("기지예보", "forecasts:taf", "기지 예보(TAF)"),
+        ("지도기반예보", "forecasts:mapfc", "지점 지도 위에 위성·레이더 영상 중첩"),
         ("기상전망", "climate:outlook", "월간 기상전망(PPT 슬라이드)"),
         ("기상예보모델", [
             ("KIM", "forecasts:nwp", "기상예보모델 지점 시계열"),

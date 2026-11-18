@@ -4,6 +4,7 @@
  *     svg    : viewBox 가 "0 0 width height" 로 그려진 지도
  *     box    : 버튼을 얹을 위치 기준 요소(기본: svg 의 부모)
  *     max    : 최대 배율(기본 6)
+ *     wheel  : true 면 휠만으로도 확대·축소(기본은 Ctrl+휠만. Ctrl+휠은 브라우저 화면 확대와 겹치므로 기본값 유지)
  *
  * 조작: +/− 버튼, 처음 범위(⌂) 버튼, Ctrl+휠(페이지 스크롤과 구분), 더블클릭 확대, 드래그 이동,
  *       키보드(+ − 방향키, 0 은 처음 범위로 — 지도에 포커스가 있을 때).
@@ -18,6 +19,7 @@
     var box = opts.box || svg.parentNode;
     var cam = {x: 0, y: 0, z: 1};
     var dragged = false;
+    var plainWheel = !!opts.wheel;
 
     function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 
@@ -27,6 +29,7 @@
       cam.y = clamp(cam.y, 0, VH - h);
       svg.setAttribute("viewBox", cam.x + " " + cam.y + " " + w + " " + h);
       box.classList.toggle("is-zoomed", cam.z > 1.001);
+      svg.dispatchEvent(new CustomEvent("mapzoom", {detail: {zoom: cam.z}}));  // 글자·점 크기를 맞추려는 화면용
       if (btnIn) btnIn.disabled = cam.z >= MAX - 0.001;
       if (btnOut) btnOut.disabled = cam.z <= 1.001;
     }
@@ -75,10 +78,14 @@
 
     // ── 휠·더블클릭 ──
     svg.addEventListener("wheel", function (ev) {
-      if (!ev.ctrlKey) return;  // 그냥 휠은 페이지 스크롤에 쓴다
+      if (!ev.ctrlKey && !plainWheel) return;  // 기본: 그냥 휠은 페이지 스크롤에 쓴다
+      var dy = ev.deltaMode === 1 ? ev.deltaY * 16 : ev.deltaY;  // 줄 단위 휠(Firefox) 보정
+      // 휠만 쓸 때 더 확대(축소)할 수 없는 쪽이면 페이지 스크롤에 맡긴다
+      if (!ev.ctrlKey && ((dy < 0 && cam.z >= MAX - 0.001) || (dy > 0 && cam.z <= 1.001))) return;
       ev.preventDefault();
+      if (!dy) return;
       var p = toSvg(ev.clientX, ev.clientY);
-      zoomAt(ev.deltaY < 0 ? 1.25 : 0.8, p.x, p.y);
+      zoomAt(Math.exp(-dy * 0.0025), p.x, p.y);  // 휠 한 칸 약 ±25%, 트랙패드의 작은 움직임도 부드럽게
     }, {passive: false});
     svg.addEventListener("dblclick", function (ev) {
       ev.preventDefault();

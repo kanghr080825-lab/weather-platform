@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}지도기반예보 - {{ PLATFORM_NAME }}{% endblock %}
+{% block bodyclass %}fullmap{% endblock %}
+{% block pagehead %}{% endblock %}
+{% block content %}
+<h1 class="hidden">지도기반예보</h1>
+<div class="mf-stage" id="mfStage">
+  <svg id="mfMap" role="group" aria-label="지점 지도 — 위성·레이더 중첩"></svg>
+
+  <details class="mf-panel" open>
+    <summary>지도기반예보 <small>레이어</small></summary>
+    <div class="mf-layers">
+      <label class="mf-row"><input type="checkbox" id="mfSat" {% if not has_satellite %}disabled{% endif %}>
+        <span>위성 영상{% if not has_satellite %} <em>(자료 없음)</em>{% endif %}</span>
+        <input type="range" id="mfSatOp" min="10" max="100" value="55" aria-label="위성 영상 투명도" title="위성 영상 불투명도"></label>
+      <label class="mf-row"><input type="checkbox" id="mfRad" {% if not has_radar %}disabled{% endif %}>
+        <span>레이더 영상{% if not has_radar %} <em>(자료 없음)</em>{% endif %}</span>
+        <input type="range" id="mfRadOp" min="10" max="100" value="85" aria-label="레이더 영상 투명도" title="레이더 영상 불투명도"></label>
+      <label class="mf-row"><input type="checkbox" id="mfSt" checked><span>지점 표시</span></label>
+      <label class="mf-row"><input type="checkbox" id="mfNm" checked><span>지점 이름</span></label>
+      <label class="mf-row"><input type="checkbox" id="mfExt" checked><span>레이더 관측 범위 표시</span></label>
+    </div>
+    <div class="mf-note" id="mfNote"></div>
+  </details>
+
+  <div class="mf-station hidden" id="mfStation" aria-live="polite"></div>
+
+  <button type="button" class="mf-full" id="mfFull" title="전체화면" aria-label="전체화면">
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+
+  <div class="mf-time">
+    <button class="play-btn" id="mfPlay" aria-label="재생"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg></button>
+    <input type="range" id="mfSlider" min="0" max="0" value="0" aria-label="영상 시각" disabled>
+    <b id="mfTime">영상 없음</b>
+  </div>
+  <div class="mf-attr">지도 자료: Natural Earth · 영상은 시연용 합성 자료</div>
+</div>
+
+{{ cfg|json_script:"mfCfg" }}
+{% endblock %}
+{% block scripts %}
+<script>window.MFURLS = {station: "{% url 'core:api_station' 'CODE' %}", baseFc: "{% url 'forecasts:taf' %}", obs: "{% url 'observations:station' 'CODE' %}"};</script>
+<script src="{% static 'js/basemap.js' %}"></script>
+<script src="{% static 'js/mapzoom.js' %}"></script>
+<script src="{% static 'js/mapfc.js' %}"></script>
+{% endblock %}

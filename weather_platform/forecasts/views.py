@@ -52,6 +52,39 @@ def taf_panel(request, code):
     return render(request, "forecasts/_bf_panel.html", {"station": station, "d": data, "airbase": station.is_airbase})
 
 
+def mapfc(request):
+    """지도기반예보: 지점 표시를 바탕으로 위성·레이더 영상을 겹쳐 보는 전체화면 지도.
+
+    처음 화면은 레이더 자료가 나오는 범위 전체에 맞춘다(영상이 없으면 설정의 기본 지도 범위).
+    """
+    from django.conf import settings
+
+    from core.utils import get_profile
+    from imagery.models import ImageKind
+    from imagery.services import latest_frames
+
+    clearance = get_profile(request.user).clearance
+
+    def frames(kind):
+        items = latest_frames(kind, count=12, clearance=clearance)
+        if not items:
+            return {"bbox": None, "frames": []}
+        last = items[-1]
+        return {"bbox": [last.west, last.south, last.east, last.north], "product": last.product, "source": last.source,
+                "frames": [{"url": p.image.url, "t": p.valid_time.isoformat(),
+                            "kst": timezone.localtime(p.valid_time).strftime("%m/%d %H:%M")} for p in items]}
+
+    radar, satellite = frames(ImageKind.RADAR), frames(ImageKind.SATELLITE)
+    extent = radar["bbox"] or list(settings.PLATFORM["MAP_BBOX"])
+    stations = [{"code": s.code, "name": s.name.replace("공항", ""), "icao": s.icao or s.code, "lat": s.lat,
+                 "lon": s.lon, "airbase": s.is_airbase, "branch": s.get_branch_display()}
+                for s in Station.objects.all()]
+    return render(request, "forecasts/map_forecast.html", {
+        "cfg": {"extent": extent, "radar": radar, "satellite": satellite, "stations": stations},
+        "has_radar": bool(radar["frames"]), "has_satellite": bool(satellite["frames"]),
+    })
+
+
 def warnings(request):
     return render(request, "forecasts/warnings.html", {
         "active": WeatherWarning.objects.filter(active=True).prefetch_related("stations"),
