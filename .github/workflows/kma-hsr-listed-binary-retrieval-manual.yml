@@ -1,0 +1,86 @@
+# BEGIN: jeraldinekr-max | Radar verified-list binary retrieval diagnostic
+name: KMA HSR listed binary retrieval manual test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  download_radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - name: Download listed HSR radar binary samples and diagnose access
+        shell: python
+        run: |
+          import gzip
+          import os
+          import pathlib
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          key=os.environ.get("KMA_API_KEY","").strip()
+          if not key:
+              raise SystemExit("Missing KMA_API_KEY secret")
+          out=pathlib.Path("kma-radar-listed-binary-samples")
+          out.mkdir(exist_ok=True)
+          cap=24*1024*1024
+          tests=[
+              ("historical_typ04","https://apihub.kma.go.kr/api/typ04/url/rdr_cmp_file.php",{"tm":"202108151550","data":"bin","cmp":"hsr"}),
+              ("recent_typ04","https://apihub.kma.go.kr/api/typ04/url/rdr_cmp_file.php",{"tm":"202611172025","data":"bin","cmp":"hsr"}),
+              ("historical_grid_binary","https://apihub.kma.go.kr/api/typ01/cgi-bin/url/nph-rdr_cmp1_api",{"tm":"202108151550","cmp":"HSR","qcd":"MSK","obs":"ECHO","map":"HB","disp":"B"}),
+              ("historical_grid_ascii","https://apihub.kma.go.kr/api/typ01/cgi-bin/url/nph-rdr_cmp1_api",{"tm":"202108151550","cmp":"HSR","qcd":"MSK","obs":"ECHO","map":"HB","disp":"A"}),
+          ]
+          for label,endpoint,params in tests:
+              print("REQUEST",label,flush=True)
+              url=endpoint+"?"+urllib.parse.urlencode({**params,"authKey":key})
+              try:
+                  request=urllib.request.Request(url,headers={"User-Agent":"weather-platform-hsr-download-diagnostic/1.0"})
+                  with urllib.request.urlopen(request,timeout=55) as response:
+                      content_type=response.headers.get("Content-Type","")
+                      data=response.read(cap+1)
+                      print("HTTP",response.status,"TYPE",content_type,"BYTES",len(data))
+                  if len(data)>cap:
+                      print("TOO_LARGE: >24MiB, not saved")
+                      continue
+                  if not data:
+                      print("EMPTY_RESPONSE")
+                      continue
+                  textlike=data.lstrip().startswith((b"<",b"{",b"#")) or "text/" in content_type.lower() or "json" in content_type.lower()
+                  if textlike:
+                      preview=data[:350].decode("euc-kr",errors="replace").replace(key,"[REDACTED]")
+                      print("TEXT_RESPONSE",repr(preview))
+                      continue
+                  gz=data.startswith(b"\x1f\x8b")
+                  if gz:
+                      try:
+                          with gzip.GzipFile(fileobj=__import__("io").BytesIO(data)) as gf:
+                              head=gf.read(1100)
+                          print("GZIP_VALID",True,"UNCOMPRESSED_PREFIX_BYTES",len(head))
+                      except Exception as exc:
+                          print("GZIP_INVALID",type(exc).__name__)
+                          continue
+                  print("BINARY_RESPONSE",True,"GZIP",gz,"FIRST_16_BYTES",data[:16].hex())
+                  suffix=".bin.gz" if gz else ".bin"
+                  (out/(label+suffix)).write_bytes(data)
+                  print("SAVED",label+suffix)
+              except urllib.error.HTTPError as exc:
+                  body=exc.read(500)
+                  print("HTTP_ERROR",exc.code,"BODY",repr(body.decode("utf-8",errors="replace").replace(key,"[REDACTED]")[:300]))
+              except (urllib.error.URLError,TimeoutError) as exc:
+                  print("NETWORK_ERROR",type(exc).__name__)
+          print("HSR_BINARY_RETRIEVAL_DIAGNOSTIC_FINISHED")
+      - name: Upload downloaded radar binaries
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kma-hsr-listed-binary-samples
+          path: kma-radar-listed-binary-samples/
+          if-no-files-found: warn
+          retention-days: 7
+# END: jeraldinekr-max | Radar verified-list binary retrieval diagnostic
