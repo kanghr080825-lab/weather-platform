@@ -1,0 +1,70 @@
+# BEGIN: jeraldinekr-max | Radar HSR file list manual probe
+name: KMA radar HSR file list manual probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  radar_file_list_probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - name: Check radar composite file list with existing KMA API key
+        shell: python
+        run: |
+          import datetime
+          import os
+          import pathlib
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          from zoneinfo import ZoneInfo
+
+          key = os.environ.get("KMA_API_KEY", "").strip()
+          if not key:
+              raise SystemExit("KMA_API_KEY secret missing")
+          out = pathlib.Path("radar-hsr-file-list-results")
+          out.mkdir(exist_ok=True)
+          endpoint = "https://apihub.kma.go.kr/api/typ01/url/rdr_cmp_file_list.php"
+          dates = [
+              (datetime.datetime.now(ZoneInfo("Asia/Seoul"))-datetime.timedelta(days=1)).strftime("%Y%m%d"),
+              "20210815"
+          ]
+          for day in dates:
+              params = {"cmp":"HSR","tm":day,"authKey":key}
+              url = endpoint+"?"+urllib.parse.urlencode(params)
+              print("REQUEST",day,flush=True)
+              try:
+                  request=urllib.request.Request(url,headers={"User-Agent":"weather-platform-radar-file-list-probe/1.0"})
+                  with urllib.request.urlopen(request,timeout=35) as response:
+                      body=response.read(1024*1024+1)
+                      print("HTTP",response.status,"CONTENT_TYPE",response.headers.get("Content-Type",""),"BYTES",len(body))
+                  if len(body)>1024*1024:
+                      print("SKIP over 1MiB")
+                      continue
+                  preview=body[:1600].decode("euc-kr",errors="replace").replace(key,"[REDACTED]")
+                  print("PREVIEW",preview[:1200])
+                  if body:
+                      filename="radar_hsr_file_list_"+day+".txt"
+                      (out/filename).write_bytes(body)
+                      print("SAVED",filename)
+              except urllib.error.HTTPError as exc:
+                  body=exc.read(600)
+                  print("HTTP_ERROR",exc.code,"BODY",body.decode("euc-kr",errors="replace").replace(key,"[REDACTED]"))
+              except (urllib.error.URLError,TimeoutError) as exc:
+                  print("NETWORK_ERROR",type(exc).__name__)
+          print("RADAR_HSR_FILE_LIST_PROBE_FINISHED")
+      - name: Upload file list responses
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kma-radar-hsr-file-lists
+          path: radar-hsr-file-list-results/
+          if-no-files-found: warn
+          retention-days: 7
+# END: jeraldinekr-max | Radar HSR file list manual probe
