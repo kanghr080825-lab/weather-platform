@@ -112,6 +112,8 @@ class AnalysisTests(TestCase):
                                                                                    "station": "nope"}).status_code, 400)
 
     def test_page_renders_and_requires_login(self):
-        self.assertContains(self.client.get(reverse("climate:analysis")), "데이터분석")
+        r = self.client.get(reverse("climate:analysis"))
+        self.assertContains(r, "데이터분석")
+        self.assertContains(r, "js/mapzoom.js")  # 지도 확대·축소
         self.client.logout()
         self.assertEqual(self.client.get(reverse("climate:analysis")).status_code, 302)

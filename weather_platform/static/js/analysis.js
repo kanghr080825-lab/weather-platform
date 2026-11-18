@@ -15,6 +15,7 @@
   const VW = px(E), VH = py(S);
   svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
   svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  if (window.MapZoom) window.MapZoom.attach(svg, {width: VW, height: VH, max: 6});  // 확대·축소·이동
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));

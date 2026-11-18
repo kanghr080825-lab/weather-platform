@@ -115,6 +115,7 @@ class BaseForecastPageTests(TestCase):
         self.assertEqual(r.context["station"], self.af)  # 사용자의 소속 기지가 기본
         self.assertContains(r, "TAF RKTU 270008KT")
         self.assertContains(r, "중기 예보")
+        self.assertContains(r, "js/mapzoom.js")  # 지도 확대·축소
         r = self.client.get(reverse("forecasts:taf"), {"station": "K-1"})
         self.assertEqual(r.context["station"], self.bare)
         self.assertContains(r, "예보 자료가 없습니다")

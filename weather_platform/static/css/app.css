@@ -607,7 +607,12 @@ textarea { width: 100%; }
 
 /* ── 예보 › 기지예보 ───────────────────────────── */
 .bf-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
-.bf-map { padding: 0; overflow: hidden; margin-bottom: 8px; background: #cfe4f3; }
+.bf-map { padding: 0; overflow: hidden; margin-bottom: 8px; background: #cfe4f3; position: relative; }
+/* 공용 지도 확대·축소(mapzoom.js): 버튼은 지도 오른쪽 위, 확대한 뒤에는 끌어서 이동 */
+.map-zoom.mz-corner { top: 10px; }
+.map-zoom button:disabled { opacity: .4; cursor: default; background: #fff; color: var(--ink-2); }
+.is-zoomed svg { cursor: grab !important; }
+svg.is-panning { cursor: grabbing !important; }
 .bf-map svg { display: block; width: 100%; height: auto; }
 .bf-pick { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .bf-pick select { flex: 1; height: 34px; border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 8px; background: #fff; }
