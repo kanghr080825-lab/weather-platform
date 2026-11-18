@@ -1,0 +1,98 @@
+# BEGIN: jeraldinekr-max | Radar and satellite sample download manual
+name: KMA radar satellite sample download
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents:
+    read
+
+jobs:
+  sample_download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - name: Download limited radar and satellite samples
+        shell: python
+        run: |
+          import datetime
+          import os
+          import pathlib
+          import re
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          from zoneinfo import ZoneInfo
+
+          key = os.getenv("KMA_API_KEY", "").strip()
+          if not key:
+              raise SystemExit("Missing KMA_API_KEY secret")
+          out = pathlib.Path("kma-sample-downloads")
+          out.mkdir(exist_ok=True)
+          max_bytes = 12 * 1024 * 1024
+          def fetch(label, url, filename):
+              print("REQUEST:", label, flush=True)
+              request = urllib.request.Request(url, headers={"User-Agent": "weather-platform-data-probe/1.0"})
+              try:
+                  with urllib.request.urlopen(request, timeout=55) as response:
+                      status = response.status
+                      content_type = response.headers.get("Content-Type", "")
+                      data = response.read(max_bytes + 1)
+                  print("HTTP:", status, "CONTENT_TYPE:", content_type, "BYTES:", len(data))
+                  if len(data) > max_bytes:
+                      print("SKIP: sample exceeds 12 MiB cap")
+                      return None
+                  if not data:
+                      print("SKIP: empty response")
+                      return None
+                  preview = data[:160].decode("euc-kr", errors="replace")
+                  if "text/" in content_type.lower() or data.startswith(b"#START") or data.startswith(b"<"):
+                      print("TEXT_PREVIEW:", preview.replace(key, "[REDACTED]")[:140])
+                      if filename.endswith((".bin", ".gz", ".nc")):
+                          print("SKIP: expected binary but got text")
+                          return data
+                  (out / filename).write_bytes(data)
+                  print("SAVED:", filename)
+                  return data
+              except urllib.error.HTTPError as exc:
+                  print("HTTP_ERROR:", exc.code)
+              except (urllib.error.URLError, TimeoutError) as exc:
+                  print("NETWORK_ERROR:", type(exc).__name__)
+              return None
+
+          now = datetime.datetime.now(ZoneInfo("Asia/Seoul"))
+          # Use completed 10-minute slots, allowing time for ingestion delay.
+          slot = now - datetime.timedelta(minutes=40)
+          slot = slot.replace(minute=(slot.minute // 10) * 10, second=0, microsecond=0)
+          for offset in (0, 10):
+              dt = slot - datetime.timedelta(minutes=offset)
+              stamp = dt.strftime("%Y%m%d%H%M")
+              base = "https://apihub.kma.go.kr/api/typ01/cgi-bin/url/nph-rdr_cmp_inf"
+              url = base + "?" + urllib.parse.urlencode({"tm":stamp,"cmp":"HSR","qcd":"MSK","authKey":key})
+              data = fetch("radar_metadata_" + stamp, url, "radar_metadata_" + stamp + ".txt")
+              if data:
+                  match = re.search(r"(?m)^file\s*=\s*(\S+)", data.decode("euc-kr", errors="replace"))
+                  if match:
+                      print("RADAR_BINARY_PATH_IN_METADATA:", match.group(1))
+                      print("RADAR_BINARY_NOT_DOWNLOADED: metadata path is not a verified public download URL")
+          # GK2A LE1B channels; 2 samples each. Server response may be larger than cap.
+          satellite_base = "https://apihub.kma.go.kr/api/typ05/api/GK2A/LE1B"
+          for channel in ("IR105", "WV063"):
+              for offset in (0, 10):
+                  dt = slot - datetime.timedelta(minutes=offset)
+                  stamp = dt.strftime("%Y%m%d%H%M")
+                  url = satellite_base + "/" + channel + "/FD/data?" + urllib.parse.urlencode({"date":stamp,"authKey":key})
+                  fetch("satellite_" + channel + "_" + stamp, url, "satellite_" + channel + "_" + stamp + ".bin")
+          print("SAMPLE_DOWNLOAD_PROBE_FINISHED")
+      - name: Upload small downloaded samples
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kma-radar-satellite-samples
+          path: kma-sample-downloads/
+          if-no-files-found: warn
+          retention-days: 7
+# END: jeraldinekr-max | Radar and satellite sample download manual
