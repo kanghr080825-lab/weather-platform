@@ -1,0 +1,115 @@
+# BEGIN: jeraldinekr-max | ASOS hourly observation API connectivity test
+name: KMA ASOS hourly observation test
+
+on:
+  workflow_dispatch:
+    inputs:
+      station:
+        description: 'ASOS station ID (108 = Seoul)'
+        required: false
+        default: '108'
+        type: string
+      observation_time:
+        description: 'KST observation time YYYYMMDDHHmm; blank = previous complete hour'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  asos_probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+      STATION: ${{ inputs.station }}
+      OBS_TIME: ${{ inputs.observation_time }}
+    steps:
+      - name: Verify KMA ASOS hourly API and selected weather variables
+        shell: python
+        run: |
+          import datetime as dt
+          import json
+          import os
+          import re
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          key = os.environ.get("KMA_API_KEY", "")
+          if not key:
+              raise SystemExit("Missing KMA_API_KEY secret")
+          station = os.environ.get("STATION", "108") or "108"
+          if not re.fullmatch(r"\d{1,4}", station):
+              raise SystemExit("Station must be a numeric ASOS station ID")
+          stamp = os.environ.get("OBS_TIME", "").strip()
+          if not stamp:
+              kst = dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
+              stamp = (kst - dt.timedelta(hours=2)).strftime("%Y%m%d%H00")
+          if not re.fullmatch(r"\d{12}", stamp):
+              raise SystemExit("Observation time must be YYYYMMDDHHmm")
+          dt.datetime.strptime(stamp, "%Y%m%d%H%M")
+          url = "https://apihub.kma.go.kr/api/typ01/url/kma_sfctm2.php"
+          query = urllib.parse.urlencode({
+              "tm": stamp, "stn": station, "help": "0", "disp": "1", "authKey": key
+          })
+          request = urllib.request.Request(
+              url + "?" + query, headers={"User-Agent": "weather-platform-asos-probe/1.0"}
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=35) as response:
+                  status = response.status
+                  content_type = response.headers.get("Content-Type", "unknown").split(";")[0]
+                  payload = response.read(128 * 1024)
+          except urllib.error.HTTPError as exc:
+              status = exc.code
+              content_type = exc.headers.get("Content-Type", "unknown").split(";")[0]
+              payload = exc.read(2048)
+          except Exception as exc:
+              print("Transport error:", type(exc).__name__)
+              raise SystemExit(1)
+          print("HTTP status:", status)
+          print("Content type:", content_type)
+          print("Response bytes inspected:", len(payload))
+          print("Requested station:", station, "KST observation:", stamp)
+          if status != 200:
+              raise SystemExit("ASOS endpoint returned non-200 HTTP status")
+          decoded = payload.decode("utf-8-sig", errors="replace").strip()
+          if not decoded:
+              raise SystemExit("Empty ASOS response")
+          try:
+              parsed = json.loads(decoded)
+          except ValueError:
+              raise SystemExit("ASOS response is not valid JSON (disp=1)")
+          print("JSON top-level type:", type(parsed).__name__)
+          def find_records(node):
+              if isinstance(node, dict):
+                  keys = {str(k).upper() for k in node}
+                  if {"TA", "HM", "PV"} & keys:
+                      return [node]
+                  for value in node.values():
+                      records = find_records(value)
+                      if records:
+                          return records
+              if isinstance(node, list):
+                  for value in node:
+                      records = find_records(value)
+                      if records:
+                          return records
+              return []
+          records = find_records(parsed)
+          if not records:
+              print("JSON keys:", list(parsed)[:15] if isinstance(parsed, dict) else "list")
+              raise SystemExit("HTTP 200 but no ASOS observation variables found")
+          record = records[0]
+          selected = ["TM", "STN", "TA", "HM", "TD", "PV", "WS", "WD", "PA", "RN", "CA_TOT", "CT"]
+          print("Observation fields present:", [field for field in selected if field in record])
+          for field in selected:
+              if field in record:
+                  value = record[field]
+                  if isinstance(value, (str, int, float)) and len(str(value)) <= 32:
+                      print(field + ":", value)
+          print("ASOS observation received successfully")
+# END: jeraldinekr-max | ASOS hourly observation API connectivity test
