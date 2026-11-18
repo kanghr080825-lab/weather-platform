@@ -1,0 +1,28 @@
+name: KMA GK2A API connectivity test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check GK2A product metadata API
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+        run: python weather_platform/tools/probe_gk2a_api.py
+      - name: Upload metadata result
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gk2a-api-metadata
+          path: kma_probe/gk2a_metadata.json
+          retention-days: 3
