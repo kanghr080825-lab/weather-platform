@@ -1,5 +1,5 @@
 """GIS-AI 통합 지도 (설계서 7장). 지도는 플랫폼의 기본 화면이며 대화와 양방향 연동한다."""
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.conf import settings
 from django.http import JsonResponse
@@ -102,6 +102,7 @@ def api_aoi(request):
 
 
 WEEKDAYS = "월화수목금토일"
+DAILY_DAYS = 5  # 홈 화면 '일별 예보'에 보여 줄 날짜 수(오늘 포함)
 SKY_RANK = {"clear": 0, "partly": 1, "cloudy": 2, "overcast": 3, "fog": 4, "rain": 5, "snow": 6, "thunder": 7}
 SKY_LABEL = {"clear": "맑음", "partly": "구름조금", "cloudy": "구름많음", "overcast": "흐림", "fog": "안개",
              "rain": "비", "snow": "눈", "thunder": "뇌우"}
@@ -181,18 +182,23 @@ def api_station(request, code):
 
     hourly, daily = [], {}
     prev_date = None
-    for p in forecast_series(station, now, now + timedelta(hours=48)):
+    # 일별 예보는 오늘부터 5일(오늘 포함), 시간별 예보는 앞으로 48시간만 보여 준다.
+    daily_end = timezone.make_aware(datetime.combine(local_now.date() + timedelta(days=DAILY_DAYS), time.min)) \
+        - timedelta(seconds=1)  # forecast_series 의 끝은 '이하'이므로 다음 날 00시 자료는 뺀다
+    hourly_end = now + timedelta(hours=48)
+    for p in forecast_series(station, now, daily_end):
         lt = timezone.localtime(p.valid_time)
         key = sky_key(p.sky)
         g = impact.evaluate(p.as_values(), thresholds, station.runway_headings).grade if thresholds else None
-        hourly.append({
-            "date": _day_label(lt), "new_day": lt.date() != prev_date, "hour": f"{lt:%H}시",
-            "sky": key, "sky_label": SKY_LABEL[key], "night": is_night(p.valid_time), "temp": p.temperature_c,
-            "pop": p.pop, "precip": p.precip_mm, "wind_dir": p.wind_dir, "wind_kt": p.wind_speed_kt,
-            "wind_ms": _kt_to_ms(p.wind_speed_kt), "vis": p.visibility_m, "cig": p.ceiling_ft,
-            "grade": g, "grade_label": impact.LABEL[g] if g else "",
-        })
-        prev_date = lt.date()
+        if p.valid_time <= hourly_end:
+            hourly.append({
+                "date": _day_label(lt), "new_day": lt.date() != prev_date, "hour": f"{lt:%H}시",
+                "sky": key, "sky_label": SKY_LABEL[key], "night": is_night(p.valid_time), "temp": p.temperature_c,
+                "pop": p.pop, "precip": p.precip_mm, "wind_dir": p.wind_dir, "wind_kt": p.wind_speed_kt,
+                "wind_ms": _kt_to_ms(p.wind_speed_kt), "vis": p.visibility_m, "cig": p.ceiling_ft,
+                "grade": g, "grade_label": impact.LABEL[g] if g else "",
+            })
+            prev_date = lt.date()
         d = daily.setdefault(lt.date(), {"label": _day_label(lt), "temps": [], "pop": 0, "am": "clear", "pm": "clear",
                                          "grade": None})
         if p.temperature_c is not None:

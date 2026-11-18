@@ -195,7 +195,7 @@ textarea { width: 100%; }
 .warn-pill.none { border-color: var(--line-strong); color: var(--muted); font-weight: 600; }
 .warn-pill .n { background: var(--warn); color: #fff; border-radius: 10px; padding: 0 7px; font-size: 12px; }
 
-.home-grid { display: grid; grid-template-columns: 440px minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+.home-grid { display: grid; grid-template-columns: 440px 320px minmax(0, 1fr); gap: 18px; align-items: start; }
 .home-grid #map { height: 540px; }
 .home-grid .map-hint { display: none; }  /* 좁은 지도에서는 칩과 겹치므로 숨긴다(조작법은 기능 설명 참조) */
 .home-fc { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; overflow: hidden; min-width: 0; }
@@ -355,7 +355,7 @@ textarea { width: 100%; }
 .seg { display: inline-flex; border: 1px solid var(--brand); border-radius: 4px; overflow: hidden; }
 .seg button { border: 0; background: #fff; color: var(--brand); padding: 4px 12px; font-size: 12px; cursor: pointer; font-weight: 600; }
 .seg button.active { background: var(--brand); color: #fff; }
-.daily { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); border-top: 2px solid var(--ink); }
+.daily { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); border-top: 2px solid var(--ink); }
 .day { text-align: center; padding: 12px 8px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); }
 .day:first-child { background: #f7fbff; }
 .day .d { font-weight: 700; } .day .rel { font-size: 12px; color: var(--brand); margin-left: 4px; }
@@ -451,8 +451,8 @@ textarea { width: 100%; }
 @media (max-width: 1239px) {
   .home-grid { grid-template-columns: 420px minmax(0, 1fr); }
   .home-left { grid-row: 1 / span 2; }
-  .home-fc { grid-column: 2; grid-row: 1; }
-  .now-panel { grid-column: 2; grid-row: 2; }
+  .now-panel { grid-column: 2; grid-row: 1; }
+  .home-fc { grid-column: 2; grid-row: 2; }
 }
 @media (max-width: 1120px) {
   .home-grid, .viewer, .amos, .review { grid-template-columns: 1fr; }

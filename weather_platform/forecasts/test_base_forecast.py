@@ -144,6 +144,18 @@ class BaseForecastPageTests(TestCase):
         self.assertContains(r, 'id="ovLabels"')  # 지점 라벨 체크박스(기본 켜짐)
         self.assertContains(r, "/forecast/taf/panel/CODE/")
 
+    def test_home_order_is_map_then_now_then_base_forecast(self):
+        html = self.client.get(reverse("core:home")).content.decode()
+        self.assertTrue(html.index('class="home-left"') < html.index('class="now-panel"') < html.index('id="bfPanel"'))
+
+    def test_home_daily_forecast_covers_five_days_but_hourly_stays_48h(self):
+        self.make_points(self.af, days=7)
+        d = self.client.get(reverse("core:api_station", args=["K-59"])).json()
+        self.assertEqual(len(d["daily"]), 5)
+        self.assertEqual([x["rel"] for x in d["daily"]][:3], ["오늘", "내일", "모레"])
+        self.assertTrue(all(x["min"] is not None for x in d["daily"][:4]))
+        self.assertLessEqual(len(d["hourly"]), 49)
+
     def test_no_stations(self):
         Station.objects.all().delete()
         self.assertContains(self.client.get(reverse("forecasts:taf")), "예보를 볼 수 있는 기지가 없습니다")
