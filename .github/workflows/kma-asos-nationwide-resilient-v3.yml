@@ -1,0 +1,95 @@
+# BEGIN: jeraldinekr-max | nationwide ASOS resilient diagnostics v3
+name: KMA ASOS nationwide resilient diagnostic v3
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nationwide_diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - name: Check nationwide observations and diagnose station fields with bounded retries
+        shell: python
+        run: |
+          import datetime as dt
+          import json
+          import os
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          key = os.getenv("KMA_API_KEY")
+          if not key:
+              raise SystemExit("Missing KMA_API_KEY secret")
+          now = dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
+          stamp = (now - dt.timedelta(hours=2)).strftime("%Y%m%d%H00")
+          query = urllib.parse.urlencode({
+              "tm": stamp, "stn": "0", "help": "0", "disp": "1", "authKey": key
+          })
+          url = "https://apihub.kma.go.kr/api/typ01/url/kma_sfctm2.php?" + query
+          raw = None
+          for attempt in range(1, 4):
+              request = urllib.request.Request(
+                  url, headers={"User-Agent": "weather-platform-asos-diagnostic/3.0"})
+              try:
+                  with urllib.request.urlopen(request, timeout=45) as response:
+                      print("HTTP status:", response.status, "attempt:", attempt, flush=True)
+                      raw = response.read(2 * 1024 * 1024 + 1)
+                  break
+              except urllib.error.HTTPError as exc:
+                  print("HTTP status:", exc.code, "attempt:", attempt, flush=True)
+                  if exc.code not in (429, 500, 502, 503, 504) or attempt == 3:
+                      raise SystemExit("API request failed after bounded retries")
+              except (TimeoutError, urllib.error.URLError) as exc:
+                  print("Transport issue:", type(exc).__name__, "attempt:", attempt, flush=True)
+                  if attempt == 3:
+                      raise SystemExit("API request timed out after bounded retries")
+              time.sleep(5 * attempt)
+          if raw is None or len(raw) > 2 * 1024 * 1024:
+              raise SystemExit("Empty or oversized API response")
+          try:
+              data = json.loads(raw.decode("utf-8-sig"))
+          except (ValueError, UnicodeError):
+              raise SystemExit("API response is not valid JSON")
+          def find_rows(node):
+              if isinstance(node, list):
+                  rows = [r for r in node if isinstance(r, dict) and
+                          any(str(k).upper() in ("TA", "HM", "PV") for k in r)]
+                  if rows:
+                      return rows
+                  for child in node:
+                      result = find_rows(child)
+                      if result:
+                          return result
+              elif isinstance(node, dict):
+                  for child in node.values():
+                      result = find_rows(child)
+                      if result:
+                          return result
+              return []
+          rows = find_rows(data)
+          print("KST observation:", stamp)
+          print("Response bytes:", len(raw))
+          print("Observation records:", len(rows))
+          if not rows:
+              raise SystemExit("No observation records found")
+          print("First record field names:", sorted(rows[0]))
+          print("Top-level JSON type:", type(data).__name__)
+          if isinstance(data, dict):
+              print("Top-level keys:", sorted(data.keys())[:25])
+          for field in ("STN", "stn", "STN_ID", "stnId", "STNID", "station", "STATION"):
+              values = {str(r[field]) for r in rows if r.get(field) not in (None, "")}
+              print("Identifier field", field, "unique:", len(values))
+          for field in ("TA", "HM", "PV", "TD", "WS", "WD", "PA", "RN", "CA_TOT"):
+              print("Field", field, "present:", sum(field in r for r in rows))
+          if len(rows) < 2:
+              raise SystemExit("Nationwide multiple records not confirmed")
+          print("Nationwide ASOS response verified; station identification diagnostics complete.")
+# END: jeraldinekr-max | nationwide ASOS resilient diagnostics v3
