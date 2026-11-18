@@ -1,9 +1,5 @@
-# 환경·대용량 자료는 저장소에서 제외 (코드만 백업)
+# 가상환경만 제외한다. 자료 폴더(pdf, RADAR_data, SAT_data, surface)는 저장소에 포함한다.
 .venv/
-SAT_data/
-RADAR_data/
-surface/
-pdf/
 ~$*
 __pycache__/
 *.pyc
