@@ -1,0 +1,82 @@
+# BEGIN: jeraldinekr-max | Summer lightning historical manual probe
+name: KMA lightning summer historical probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  summer_lightning_probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - name: Inspect historical summer lightning response
+        shell: python
+        run: |
+          import os
+          import re
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          key = os.getenv("KMA_API_KEY", "").strip()
+          if not key:
+              raise SystemExit("Missing KMA_API_KEY secret")
+          endpoint = "https://apihub.kma.go.kr/api/typ01/url/lgt_kma_nx1.php"
+          # Historical summertime intervals. Stop after finding a nonempty response.
+          intervals = [
+              ("202507151400", "202507151500"),
+              ("202508011400", "202508011500"),
+              ("202507251500", "202507251600"),
+              ("202508151500", "202508151600"),
+          ]
+          for start, end in intervals:
+              print("Testing historical interval (KST):", start, end, flush=True)
+              params = urllib.parse.urlencode({
+                  "tm1": start, "tm2": end, "help": "0", "authKey": key
+              })
+              request = urllib.request.Request(
+                  endpoint + "?" + params,
+                  headers={"User-Agent": "weather-platform-summer-lightning-probe/1.0"}
+              )
+              raw = None
+              for attempt in range(1, 3):
+                  try:
+                      with urllib.request.urlopen(request, timeout=35) as response:
+                          print("HTTP:", response.status, "Content-Type:", response.headers.get("Content-Type"), "attempt:", attempt)
+                          raw = response.read(1024 * 1024 + 1)
+                      break
+                  except urllib.error.HTTPError as exc:
+                      print("HTTP error:", exc.code, "attempt:", attempt)
+                      if exc.code not in (429, 500, 502, 503, 504):
+                          raise SystemExit("API returned non-retryable HTTP error")
+                  except (TimeoutError, urllib.error.URLError) as exc:
+                      print("Network error:", type(exc).__name__, "attempt:", attempt)
+                  if attempt < 2:
+                      time.sleep(3)
+              if raw is None:
+                  print("No response for this interval; trying next")
+                  continue
+              if len(raw) > 1024 * 1024:
+                  print("Response exceeds 1 MiB; sample not printed")
+                  continue
+              text = raw.decode("euc-kr", errors="replace").replace(key, "[REDACTED]")
+              text = re.sub(r"(?i)(authKey\s*[=:]\s*)[^\s&]+", r"\1[REDACTED]", text)
+              lines = text.splitlines()
+              records = [line for line in lines if line.strip() and not line.lstrip().startswith("#")]
+              print("Response bytes:", len(raw), "Total lines:", len(lines), "Candidate data lines:", len(records))
+              print("First 12 lines (max 200 characters each):")
+              for line in lines[:12]:
+                  print(line[:200])
+              if records:
+                  print("NONEMPTY_LIGHTNING_RESPONSE_FOUND")
+                  break
+          else:
+              print("NO_NONEMPTY_LIGHTNING_RESPONSE_FOUND; investigate API format/availability")
+          print("SUMMER_LIGHTNING_PROBE_FINISHED")
+# END: jeraldinekr-max | Summer lightning historical manual probe
