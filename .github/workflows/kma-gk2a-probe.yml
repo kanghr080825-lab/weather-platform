@@ -1,6 +1,9 @@
 name: KMA GK2A API connectivity test
 
 on:
+  push:
+    branches:
+      - feature/kma-gk2a-api-probe-20261118
   workflow_dispatch:
 
 permissions:
