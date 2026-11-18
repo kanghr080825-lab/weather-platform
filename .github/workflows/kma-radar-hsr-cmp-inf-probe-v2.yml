@@ -1,0 +1,74 @@
+# BEGIN: jeraldinekr-max | HSR documented cmp_inf manual probe v2
+name: KMA HSR documented cmp_inf probe v2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hsr_info_probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - name: Probe official HSR composite information endpoint
+        shell: python
+        run: |
+          import datetime as dt
+          import json
+          import os
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          key = os.getenv("KMA_API_KEY")
+          if not key:
+              raise SystemExit("Missing KMA_API_KEY secret")
+          kst = dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
+          # Delay for data availability, then align to five-minute observation slots.
+          target = kst - dt.timedelta(minutes=30)
+          target = target.replace(minute=(target.minute // 5) * 5, second=0, microsecond=0)
+          stamp = target.strftime("%Y%m%d%H%M")
+          endpoint = "https://apihub.kma.go.kr/api/typ01/cgi-bin/url/nph-rdr_cmp_inf"
+          params = urllib.parse.urlencode({
+              "tm": stamp, "cmp": "HSR", "qcd": "MSK", "authKey": key
+          })
+          request = urllib.request.Request(
+              endpoint + "?" + params,
+              headers={"User-Agent": "weather-platform-HSR-info-probe/2.0"})
+          print("Endpoint:", endpoint, flush=True)
+          print("Requested KST observation:", stamp, flush=True)
+          for attempt in range(1, 4):
+              try:
+                  with urllib.request.urlopen(request, timeout=45) as response:
+                      raw = response.read(2 * 1024 * 1024 + 1)
+                      print("HTTP:", response.status, "attempt:", attempt)
+                      print("Content-Type:", response.headers.get("Content-Type"))
+                  break
+              except urllib.error.HTTPError as exc:
+                  print("HTTP:", exc.code, "attempt:", attempt, flush=True)
+                  if exc.code not in (429, 500, 502, 503, 504) or attempt == 3:
+                      raise SystemExit("HSR info endpoint HTTP error")
+              except (TimeoutError, urllib.error.URLError) as exc:
+                  print("Network:", type(exc).__name__, "attempt:", attempt, flush=True)
+                  if attempt == 3:
+                      raise SystemExit("HSR info endpoint timeout")
+              time.sleep(attempt * 5)
+          if len(raw) > 2 * 1024 * 1024:
+              raise SystemExit("HSR info response exceeds 2 MiB")
+          print("Response bytes:", len(raw))
+          print("First 1500 response characters:")
+          print(raw[:1500].decode("utf-8", errors="replace"))
+          try:
+              parsed = json.loads(raw.decode("utf-8-sig"))
+              print("JSON top-level type:", type(parsed).__name__)
+              if isinstance(parsed, dict):
+                  print("JSON keys:", list(parsed.keys())[:30])
+          except (ValueError, UnicodeError):
+              print("Response is not JSON; inspect the preview above")
+          print("HSR_INFO_ENDPOINT_PROBE_FINISHED")
+# END: jeraldinekr-max | HSR documented cmp_inf manual probe v2
