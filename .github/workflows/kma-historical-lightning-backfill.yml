@@ -1,0 +1,45 @@
+# BEGIN: jeraldinekr-max | historical lightning manual backfill
+name: KMA historical lightning backfill
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_kst:
+        description: 'KST start YYYYMMDDHHMM'
+        required: true
+        default: '202507010000'
+      end_kst:
+        description: 'KST exclusive end YYYYMMDDHHMM'
+        required: true
+        default: '202507020000'
+      chunk_minutes:
+        description: 'Minutes per API request (1-1440)'
+        required: true
+        default: '60'
+
+permissions:
+  contents: read
+
+jobs:
+  lightning_backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download historical lightning observations
+        env:
+          START_KST: ${{ inputs.start_kst }}
+          END_KST: ${{ inputs.end_kst }}
+          CHUNK_MINUTES: ${{ inputs.chunk_minutes }}
+        run: |
+          python weather-data/lightning/collect_lightning_history.py --start "$START_KST" --end "$END_KST" --chunk-minutes "$CHUNK_MINUTES" --max-requests 168
+      - name: Upload raw lightning data
+        uses: actions/upload-artifact@v4
+        with:
+          name: kma-lightning-${{ inputs.start_kst }}-${{ inputs.end_kst }}
+          path: weather-data-downloads/lightning/
+          retention-days: 90
+          if-no-files-found: error
+# END: jeraldinekr-max | historical lightning manual backfill
