@@ -1,0 +1,78 @@
+# BEGIN: jeraldinekr-max | isolated radiosonde diagnosis
+name: Radiosonde permission recheck
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: ['.github/workflows/radiosonde-permission-recheck.yml']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - name: Compare official examples, stations, dates and authentication
+        shell: python
+        run: |
+          # BEGIN: jeraldinekr-max | radiosonde 403 diagnosis
+          import os,json,pathlib,re,urllib.request,urllib.parse,urllib.error,hashlib,datetime
+          key=os.environ.get("KMA_API_KEY","").strip()
+          if not key: raise SystemExit("Missing GitHub Secret KMA_API_KEY")
+          out=pathlib.Path("radiosonde-diagnosis");out.mkdir(exist_ok=True)
+          cases=[
+          ("upper_without_key","upp_temp.php",dict(tm="201806210000",stn="0",pa="0",help="1"),False),
+          ("upper_documented_example","upp_temp.php",dict(tm="201806210000",stn="0",pa="0",help="1"),True),
+          ("upper_historical_all","upp_temp.php",dict(tm="202507150000",stn="0",pa="0",help="1"),True),
+          ("upper_historical_122","upp_temp.php",dict(tm="202507150000",stn="122",pa="0",help="1"),True),
+          ("upper_historical_47122","upp_temp.php",dict(tm="202507150000",stn="47122",pa="0",help="1"),True),
+          ("upper_recent_all","upp_temp.php",dict(tm="202611180000",stn="0",pa="0",help="1"),True),
+          ("upper_indices_control","upp_idx.php",dict(tm1="2025071500",tm2="2025071512",stn="0",help="1"),True),
+          ("asos_same_key_control","kma_sfctm2.php",dict(tm="202507151400",stn="108",help="1"),True)]
+          results=[]
+          for label,path,params,auth in cases:
+              if auth: params=dict(params,authKey=key)
+              req=urllib.request.Request("https://apihub.kma.go.kr/api/typ01/url/"+path+"?"+urllib.parse.urlencode(params),headers={"User-Agent":"weather-platform-radiosonde-diagnostic/1.0"})
+              item=dict(case=label,endpoint=path,parameters={k:v for k,v in params.items() if k!="authKey"},authenticated=auth)
+              try:
+                  with urllib.request.urlopen(req,timeout=30) as resp:
+                      status=resp.status;kind=resp.headers.get("Content-Type","").split(";")[0];raw=resp.read(1024*1024+1)
+              except urllib.error.HTTPError as exc:
+                  status=exc.code;kind=exc.headers.get("Content-Type","").split(";")[0];raw=exc.read(16000)
+              except Exception as exc:
+                  item["transport_error"]=type(exc).__name__;results.append(item);print(json.dumps(item),flush=True);continue
+              item.update(http=status,content_type=kind,bytes=len(raw),body_sha256=hashlib.sha256(raw).hexdigest())
+              for encoding in ("utf-8","euc-kr"):
+                  try: text=raw.decode(encoding);break
+                  except UnicodeDecodeError: pass
+              else: text=raw.decode("utf-8",errors="replace")
+              # Scrub key, URLs, markup, scripts, and long tokens before retaining diagnostic messages.
+              safe=text.replace(key,"[REDACTED]").replace(urllib.parse.quote(key,safe=""),"[REDACTED]")
+              safe=re.sub(r"<script.*?</script>|<style.*?</style>"," ",safe,flags=re.S|re.I)
+              safe=re.sub(r"https?://[^\s<>\"']+","[URL]",safe)
+              safe=re.sub(r"<[^>]*>"," ",safe)
+              safe=re.sub(r"(?i)(authkey\s*[=:]\s*)\S+",r"\1[REDACTED]",safe)
+              safe=re.sub(r"[A-Za-z0-9_+/=-]{24,}","[TOKEN]",safe)
+              safe=" ".join(safe.split())
+              if status!=200:
+                  item["sanitized_error_message"]=safe[:1000]
+              else:
+                  lines=[line for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")]
+                  numeric=[line for line in lines if re.match(r"^\s*\d",line)]
+                  item["candidate_data_rows"]=len(numeric)
+                  if numeric:
+                      (out/(label+".txt")).write_text(text.replace(key,"[REDACTED]"),encoding="utf-8")
+                  else: item["sanitized_message"]=safe[:600]
+              results.append(item);print(json.dumps(item,ensure_ascii=False),flush=True)
+          (out/"diagnosis.json").write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding="utf-8")
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
+              f.write("Radiosonde diagnosis\n\n"+"\n".join("- "+r["case"]+": "+str(r.get("http",r.get("transport_error")))+"; "+r.get("sanitized_error_message",str(r.get("candidate_data_rows","")) ) for r in results))
+          # END: jeraldinekr-max | radiosonde 403 diagnosis
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: radiosonde-diagnosis
+          path: radiosonde-diagnosis/
+          retention-days: 7
+# END: jeraldinekr-max | isolated radiosonde diagnosis
