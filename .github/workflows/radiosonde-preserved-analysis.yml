@@ -1,0 +1,44 @@
+# BEGIN: jeraldinekr-max | analyse preserved radiosonde responses
+name: Analyse preserved radiosonde responses
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: ['.github/workflows/radiosonde-preserved-analysis.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: radiosonde-diagnosis
+          run-id: 44443964819
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: preserved
+      - shell: python
+        run: |
+          # BEGIN: jeraldinekr-max | count preserved sounding missingness
+          import pathlib,re,json,collections,os
+          result=[]
+          for p in pathlib.Path("preserved").glob("upper_*.txt"):
+              if "indices" in p.name: continue
+              text=p.read_text(encoding="utf-8")
+              rows=[re.split(r"\s+",l.strip()) for l in text.splitlines() if re.match(r"^\s*\d",l)]
+              missing=collections.Counter()
+              for row in rows:
+                  for i,v in enumerate(row):
+                      if re.fullmatch(r"-9{1,4}(?:\.0+)?",v) or v in ("NA","NaN","null"):
+                          missing[str(i+1)]+=1
+              result.append(dict(file=p.name,records=len(rows),missing_candidate_cells=sum(missing.values()),missing_by_column=dict(missing)))
+          print(json.dumps(result,indent=2))
+          pathlib.Path("preserved/missingness.json").write_text(json.dumps(result,indent=2))
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:f.write(json.dumps(result,indent=2))
+          # END: jeraldinekr-max | count preserved sounding missingness
+      - uses: actions/upload-artifact@v4
+        with:
+          name: radiosonde-preserved-analysis
+          path: preserved/
+          retention-days: 7
+# END: jeraldinekr-max | analyse preserved radiosonde responses
