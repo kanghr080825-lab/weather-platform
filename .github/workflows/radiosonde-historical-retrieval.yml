@@ -1,0 +1,51 @@
+# BEGIN: jeraldinekr-max | radiosonde historical retrieval
+name: Radiosonde historical retrieval
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: ['.github/workflows/radiosonde-historical-retrieval.yml']
+permissions:
+  contents: read
+jobs:
+  retrieve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - shell: python
+        run: |
+          # BEGIN: jeraldinekr-max | radiosonde historical missingness
+          import os,json,re,pathlib,urllib.request,urllib.parse,urllib.error,collections
+          key=os.environ["KMA_API_KEY"].strip()
+          out=pathlib.Path("radiosonde-history");out.mkdir(exist_ok=True)
+          results=[]
+          for stamp in ("202507150000","202507151200"):
+              r=dict(time_utc=stamp,station="47122",records=None,missing_cells=None)
+              results.append(r)
+              req=urllib.request.Request("https://apihub.kma.go.kr/api/typ01/url/upp_temp.php?"+urllib.parse.urlencode(dict(tm=stamp,stn="47122",pa="0",help="1",authKey=key)))
+              try:
+                  with urllib.request.urlopen(req,timeout=60) as resp: raw=resp.read(2000001);r["http"]=resp.status
+              except urllib.error.HTTPError as exc: r["http"]=exc.code;continue
+              except Exception as exc:r["error"]=type(exc).__name__;continue
+              if len(raw)>2000000:r["error"]="size_limit";continue
+              text=raw.decode("euc-kr",errors="replace").replace(key,"[REDACTED]")
+              rows=[re.split(r"\s+",l.strip()) for l in text.splitlines() if re.match(r"^\s*\d",l)]
+              counts=collections.Counter()
+              for row in rows:
+                  for i,v in enumerate(row):
+                      if re.fullmatch(r"-9{1,4}(?:\.0+)?",v) or v in ("NA","NaN","null"):
+                          counts[str(i+1)]+=1
+              r.update(records=len(rows),missing_cells=sum(counts.values()),missing_by_column=dict(counts),bytes=len(raw),
+                  missing_definition="Candidate -9/-99/-999/-9999 (.0 allowed), NA/NaN/null; physical plausibility and QC not assessed.")
+              (out/(stamp+".txt")).write_text(text,encoding="utf-8")
+          print(json.dumps(results,ensure_ascii=False,indent=2))
+          (out/"report.json").write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding="utf-8")
+          # END: jeraldinekr-max | radiosonde historical missingness
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: radiosonde-history
+          path: radiosonde-history/
+          retention-days: 7
+# END: jeraldinekr-max | radiosonde historical retrieval
