@@ -1,0 +1,33 @@
+# BEGIN: jeraldinekr-max | user-requested data release rollback
+name: Roll back shared weather data Release
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: ['.github/workflows/rollback-shared-weather-release.yml']
+permissions:
+  contents: write
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Remove only the cancelled data Release and dedicated tag
+        run: gh release delete weather-data-sample-2026-11-19 --repo "$GH_REPO" --yes --cleanup-tag
+      - name: Verify removal and retained test branch
+        shell: python
+        run: |
+          # BEGIN: jeraldinekr-max | verify scoped rollback
+          import subprocess,json,os
+          repo=os.environ["GH_REPO"]
+          for path in ("releases/tags/weather-data-sample-2026-11-19","git/ref/tags/weather-data-sample-2026-11-19"):
+              result=subprocess.run(["gh","api","repos/"+repo+"/"+path],capture_output=True,text=True)
+              assert result.returncode != 0 and "404" in result.stderr, "Expected removed Release/tag to return 404"
+          main=json.loads(subprocess.check_output(["gh","api","repos/"+repo+"/git/ref/heads/main"]))
+          assert main["object"]["sha"]=="74e01d34bffb889d2fd6049601d2b287b1ea8595"
+          branch=json.loads(subprocess.check_output(["gh","api","repos/"+repo+"/git/ref/heads/codex/historical-download-test-20261119"]))
+          print(json.dumps(dict(release_removed=True,data_tag_removed=True,main_unchanged=True,test_branch_retained=branch["ref"])))
+          # END: jeraldinekr-max | verify scoped rollback
+# END: jeraldinekr-max | user-requested data release rollback
