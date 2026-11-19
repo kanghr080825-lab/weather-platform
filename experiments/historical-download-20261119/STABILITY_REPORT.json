@@ -1,0 +1,171 @@
+{
+  "results": [
+    {
+      "time_utc": "202507150000",
+      "station": "47122",
+      "attempts": [],
+      "status": "cached",
+      "seed_provenance": "run 44443964819 / upper_historical_47122.txt",
+      "analysis": {
+        "rows": 58,
+        "header": [
+          "YYMMDDHHMI",
+          "STN",
+          "PA",
+          "GH",
+          "TA",
+          "TD",
+          "WD",
+          "WS",
+          "FLAG"
+        ],
+        "missing_marker_cells": 127,
+        "missing_by_field": {
+          "GH": 43,
+          "TA": 9,
+          "TD": 9,
+          "WD": 33,
+          "WS": 33
+        },
+        "ambiguous_minus9_or_minus99": {},
+        "by_flag": {
+          "010000001000": {
+            "rows": 11,
+            "categories": [
+              "standard_pressure",
+              "TTAA"
+            ],
+            "missing_by_field": {
+              "GH": 1,
+              "TA": 1,
+              "TD": 1,
+              "WD": 1,
+              "WS": 1
+            }
+          },
+          "101000001100": {
+            "rows": 1,
+            "categories": [
+              "surface",
+              "temperature_significant",
+              "TTAA",
+              "TTBB"
+            ],
+            "missing_by_field": {
+              "GH": 1
+            }
+          },
+          "001000000100": {
+            "rows": 23,
+            "categories": [
+              "temperature_significant",
+              "TTBB"
+            ],
+            "missing_by_field": {
+              "GH": 23,
+              "WD": 23,
+              "WS": 23
+            }
+          },
+          "000100000100": {
+            "rows": 4,
+            "categories": [
+              "wind_significant",
+              "TTBB"
+            ],
+            "missing_by_field": {
+              "GH": 4,
+              "TA": 4,
+              "TD": 4
+            }
+          },
+          "001010001100": {
+            "rows": 1,
+            "categories": [
+              "temperature_significant",
+              "tropopause",
+              "TTAA",
+              "TTBB"
+            ],
+            "missing_by_field": {
+              "GH": 1
+            }
+          },
+          "001000000001": {
+            "rows": 9,
+            "categories": [
+              "temperature_significant",
+              "TTDD"
+            ],
+            "missing_by_field": {
+              "GH": 9,
+              "WD": 9,
+              "WS": 9
+            }
+          },
+          "000100000001": {
+            "rows": 4,
+            "categories": [
+              "wind_significant",
+              "TTDD"
+            ],
+            "missing_by_field": {
+              "GH": 4,
+              "TA": 4,
+              "TD": 4
+            }
+          },
+          "010000000010": {
+            "rows": 5,
+            "categories": [
+              "standard_pressure",
+              "TTCC"
+            ],
+            "missing_by_field": {}
+          }
+        },
+        "interpretation": "Source missing markers grouped by reporting FLAG; not transport loss. Expected fields per FLAG not assumed; unresolved missing causes remain unknown."
+      },
+      "sha256": "6dec75ee1f3a2e2943092443d8df77cf93de3b6100eaf001703f03e95f10433f"
+    },
+    {
+      "time_utc": "202507151200",
+      "station": "47122",
+      "attempts": [
+        {
+          "attempt": 1,
+          "http": 200,
+          "rows": 0,
+          "backoff_seconds": 5
+        },
+        {
+          "attempt": 2,
+          "http": 504,
+          "backoff_seconds": 10
+        },
+        {
+          "attempt": 3,
+          "http": 200,
+          "rows": 0
+        }
+      ],
+      "status": "empty_observation_response"
+    }
+  ],
+  "restart_checks": [
+    {
+      "time_utc": "202507150000",
+      "status": "cached",
+      "no_network_attempts": true,
+      "same_sha256": true
+    }
+  ],
+  "expected_soundings": 2,
+  "obtained_soundings": 1,
+  "unresolved_slots": [
+    "202507151200"
+  ],
+  "missing_rule": "Conservative source marker candidates: -999/-9999 (.0 included), NA/NaN/null. -9 and -99 are ambiguous; no automatic zero filling.",
+  "limitations": "FLAG describes level/message membership, not an outage code. Missing source values do not prove collection loss. Empty responses do not establish no launch.",
+  "seed_required": true
+}
