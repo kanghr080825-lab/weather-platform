@@ -1,0 +1,155 @@
+# BEGIN: jeraldinekr-max | isolated historical test
+name: Historical four-source download test
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: ['.github/workflows/historical-four-source-test.yml']
+permissions:
+  contents: read
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - name: Install NetCDF reader
+        run: python -m pip install netCDF4 numpy
+      - name: Download bounded historical samples and measure missingness
+        shell: python
+        run: |
+          # BEGIN: jeraldinekr-max | historical download experiment
+          import collections
+          import json
+          import os
+          import pathlib
+          import re
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          
+          OUT = pathlib.Path("historical-test-results")
+          OUT.mkdir(exist_ok=True)
+          KEY = os.environ.get("KMA_API_KEY", "").strip()
+          BASE = "https://apihub.kma.go.kr"
+          LIMIT = 32 * 1024 * 1024
+          results = []
+          
+          def fetch(label, path, params, period, binary=False):
+              item = dict(dataset=label, requested_period=period, records=None,
+                          missing_values=None, status="not_attempted")
+              results.append(item)
+              if not KEY:
+                  item["status"] = "missing_GitHub_Secret_KMA_API_KEY"
+                  return
+              req = urllib.request.Request(BASE + path + "?" + urllib.parse.urlencode(
+                  dict(params, authKey=KEY)), headers={"User-Agent": "weather-platform-history-test/1.0"})
+              try:
+                  with urllib.request.urlopen(req, timeout=50) as response:
+                      raw = response.read(LIMIT + 1)
+                      item["http_status"] = response.status
+              except urllib.error.HTTPError as exc:
+                  item.update(status="http_error", http_status=exc.code)
+                  return
+              except Exception as exc:
+                  item.update(status="transport_error", error_type=type(exc).__name__)
+                  return
+              item["bytes"] = len(raw)
+              if len(raw) > LIMIT:
+                  item["status"] = "size_limit_exceeded"
+                  return
+              if binary:
+                  if not (raw.startswith(b"CDF") or raw.startswith(b"\x89HDF\r\n\x1a\n")):
+                      item["status"] = "not_netcdf"
+                      return
+                  target = OUT / (label + ".nc")
+                  target.write_bytes(raw)
+                  try:
+                      import netCDF4
+                      import numpy as np
+                      with netCDF4.Dataset(target) as ds:
+                          variables = {}
+                          for name, var in ds.variables.items():
+                              data = var[:]
+                              variables[name] = dict(elements=int(data.size),
+                                  missing=int(np.ma.count_masked(data)))
+                          item.update(status="downloaded", records=1,
+                              missing_values=sum(v["missing"] for v in variables.values()),
+                              variables=variables, record_unit="NetCDF file")
+                  except Exception as exc:
+                      item.update(status="downloaded_unanalysed", error_type=type(exc).__name__)
+                  return
+              text = raw.decode("euc-kr", errors="replace")
+              # Never persist credentials or unvalidated error bodies.
+              text = text.replace(KEY, "[REDACTED]")
+              text = re.sub(r"(?i)(authKey\s*[=:]\s*)[^\s&]+", r"\1[REDACTED]", text)
+              lines = text.splitlines()
+              data = [re.split(r"\s*,\s*|\s+", line.strip().rstrip(","))
+                      for line in lines if line.strip() and not line.lstrip().startswith("#")]
+              if any(not re.fullmatch(r"\d{3,14}(?:\.\d+)?", row[0]) for row in data):
+                  item["status"] = "unrecognised_or_error_response"
+                  return
+              if not data and not any("#START" in line or "#END" in line for line in lines):
+                  item["status"] = "unrecognised_empty_response"
+                  return
+              headers = []
+              for line in lines:
+                  if line.startswith("#"):
+                      fields = re.split(r"\s*,\s*|\s+", line.lstrip("# ").strip().rstrip(","))
+                      if data and len(fields) == len(data[0]) and any(x in fields for x in ("TA","LAT","STN")):
+                          headers = fields
+              missing = collections.Counter()
+              for row in data:
+                  for idx, value in enumerate(row):
+                      if value in ("", "NA", "NaN", "null") or re.fullmatch(r"-9{1,4}(?:\.0+)?", value):
+                          missing[headers[idx] if idx < len(headers) else "column_" + str(idx)] += 1
+              item.update(status="downloaded" if data else "valid_empty_response",
+                          records=len(data), record_unit="observation row",
+                          missing_values=sum(missing.values()), missing_by_field=dict(missing),
+                          columns=headers, row_widths=sorted(set(map(len,data))))
+              if label == "asos":
+                  rn_index = headers.index("RN") if "RN" in headers else None
+                  item["rainfall"] = dict(field="RN", column_identified=rn_index is not None,
+                      missing=missing.get("RN",0) if rn_index is not None else None,
+                      note="Negative sentinel values are missing, never converted to zero.")
+                  item["observed_times"] = sorted(set(row[0] for row in data))
+                  item["expected_hourly_records"] = 3
+                  item["missing_hourly_records"] = max(0, 3-len(set(row[0] for row in data)))
+              (OUT / (label + ".txt")).write_text(text, encoding="utf-8")
+          
+          fetch("lightning", "/api/typ01/url/lgt_kma_nx1.php",
+                dict(tm1="202507151400",tm2="202507151500",help="1"),
+                "2025-07-15 14:00 to 15:00 KST; event counts have no fixed expected total")
+          fetch("asos", "/api/typ01/url/kma_sfctm3.php",
+                dict(tm1="202507151300",tm2="202507151500",stn="108",help="1"),
+                "2025-07-15 13:00 to 15:00 KST; Seoul 108; 3 hourly slots")
+          for stamp in ("202507150000","202507151200"):
+              fetch("radiosonde_"+stamp, "/api/typ01/url/upp_temp.php",
+                    dict(tm=stamp,stn="47122",pa="0",help="1"),
+                    stamp+" UTC; Osan 47122; all pressure levels")
+          for stamp in ("202507150300","202507150310"):
+              fetch("gk2a_"+stamp, "/api/typ05/api/GK2A/LE1B/IR105/KO/data",
+                    dict(date=stamp), stamp+" UTC; IR105; KO", binary=True)
+          report = dict(missing_definition="Blank/NA/NaN/null or -9/-99/-999/-9999 (including .0); NetCDF masks from _FillValue/missing_value. Counts are candidate missing cells, not QC decisions.",
+              limitations="Lightning zero events cannot prove full coverage; radiosonde row count varies by sounding; HTTP failures have unknown missingness.",
+              results=results)
+          (OUT/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          summary = ["| Dataset | Period | Status | Records | Missing cells |",
+                     "|---|---|---|---:|---:|"]
+          for r in results:
+              summary.append("| "+" | ".join(str(r.get(k)) for k in
+                  ("dataset","requested_period","status","records","missing_values"))+" |")
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
+              f.write("\n".join(summary)+"\n\n"+report["missing_definition"]+"\n\n"+report["limitations"])
+          if any(r["status"] not in ("downloaded","valid_empty_response") for r in results):
+              raise SystemExit(1)
+          # END: jeraldinekr-max | historical download experiment
+      - name: Retain data and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-four-source-results
+          path: historical-test-results/
+          retention-days: 7
+# END: jeraldinekr-max | isolated historical test
