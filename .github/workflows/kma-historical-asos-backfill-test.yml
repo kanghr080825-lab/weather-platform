@@ -1,0 +1,39 @@
+# BEGIN: jeraldinekr-max | manual ASOS historical backfill
+name: KMA historical ASOS backfill (test branch)
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: 'Start KST date YYYY-MM-DD (inclusive)'
+        required: true
+        default: '2021-11-19'
+      end_date:
+        description: 'End KST date YYYY-MM-DD (inclusive, max 7 days)'
+        required: true
+        default: '2021-11-25'
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: data/weather-observation-archive
+      - name: Download historical ASOS
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+          START_DATE: ${{ inputs.start_date }}
+          END_DATE: ${{ inputs.end_date }}
+        run: |
+          python weather-data/surface-observations/collect_asos_history.py --start "$START_DATE" --end "$END_DATE"
+      - name: Upload collected data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asos-backfill-${{ inputs.start_date }}-${{ inputs.end_date }}-${{ github.run_id }}
+          path: weather-data-downloads/
+          retention-days: 90
+          if-no-files-found: warn
+# END: jeraldinekr-max | manual ASOS historical backfill
