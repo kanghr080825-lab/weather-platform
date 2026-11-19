@@ -1,0 +1,81 @@
+# BEGIN: jeraldinekr-max | shared archive staging and R2 upload
+name: Shared weather archive import
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths:
+      - '.github/workflows/shared-weather-archive.yml'
+      - 'experiments/shared-data/*.py'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: shared-weather-archive-import
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'boto3>=1.40,<2'
+      - name: Import lightning and NetCDF files
+        uses: actions/download-artifact@v4
+        with:
+          name: historical-four-source-results
+          run-id: 44442049351
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: imported/initial
+      - name: Import ASOS files
+        uses: actions/download-artifact@v4
+        with:
+          name: historical-four-source-results
+          run-id: 44442222966
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: imported/followup
+      - name: Import radiosonde file
+        uses: actions/download-artifact@v4
+        with:
+          name: radiosonde-diagnosis
+          run-id: 44443964819
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: imported/sounding
+      - name: Prepare private archive and catalog
+        run: python experiments/shared-data/shared_data.py stage
+      - name: Check immutability and actual imported bytes
+        run: python -m unittest discover -s experiments/shared-data -p test_shared_data.py -v
+      - name: Upload only with complete R2 configuration
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ vars.R2_BUCKET_NAME || 'weather-platform-data' }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          # BEGIN: jeraldinekr-max | report missing connection configuration
+          import json,os,pathlib
+          names=("R2_ACCOUNT_ID","R2_ACCESS_KEY_ID","R2_SECRET_ACCESS_KEY")
+          missing=[name for name in names if not os.environ.get(name)]
+          if missing:
+              report=dict(status="staged_only_not_uploaded",missing_secret_names=missing,
+                          next_step="Create private R2 bucket and configure repository Actions secrets; no keys in chat.")
+              pathlib.Path("shared-data-staging/connection-status.json").write_text(json.dumps(report,indent=2))
+              print(json.dumps(report))
+              with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
+                  f.write("Archive prepared and integrity checked. R2 upload blocked by missing configuration: "+", ".join(missing))
+              raise SystemExit(1)
+          # END: jeraldinekr-max | report missing connection configuration
+          PY
+          python experiments/shared-data/shared_data.py upload
+      - name: Preserve staged samples and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shared-weather-archive-staging
+          path: shared-data-staging/
+          retention-days: 30
+# END: jeraldinekr-max | shared archive staging and R2 upload
