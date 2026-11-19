@@ -1,4 +1,4 @@
-# BEGIN: jeraldinekr-max | publish preserved weather data release
+# BEGIN: jeraldinekr-max | verify and publish shared weather release
 name: Publish shared weather sample release
 on:
   push:
@@ -6,7 +6,6 @@ on:
     paths: ['.github/workflows/publish-shared-weather-release.yml']
 permissions:
   contents: write
-  actions: read
 concurrency:
   group: shared-weather-sample-release-20261119
   cancel-in-progress: false
@@ -19,98 +18,44 @@ jobs:
       GH_REPO: ${{ github.repository }}
       RELEASE_TAG: weather-data-sample-2026-11-19
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: shared-weather-archive-staging
-          run-id: 44452661440
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: staging
-      - name: Verify samples and prepare release assets
+      - name: Download already uploaded draft assets
+        run: gh release download "$RELEASE_TAG" --repo "$GH_REPO" --dir release-assets
+      - name: Verify remote assets, ZIP contents and file hashes
         shell: python
         run: |
-          # BEGIN: jeraldinekr-max | verify release samples and manifest
-          import hashlib,json,pathlib,zipfile
-          root=pathlib.Path("staging")
-          catalog=json.loads((root/"catalog.json").read_text(encoding="utf-8"))
-          assert len(catalog["objects"])==6, "Expected six preserved samples"
-          output=pathlib.Path("release-assets");output.mkdir()
-          checks=[]
-          with zipfile.ZipFile(output/"weather-data-samples-2026-11-19.zip","w",zipfile.ZIP_DEFLATED) as z:
-              z.write(root/"catalog.json","catalog.json")
-              for obj in catalog["objects"]:
-                  key=obj["object_key"]
-                  path=root/key
-                  assert path.resolve().is_relative_to(root.resolve()), "Unexpected path"
-                  raw=path.read_bytes()
-                  assert len(raw)==obj["bytes"], "Size mismatch"
-                  assert hashlib.sha256(raw).hexdigest()==obj["sha256"], "Hash mismatch"
-                  z.writestr(key,raw)
-                  checks.append(obj["sha256"]+"  "+key)
-              z.writestr("DATA_SHA256SUMS.txt","\n".join(checks)+"\n")
-          (output/"catalog.json").write_bytes((root/"catalog.json").read_bytes())
-          release_checks=[]
-          for path in sorted(output.iterdir()):
-              release_checks.append(hashlib.sha256(path.read_bytes()).hexdigest()+"  "+path.name)
-          (output/"SHA256SUMS.txt").write_text("\n".join(release_checks)+"\n")
-          with zipfile.ZipFile(output/"weather-data-samples-2026-11-19.zip") as z:
-              assert z.testzip() is None
-              for obj in catalog["objects"]:
-                  assert hashlib.sha256(z.read(obj["object_key"])).hexdigest()==obj["sha256"]
-          notes="""공유 기상자료 시험 묶음 — 2026-11-19
-          
-          낙뢰 1개, ASOS(강수량 포함) 2개, 레윈존데 1개, 천리안2A IR105/KO NetCDF 2개. 총 6개 / 2,127,212 bytes(압축 전).
-          ZIP의 catalog.json에서 자료 종류, 관측기간, 지점, 파일 크기, SHA256, 수집 실행 출처를 확인할 수 있습니다.
-          
-          관측 시각
-          - 낙뢰: 2025-07-15 14:00~15:00 KST, 9행.
-          - ASOS 서울108: 2025-07-15 14·15시 KST, 각 1행. 13시 미확보.
-          - 레윈존데 오산47122: 2025-07-15 00 UTC(09시 KST), 고도별 58행. 12 UTC 미확보.
-          - 천리안2A: 2025-07-15 03:00·03:10 UTC, 각각 810,000픽셀.
-          
-          원본 보존과 품질
-          - 기존 수집 파일의 바이트를 그대로 ZIP에 넣고 SHA256 및 ZIP 재추출 검증을 완료했습니다.
-          - 텍스트는 앞선 수집 과정에서 UTF-8로 변환된 보존본입니다. API 원시 응답 바이트와 동일하다는 의미가 아닙니다.
-          - 결측 표지: 낙뢰 0셀, ASOS 두 행 합계 25셀(RN 계열 합계 2셀 포함), 레윈존데 127셀, 위성 NetCDF 마스크 0셀.
-          - 레윈존데 결측 표지는 FLAG에 따른 보고 종류 및 지하 등압면 미보고 패턴과 일치합니다. 전송 누락 127건을 뜻하지 않습니다.
-          - 이는 시험 표본이며 기간 전체의 완전한 자료가 아닙니다. 자료별 최종 품질 검증 및 외부 재배포 이용조건은 별도 확인이 필요합니다.
-          
-          공유 범위
-          현재 비공개 저장소 접근 권한이 있는 사용자만 다운로드할 수 있습니다.
-          데이터 파일은 Git 이력에 넣지 않고 Release 첨부파일로 보관합니다.
-          main 변경이나 병합 없이 테스트 브랜치 커밋을 가리키는 데이터 전용 태그를 사용합니다.
-          
-          첨부
-          - weather-data-samples-2026-11-19.zip: 자료 6개, 목록, 원본 파일별 해시
-          - catalog.json: ZIP을 받기 전 확인할 수 있는 자료 목록
-          - SHA256SUMS.txt: ZIP과 목록 파일 검증값
-          
-          상세 분석: https://github.com/kanghr080825-lab/weather-platform/blob/codex/historical-download-test-20261119/experiments/historical-download-20261119/STABILITY_RESULTS.md
-          """
-          pathlib.Path("release-notes.md").write_text(notes,encoding="utf-8")
-          print(json.dumps(dict(verified_files=len(catalog["objects"]),uncompressed_bytes=sum(o["bytes"] for o in catalog["objects"]))))
-          # END: jeraldinekr-max | verify release samples and manifest
-      - name: Create draft release on this test commit
-        run: |
-          gh release create "$RELEASE_TAG" --repo "$GH_REPO" --target "$GITHUB_SHA" --verify-tag=false --draft --prerelease --latest=false --title "공유 기상자료 시험 묶음 2026-11-19" --notes-file release-notes.md
-      - name: Upload immutable-by-convention assets without overwriting
-        run: gh release upload "$RELEASE_TAG" release-assets/weather-data-samples-2026-11-19.zip release-assets/catalog.json release-assets/SHA256SUMS.txt --repo "$GH_REPO"
-      - name: Verify uploaded sizes and digests before publishing
-        shell: python
-        run: |
-          # BEGIN: jeraldinekr-max | verify release assets
-          import hashlib,json,pathlib,subprocess,os
+          # BEGIN: jeraldinekr-max | verify shared data release
+          import hashlib,json,pathlib,subprocess,os,zipfile
+          root=pathlib.Path("release-assets")
+          expected={"weather-data-samples-2026-11-19.zip","catalog.json","SHA256SUMS.txt"}
+          assert {p.name for p in root.iterdir()}==expected
+          for line in (root/"SHA256SUMS.txt").read_text().splitlines():
+              checksum,name=line.split("  ",1)
+              assert name in expected
+              assert hashlib.sha256((root/name).read_bytes()).hexdigest()==checksum
           repo=os.environ["GH_REPO"];tag=os.environ["RELEASE_TAG"]
-          result=json.loads(subprocess.check_output(["gh","api","repos/"+repo+"/releases/tags/"+tag]))
-          assets={a["name"]:a for a in result["assets"]}
-          for path in pathlib.Path("release-assets").iterdir():
-              obj=assets[path.name]
-              assert obj["state"]=="uploaded" and obj["size"]==path.stat().st_size
-              assert obj["digest"]=="sha256:"+hashlib.sha256(path.read_bytes()).hexdigest()
-          print("All three uploaded assets match local size and SHA256.")
-          # END: jeraldinekr-max | verify release assets
+          releases=json.loads(subprocess.check_output(["gh","api","repos/"+repo+"/releases?per_page=100"]))
+          matches=[r for r in releases if r["tag_name"]==tag]
+          assert len(matches)==1
+          release=matches[0]
+          assert release["target_commitish"]=="3e4d862d7da3ed23e27ae2a493729fd1a7d49766", "Unexpected release target"
+          for asset in release["assets"]:
+              path=root/asset["name"]
+              assert asset["state"]=="uploaded" and asset["size"]==path.stat().st_size
+              if asset.get("digest"):
+                  assert asset["digest"]=="sha256:"+hashlib.sha256(path.read_bytes()).hexdigest()
+          catalog=json.loads((root/"catalog.json").read_text(encoding="utf-8"))
+          assert len(catalog["objects"])==6
+          with zipfile.ZipFile(root/"weather-data-samples-2026-11-19.zip") as z:
+              assert z.testzip() is None
+              assert json.loads(z.read("catalog.json"))==catalog
+              for obj in catalog["objects"]:
+                  data=z.read(obj["object_key"])
+                  assert len(data)==obj["bytes"]
+                  assert hashlib.sha256(data).hexdigest()==obj["sha256"]
+          print(json.dumps(dict(verified_files=6,total_bytes=sum(o["bytes"] for o in catalog["objects"]),release_id=release["id"],target=release["target_commitish"])))
+          # END: jeraldinekr-max | verify shared data release
       - name: Publish verified data prerelease
         run: gh release edit "$RELEASE_TAG" --repo "$GH_REPO" --draft=false --prerelease --latest=false
       - name: Report sharing location
-        run: |
-          gh release view "$RELEASE_TAG" --repo "$GH_REPO" --json url,tagName,isDraft,isPrerelease,assets
-# END: jeraldinekr-max | publish preserved weather data release
+        run: gh release view "$RELEASE_TAG" --repo "$GH_REPO" --json url,tagName,isDraft,isPrerelease,assets
+# END: jeraldinekr-max | verify and publish shared weather release
