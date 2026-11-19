@@ -43,8 +43,11 @@ def parse(raw):
         raise ValueError("unrecognised_header")
     if any(len(r) != len(header) for r in rows):
         raise ValueError("row_width_mismatch")
-    if not any("#END" in l for l in lines):
-        raise ValueError("incomplete_response")
+    if not any("#START" in l for l in lines):
+        raise ValueError("unrecognised_envelope")
+    for row in rows:
+        if not re.fullmatch(r"[01YNyn]{12}", row[header.index("FLAG")]):
+            raise ValueError("invalid_flag")
     stn_index = header.index("STN")
     if any(r[stn_index] != "47122" for r in rows):
         raise ValueError("unexpected_station")
@@ -58,7 +61,7 @@ def analyse(raw):
     ambiguous = collections.Counter()
     for row in rows:
         flag = row[flag_index]
-        labels = [FLAGS[i] for i, c in enumerate(flag[:12]) if c.upper() == "Y"]
+        labels = [FLAGS[i] for i, c in enumerate(flag[:12]) if c.upper() in ("Y", "1")]
         group = patterns.setdefault(flag, dict(rows=0, categories=labels, missing_by_field={}))
         group["rows"] += 1
         for name, value in zip(header, row):
