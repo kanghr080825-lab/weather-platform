@@ -1,0 +1,47 @@
+# BEGIN: jeraldinekr-max | stable two-slot radiosonde experiment
+name: Stable Osan radiosonde experiment
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths:
+      - '.github/workflows/radiosonde-stable-two-slot.yml'
+      - 'experiments/historical-download-20261119/resilient_radiosonde.py'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: radiosonde-stable-two-slot
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore preserved successful sounding
+        uses: actions/download-artifact@v4
+        with:
+          name: radiosonde-diagnosis
+          run-id: 44443964819
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: seed
+      - name: Inspect observed schema and reporting flags
+        shell: python
+        run: |
+          # BEGIN: jeraldinekr-max | inspect preserved source schema
+          import pathlib
+          text=pathlib.Path("seed/upper_historical_47122.txt").read_text(encoding="utf-8")
+          for line in text.splitlines()[:32]: print(line)
+          # END: jeraldinekr-max | inspect preserved source schema
+      - name: Collect and validate soundings
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+        run: python experiments/historical-download-20261119/resilient_radiosonde.py
+      - name: Preserve validated data, empty responses and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: radiosonde-stable-two-slot-results
+          path: radiosonde-stable-results/
+          retention-days: 30
+# END: jeraldinekr-max | stable two-slot radiosonde experiment
