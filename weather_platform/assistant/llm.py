@@ -39,6 +39,7 @@ class TemplateBackend:
 
 
 NUM = re.compile(r"\d+(?:\.\d+)?")
+THINK = re.compile(r"<think>.*?</think>", re.S)
 
 
 def ungrounded_numbers(answer, context):
@@ -70,10 +71,16 @@ class OpenAICompatibleBackend(TemplateBackend):
                 {"role": "user", "content": f"[질문]\n{pq.text}\n\n[근거]\n{context}"},
             ],
         }).encode()
+        headers = {"Content-Type": "application/json"}
+        if cfg.get("LLM_API_KEY"):  # vLLM --api-key 로 보호한 서버 (인터넷에 열린 추론서버는 반드시 설정)
+            headers["Authorization"] = "Bearer " + cfg["LLM_API_KEY"]
         req = urllib.request.Request(cfg["LLM_ENDPOINT"].rstrip("/") + "/v1/chat/completions", data=body,
-                                     headers={"Content-Type": "application/json"})
+                                     headers=headers)
         with urllib.request.urlopen(req, timeout=cfg["LLM_TIMEOUT"]) as resp:
-            answer = json.load(resp)["choices"][0]["message"]["content"].strip()
+            answer = json.load(resp)["choices"][0]["message"]["content"] or ""
+        answer = THINK.sub("", answer).strip()  # 추론형 모델의 <think>…</think> 사고 과정은 답변에서 뺀다
+        if not answer:
+            raise GroundingError("LLM 답변이 비어 있음")
         bad = ungrounded_numbers(answer, context + "\n" + "\n".join(r.context_text() for r in results))
         if bad:
             raise GroundingError(f"근거 불일치 수치: {', '.join(bad[:5])}")

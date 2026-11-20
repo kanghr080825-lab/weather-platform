@@ -148,6 +148,7 @@ PLATFORM = {
     "LLM_BACKEND": os.environ.get("LLM_BACKEND", "template"),
     "LLM_ENDPOINT": os.environ.get("LLM_ENDPOINT", ""),
     "LLM_MODEL": os.environ.get("LLM_MODEL", ""),
+    "LLM_API_KEY": os.environ.get("LLM_API_KEY", ""),  # 추론서버 접속 키 (저장소에 적지 않는다)
     "LLM_TIMEOUT": int(os.environ.get("LLM_TIMEOUT", "30")),
     # 검색 저장소 (초안: BM25 키워드 검색 / 운영: 벡터+BM25 하이브리드)
     "SEARCH_BACKEND": "knowledge.search.BM25Store",
