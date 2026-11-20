@@ -1,0 +1,29 @@
+# AI 기상비서용 LLM 추론서버 (KISTI GPU 노드에서 실행). 설정값은 같은 폴더의 .env 에 둔다 (.env.example 참고).
+# vLLM 이 OpenAI 호환 API(/v1/chat/completions)를 열고, 플랫폼은 LLM_BACKEND=openai_compatible 로 여기에 붙는다.
+services:
+  vllm:
+    image: ${VLLM_IMAGE:-vllm/vllm-openai:v0.10.1.1}
+    container_name: weather-llm
+    restart: unless-stopped
+    ipc: host
+    ports:
+      - "${LLM_PORT:-8000}:8000"
+    volumes:
+      # 모델 파일(수십 GB)은 로컬 디스크(100GB)가 작으므로 NAS 에 받아 둔다
+      - "${HF_CACHE:-/root/graphcast/llm/hf_cache}:/root/.cache/huggingface"
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+    command: >
+      --model ${LLM_MODEL:-Qwen/Qwen3-30B-A3B-Instruct-2507}
+      --served-model-name ${LLM_SERVED_NAME:-weather-llm}
+      --tensor-parallel-size ${TP_SIZE:-2}
+      --max-model-len ${MAX_MODEL_LEN:-16384}
+      --gpu-memory-utilization ${GPU_MEM_UTIL:-0.90}
+      --api-key ${LLM_API_KEY:?LLM_API_KEY 를 .env 에 설정하세요}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

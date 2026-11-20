@@ -5,3 +5,5 @@
 __pycache__/
 *.pyc
 .claude/settings.local.json
+# LLM 추론서버 접속 키
+llm_server/.env
