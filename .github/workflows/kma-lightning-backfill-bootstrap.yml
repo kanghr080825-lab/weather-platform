@@ -1,0 +1,30 @@
+# BEGIN: jeraldinekr-max | lightning backfill bootstrap
+name: KMA lightning backfill bootstrap
+on:
+  push:
+    branches:
+      - data/weather-observation-archive
+    paths:
+      - .github/workflows/kma-lightning-backfill-bootstrap.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch one historical summer day
+        run: |
+          python weather-data/lightning/collect_lightning_history.py --start 202507150000 --end 202507160000 --chunk-minutes 60 --max-requests 24
+      - name: Save compressed observations
+        uses: actions/upload-artifact@v4
+        with:
+          name: kma-lightning-bootstrap-20250715
+          path: weather-data-downloads/lightning/
+          retention-days: 90
+          if-no-files-found: error
+# END: jeraldinekr-max | lightning backfill bootstrap
