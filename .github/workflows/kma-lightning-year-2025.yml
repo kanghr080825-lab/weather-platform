@@ -1,0 +1,60 @@
+# BEGIN: jeraldinekr-max | one-year lightning collection
+name: KMA one-year lightning archive 2025
+on:
+  push:
+    branches:
+      - data/weather-observation-archive
+    paths:
+      - .github/workflows/kma-lightning-year-2025.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kma-lightning-year-2025
+  cancel-in-progress: false
+jobs:
+  collect:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        month: ['01','02','03','04','05','06','07','08','09','10','11','12']
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+      MONTH: ${{ matrix.month }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect one calendar month in weekly batches
+        shell: bash
+        run: |
+          python - <<'PY'
+          import calendar
+          import datetime as dt
+          import os
+          import subprocess
+          import sys
+          month = int(os.environ["MONTH"])
+          start = dt.datetime(2025, month, 1)
+          end = dt.datetime(2026, 1, 1) if month == 12 else dt.datetime(2025, month + 1, 1)
+          while start < end:
+              stop = min(start + dt.timedelta(days=7), end)
+              subprocess.run([
+                  sys.executable, "weather-data/lightning/collect_lightning_history.py",
+                  "--start", start.strftime("%Y%m%d%H%M"),
+                  "--end", stop.strftime("%Y%m%d%H%M"),
+                  "--chunk-minutes", "60", "--max-requests", "168",
+                  "--output", "weather-data-downloads/lightning/" + os.environ["MONTH"] + "/" + start.strftime("%Y%m%d")
+              ], check=True)
+              start = stop
+          PY
+      - name: Upload compressed month archive
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kma-lightning-2025-${{ matrix.month }}
+          path: weather-data-downloads/lightning/${{ matrix.month }}/
+          retention-days: 90
+          if-no-files-found: warn
+# END: jeraldinekr-max | one-year lightning collection
