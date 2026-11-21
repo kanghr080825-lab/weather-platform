@@ -1,0 +1,37 @@
+# BEGIN: jeraldinekr-max | summer precipitation ASOS pilot
+name: KMA three-summer precipitation ASOS pilot
+on:
+  push:
+    branches:
+      - data/weather-observation-archive
+    paths:
+      - .github/workflows/kma-three-summer-precipitation-asos-pilot.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  precipitation_asos_pilot:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        year: ['2023', '2024', '2025']
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download July 1-7 nationwide hourly ASOS observations
+        env:
+          YEAR: ${{ matrix.year }}
+        run: |
+          python weather-data/surface-observations/collect_asos_history.py --start "${YEAR}-07-01" --end "${YEAR}-07-07"
+      - name: Upload precipitation source observations
+        uses: actions/upload-artifact@v4
+        with:
+          name: kma-precipitation-asos-july-pilot-${{ matrix.year }}
+          path: weather-data-downloads/surface-observations/
+          retention-days: 90
+          if-no-files-found: error
+# END: jeraldinekr-max | summer precipitation ASOS pilot
