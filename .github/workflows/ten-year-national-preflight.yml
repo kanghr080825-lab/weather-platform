@@ -1,0 +1,61 @@
+# BEGIN: jeraldinekr-max | ten year national archive preflight
+name: Ten year national archive preflight
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: ['.github/workflows/ten-year-national-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - shell: python
+        run: |
+          # BEGIN: jeraldinekr-max | long-range archive preflight
+          import os,urllib.request,urllib.parse,urllib.error,json,pathlib
+          key=os.environ["KMA_API_KEY"].strip()
+          out=pathlib.Path("ten-year-preflight");out.mkdir()
+          cases=[
+          ("asos_2016_period","/api/typ01/url/kma_sfctm3.php",dict(tm1="201601010000",tm2="201601012300",stn="0",help="1")),
+          ("asos_2025_period","/api/typ01/url/kma_sfctm3.php",dict(tm1="202501010000",tm2="202501012300",stn="0",help="1")),
+          ("upper_2016","/api/typ01/url/upp_temp.php",dict(tm="201601010000",stn="0",pa="0",help="1")),
+          ("lightning_2016","/api/typ01/url/lgt_kma_nx1.php",dict(tm1="201607010000",tm2="201607010100",help="1")),
+          ("satellite_2019_list","/api/typ05/api/GK2A/LE1B/IR105/KO/dataList",dict(sDate="201907010000",eDate="201907010010",format="json"))
+          ]
+          results=[]
+          for label,path,params in cases:
+              r=dict(case=label,params=params)
+              req=urllib.request.Request("https://apihub.kma.go.kr"+path+"?"+urllib.parse.urlencode(dict(params,authKey=key)))
+              try:
+                  with urllib.request.urlopen(req,timeout=45) as response:
+                      raw=response.read(8*1024*1024+1);r["http"]=response.status
+              except urllib.error.HTTPError as exc:
+                  r["http"]=exc.code;raw=exc.read(1000)
+              except Exception as exc:
+                  r["error_type"]=type(exc).__name__;results.append(r);continue
+              r["bytes"]=len(raw)
+              if len(raw)>8*1024*1024:r["state"]="too_large";results.append(r);continue
+              text=raw.decode("utf-8",errors="replace")
+              if "�" in text:text=raw.decode("euc-kr",errors="replace")
+              text=text.replace(key,"[REDACTED]")
+              if r["http"]==200:
+                  rows=[l for l in text.splitlines() if l.strip() and not l.lstrip().startswith("#")]
+                  r["candidate_rows"]=sum(bool(l.lstrip()[:1].isdigit()) for l in rows)
+                  (out/(label+".txt")).write_text(text,encoding="utf-8")
+                  if label.startswith("satellite"):r["list_preview"]=text[:700]
+              else:r["message"]=text[:500]
+              results.append(r)
+          print(json.dumps(results,ensure_ascii=False,indent=2))
+          (out/"report.json").write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding="utf-8")
+          # END: jeraldinekr-max | long-range archive preflight
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ten-year-national-preflight
+          path: ten-year-preflight/
+          retention-days: 7
+# END: jeraldinekr-max | ten year national archive preflight
