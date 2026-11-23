@@ -293,13 +293,16 @@ class AmosStationTests(TestCase):
             wind_speed_kt=0, visibility_m=10000, ceiling_ft=3750, temperature_c=1.0, dewpoint_c=-1.9,
             humidity=81, qnh_inhg=30.30, precip_mm=0.0, detail=detail)
 
-    def test_menu_places_bases_between_af_and_amos(self):
+    def test_menu_groups_bases_under_amos_between_af_and_amos(self):
         from core.context_processors import _nav
         nav, _, _ = _nav("/")
-        labels = [link["label"] for link in next(g for g in nav if g["group"] == "관측/실황")["links"]]
-        i = labels.index("공군관측")
-        self.assertEqual(labels[i + 1:i + 6], ["계룡", "서산", "김해", "광주", "청주"])
-        self.assertEqual(labels[i + 6], "자동기상관측")
+        sections = next(g for g in nav if g["group"] == "관측/실황")["sections"]
+        titles = [s["title"] for s in sections]
+        amos = sections[titles.index("AMOS")]
+        self.assertEqual([link["label"] for link in amos["links"]], ["계룡", "서산", "김해", "광주", "청주"])
+        af = next(i for i, s in enumerate(sections) if any(link["label"] == "공군관측" for link in s["links"]))
+        self.assertEqual(titles.index("AMOS"), af + 1)
+        self.assertIn("자동기상관측", [link["label"] for link in sections[af + 2]["links"]])
 
     def test_station_page_shows_values(self):
         ob = self.sample(self.cheongju)
