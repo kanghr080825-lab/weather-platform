@@ -17,7 +17,7 @@ jobs:
         shell: python
         run: |
           import os,urllib.request,urllib.parse,urllib.error,pathlib,json,gzip,struct,hashlib,array,sys,collections
-          out=pathlib.Path("radar-repair");out.mkdir();tm="201606010630"
+          out=pathlib.Path("radar-repair");out.mkdir();tm="201606011150"
           p={"tm":tm,"cmp":"HSR","qcd":"MSK","obs":"ECHO","map":"HB","disp":"B","authKey":os.environ["KMA_API_KEY"]}
           r={"requested_time_kst":tm,"product":"HSR","qcd":"MSK","attempts":[]}
           for i in range(3):
