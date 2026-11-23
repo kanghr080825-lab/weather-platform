@@ -1,78 +1,19 @@
 {
   "scope": "National HSR/HSP EXT station values, 2016-2025 JJA KST, 10-minute requests",
-  "next_time_kst": "2016-06-01T00:50:00",
-  "next_product": "HSP",
+  "next_time_kst": "2016-06-01T01:00:00",
+  "next_product": "HSR",
   "budget_day_kst": "2026-11-23",
   "daily_bytes": 199025,
   "daily_calls": 15,
   "last_batch_bytes": 199025,
   "last_batch_calls": 15,
-  "last_batch_success": 0,
-  "selected_station_rows": 0,
-  "last_batch_failed": [
-    {
-      "tm": "201606010000",
-      "product": "HSR",
-      "status": "time_code_mismatch"
-    },
-    {
-      "tm": "201606010000",
-      "product": "HSP",
-      "status": "valid_empty_response"
-    },
-    {
-      "tm": "201606010010",
-      "product": "HSR",
-      "status": "time_code_mismatch"
-    },
-    {
-      "tm": "201606010010",
-      "product": "HSP",
-      "status": "valid_empty_response"
-    },
-    {
-      "tm": "201606010020",
-      "product": "HSR",
-      "status": "time_code_mismatch"
-    },
-    {
-      "tm": "201606010020",
-      "product": "HSP",
-      "status": "valid_empty_response"
-    },
-    {
-      "tm": "201606010030",
-      "product": "HSR",
-      "status": "time_code_mismatch"
-    },
-    {
-      "tm": "201606010030",
-      "product": "HSP",
-      "status": "valid_empty_response"
-    },
-    {
-      "tm": "201606010040",
-      "product": "HSR",
-      "status": "time_code_mismatch"
-    },
-    {
-      "tm": "201606010040",
-      "product": "HSP",
-      "status": "valid_empty_response"
-    },
-    {
-      "tm": "201606010050",
-      "product": "HSR",
-      "status": "time_code_mismatch"
-    },
-    {
-      "tm": "201606010050",
-      "product": "HSP",
-      "status": "valid_empty_response"
-    }
-  ],
+  "last_batch_success": 6,
+  "selected_station_rows": 564,
+  "last_batch_failed": [],
   "prior_failed": [],
-  "stop_reason": "source_coverage_audit_required",
+  "stop_reason": "time_code_recovered_offline",
   "last_run": "45123937222",
-  "complete": false
+  "complete": false,
+  "last_batch_empty_HSP": 6,
+  "recovered_time_code_issue": true
 }
