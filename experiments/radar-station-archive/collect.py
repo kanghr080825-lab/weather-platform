@@ -56,7 +56,7 @@ try:
                 sid=int(row[1]);echo=float(row[4]);height=float(row[5])
                 if not math.isfinite(echo):counts["invalid_numeric"]+=1;continue
                 if echo==-300:coverage="outside_coverage";value=""
-                elif echo==-250:coverage="no_echo";value=0.0
+                elif echo==-250:coverage="no_echo";value=0.0 if product=="HSP" else ""
                 elif echo>=0 or product=="HSR":coverage="echo";value=echo
                 else:coverage="other_negative_value";value=""
                 counts[coverage]+=1
@@ -78,6 +78,6 @@ try:
 finally:feature.close()
 progress={"scope":"National "+"/".join(products)+" EXT station values, 2016-2025 JJA KST, 10-minute requests","next_time_kst":tm.isoformat(),"next_product":products[pi],"budget_day_kst":today,"daily_bytes":used_bytes+received,"daily_calls":used_calls+calls,"last_batch_bytes":received,"last_batch_calls":calls,"last_batch_success":sum(r["status"]=="downloaded" for r in rows),"selected_station_rows":selected_count,"last_batch_failed":[{"tm":r["requested_time_kst"],"product":r["product"],"status":r["status"]} for r in rows if r["status"]!="downloaded"],"prior_failed":state.get("prior_failed",[])+state.get("last_batch_failed",[]),"stop_reason":reason,"last_run":os.environ.get("GITHUB_RUN_ID"),"complete":tm.year>2025}
 (root/"progress.json").write_text(json.dumps(progress,indent=2))
-(root/"README.txt").write_text("Partial sequential HSR/HSP national station archive. Original gzip responses are byte-preserved, including provider time-code defects. Derived timestamps are restored only when every returned code matches the requested canonical time or its signed/unsigned 32-bit representation. HSR values dBZ, HSP values mm/h. Source -250 means no echo (derived 0), -300 means outside radar coverage (derived missing). Other negative values require review. These are radar-estimated input features, not future precipitation ground truth or verified forecast skill. Station availability and missing source rows are explicit in manifests.")
+(root/"README.txt").write_text("Partial sequential HSR/HSP national station archive. Original gzip responses are byte-preserved, including provider time-code defects. Derived timestamps are restored only when every returned code matches the requested canonical time or its signed/unsigned 32-bit representation. HSR values dBZ, HSP values mm/h. Source -250 means no echo (HSP derived 0 mm/h; HSR dBZ missing with a separate no-echo flag), -300 means outside radar coverage (derived missing). Other negative values require review. These are radar-estimated input features, not future precipitation ground truth or verified forecast skill. Station availability and missing source rows are explicit in manifests.")
 print(json.dumps(progress),flush=True)
 # END: jeraldinekr-max national station radar archive collector
