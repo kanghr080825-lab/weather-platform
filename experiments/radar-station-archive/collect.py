@@ -11,7 +11,7 @@ used_calls=state.get("daily_calls",0) if state.get("budget_day_kst")==today else
 tm=datetime.datetime.fromisoformat(state.get("next_time_kst","2016-06-01T00:00:00"))
 products=["HSR","HSP"];pi=products.index(state.get("next_product","HSR"))
 key=os.environ["KMA_API_KEY"].strip()
-start=time.monotonic();rows=[];received=0;calls=0;stored=0;selected_count=0;reason="complete"
+start=time.monotonic();rows=[];received=0;calls=0;stored=0;selected_count=0;consecutive_unusable=0;reason="complete"
 feature=gzip.open(root/"selected_station_radar.csv.gz","wt",encoding="utf-8",newline="")
 writer=csv.writer(feature)
 writer.writerow(["time_kst","source_time_code","time_decoding","station","product","qcd","echo_source","echo_value","echo_unit","height_source_m","coverage_state"])
@@ -57,7 +57,7 @@ try:
                 if not math.isfinite(echo):counts["invalid_numeric"]+=1;continue
                 if echo==-300:coverage="outside_coverage";value=""
                 elif echo==-250:coverage="no_echo";value=0.0
-                elif echo>=0:coverage="echo";value=echo
+                elif echo>=0 or product=="HSR":coverage="echo";value=echo
                 else:coverage="other_negative_value";value=""
                 counts[coverage]+=1
                 if sid in active:
@@ -71,6 +71,8 @@ try:
     with (root/"manifest.jsonl").open("a") as f:f.write(json.dumps(r)+"\n")
     if len(rows)%25==0 or r["status"]!="downloaded":print(json.dumps({k:r.get(k) for k in ("requested_time_kst","product","status","station_count")}),flush=True)
     if reason.startswith("provider_http"):break
+    consecutive_unusable=0 if r["status"]=="downloaded" else consecutive_unusable+1
+    if consecutive_unusable>=12:reason="source_coverage_audit_required";break
     pi+=1
     if pi==len(products):pi=0;tm+=datetime.timedelta(minutes=10)
 finally:feature.close()
