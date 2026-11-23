@@ -1,0 +1,45 @@
+# BEGIN: jeraldinekr-max all-station radar permission recheck
+name: Recheck all-station radar download
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: [.github/workflows/radar-all-stations-recheck.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Request and validate national station radar
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+        shell: python
+        run: |
+          import os,urllib.request,urllib.parse,urllib.error,json,csv,pathlib,hashlib,gzip
+          key=os.environ["KMA_API_KEY"];out=pathlib.Path("radar-station-recheck");out.mkdir();reports=[]
+          for tm in ["201606010000","202506010000"]:
+              p={"tm":tm,"qcd":"EXT","cmp":"HSP","help":1,"authKey":key};r={"requested_time_kst":tm}
+              try:
+                  try:
+                      with urllib.request.urlopen("https://apihub.kma.go.kr/api/typ01/cgi-bin/url/nph-rdr_cmp_aws_all_pt_data?"+urllib.parse.urlencode(p),timeout=60) as resp:b=resp.read(2*1024*1024);r["http"]=resp.status
+                  except urllib.error.HTTPError as e:b=e.read(10000);r["http"]=e.code
+                  try:text=b.decode("utf-8")
+                  except UnicodeDecodeError:text=b.decode("cp949",errors="replace")
+                  rows=list(csv.reader(l for l in text.splitlines() if l.strip() and not l.startswith("#")))
+                  r.update(bytes=len(b),rows=len(rows),sample=rows[:2],sha256=hashlib.sha256(b).hexdigest())
+                  if r["http"]==200 and text.startswith("#START") and rows:
+                      codes={str(int(tm)),str(int(tm)%(2**32))}
+                      r["time_codes_match"]=all(row[0].strip() in codes for row in rows)
+                      r["station_count"]=len({row[1].strip() for row in rows if len(row)==7})
+                      r["file"]=tm+".txt.gz";(out/r["file"]).write_bytes(gzip.compress(b,mtime=0))
+              except Exception as e:r["error_type"]=type(e).__name__
+              reports.append(r);print(json.dumps(r,ensure_ascii=False),flush=True)
+          (out/"report.json").write_text(json.dumps(reports,ensure_ascii=False,indent=2),encoding="utf-8")
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: radar-all-stations-recheck
+          path: radar-station-recheck
+          retention-days: 7
+# END: jeraldinekr-max all-station radar permission recheck
