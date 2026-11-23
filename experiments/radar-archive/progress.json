@@ -1,18 +1,14 @@
 {
-  "scope": "2016-2025 June-August KST, HSR MSK 10-minute grid",
-  "next_time_kst": "2016-06-02T18:50:00",
+  "scope": "PHASE 1: 2021-2025 June-August KST, HSR MSK 10-minute grid",
+  "legacy_2016_2020_resume_kst": "2016-06-02T18:50:00",
+  "phase_2": "Resume 2016-2020 after five-year benchmark",
+  "next_time_kst": "2021-06-01T00:00:00",
   "budget_day_kst": "2026-11-23",
   "daily_bytes": 3214102188,
-  "last_batch_bytes": 624226458,
-  "last_batch_requests": 65,
-  "last_batch_success": 47,
-  "last_batch_failed": [
-    "201606021040",
-    "201606021610",
-    "201606021620",
-    "201606021700",
-    "201606021820"
-  ],
+  "last_batch_bytes": 0,
+  "last_batch_requests": 0,
+  "last_batch_success": 0,
+  "last_batch_failed": [],
   "stop_reason": "configured_daily_transfer_budget",
   "prior_failed": [
     "201606011410",
@@ -22,7 +18,12 @@
     "201606012350",
     "201606020130",
     "201606020230",
-    "201606020700"
+    "201606020700",
+    "201606021040",
+    "201606021610",
+    "201606021620",
+    "201606021700",
+    "201606021820"
   ],
   "last_run": "45125679652",
   "complete": false
