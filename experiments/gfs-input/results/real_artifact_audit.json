@@ -1,0 +1,41 @@
+{
+  "status": "experimental",
+  "split": {
+    "train_end": "2024-01-01 00:00:00+00:00",
+    "validation_end": "2025-01-01 00:00:00+00:00"
+  },
+  "tasks": {
+    "y_rain_30": {
+      "status": "blocked",
+      "reason": "No separate truth labels"
+    },
+    "y_rain_60": {
+      "status": "blocked",
+      "reason": "No separate truth labels"
+    },
+    "y_lightning_30": {
+      "status": "blocked",
+      "reason": "No separate truth labels"
+    },
+    "y_lightning_60": {
+      "status": "blocked",
+      "reason": "No separate truth labels"
+    }
+  },
+  "artifact_id": 14804734453,
+  "run_id": 45149583308,
+  "source_branch": "data/weather-observation-archive",
+  "source_commit": "66497e3665e4ac148b797d52400f12bfa67dd3c9",
+  "sha256": "137fc8428a7206b52b2320687f55ea9d6b3642340573b4edcc0fd8b3a666a778",
+  "available_at": "2026-11-23 09:43:20.676622+00:00",
+  "valid_time": "2026-11-23 06:00:00+00:00",
+  "raw_messages": 16,
+  "decoded_features": 14,
+  "usable_features_at_download": 0,
+  "limits": [
+    "One GFS cycle, no historical GFS overlap with legacy 2016-2025 cohort.",
+    "No 30-minute truth or calibrated colocated radar/satellite numeric inputs available.",
+    "Valid time is more than three hours older than actual download availability.",
+    "No GFS-fused model trained or deployed; no real performance improvement measured."
+  ]
+}

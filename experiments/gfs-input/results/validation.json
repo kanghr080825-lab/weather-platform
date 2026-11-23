@@ -1,0 +1,13 @@
+{
+  "date_kst": "2026-11-23",
+  "test_command": "python -m pytest experiments/gfs-input -q",
+  "passed": 30,
+  "failed": 0,
+  "includes_real_grib_artifact_test": true,
+  "includes_synthetic_four_task_ablation_test": true,
+  "synthetic_scores_are_not_real_weather_performance": true,
+  "real_gfs_model_training": "blocked: no overlapping historical GFS and verified targets",
+  "existing_source_changes": 0,
+  "main_merged": false,
+  "backup_policy": "Current output plus up to five previous copies per output filename, monotonic revision ordering"
+}
