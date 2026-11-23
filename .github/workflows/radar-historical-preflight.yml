@@ -22,7 +22,7 @@ jobs:
           if not key: raise SystemExit("KMA_API_KEY missing")
           reports=[]
           for year in range(2016,2026):
-              for cmp in ["hsr","cpp"]:
+              for cmp in ["cpp","hsr"]:
                   tm=str(year)+"07151200"
                   p={"tm":tm,"data":"bin","cmp":cmp,"authKey":key}
                   url="https://apihub.kma.go.kr/api/typ04/url/rdr_cmp_file.php?"+urllib.parse.urlencode(p)
