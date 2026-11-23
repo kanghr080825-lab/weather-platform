@@ -1,0 +1,37 @@
+# BEGIN: jeraldinekr-max historical radar transfer diagnostic
+name: Radar transfer diagnostic
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: [.github/workflows/radar-transfer-diagnostic.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check documented metadata and HTTP compression
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+        shell: python
+        run: |
+          import os,urllib.request,urllib.parse,urllib.error,json,gzip,struct
+          key=os.environ["KMA_API_KEY"]
+          for kind in ["metadata","compression"]:
+              path="/api/typ01/cgi-bin/url/nph-rdr_cmp_inf" if kind=="metadata" else "/api/typ01/cgi-bin/url/nph-rdr_cmp1_api"
+              p={"tm":"201607151200","cmp":"HSR","qcd":"MSK","authKey":key}
+              if kind=="compression":p.update(obs="ECHO",map="HB",disp="B")
+              r={"kind":kind}
+              try:
+                  req=urllib.request.Request("https://apihub.kma.go.kr"+path+"?"+urllib.parse.urlencode(p),headers={"Accept-Encoding":"gzip"})
+                  with urllib.request.urlopen(req,timeout=80) as resp:
+                      b=resp.read(16*1024*1024)
+                      r.update(http=resp.status,content_type=resp.headers.get("Content-Type"),content_encoding=resp.headers.get("Content-Encoding"),received_bytes=len(b))
+                  if kind=="metadata":r["metadata"]=b[:3000].decode("utf-8",errors="replace").replace(key,"[REDACTED]")
+                  else:
+                      raw=gzip.decompress(b) if r["content_encoding"]=="gzip" else b
+                      nx,ny=struct.unpack("<hh",raw[:4]);r.update(nx=nx,ny=ny,decoded_bytes=len(raw),grid_length_valid=len(raw)==4+nx*ny*2)
+              except Exception as e:r["error_type"]=type(e).__name__
+              print(json.dumps(r,ensure_ascii=False),flush=True)
+# END: jeraldinekr-max historical radar transfer diagnostic
