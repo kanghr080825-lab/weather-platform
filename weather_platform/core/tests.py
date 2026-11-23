@@ -329,6 +329,12 @@ class AmosStationTests(TestCase):
             self.assertIn(text, html)
         self.assertNotIn("실시간", html)
 
+    def test_automatic_obs_page_is_the_all_bases_list(self):
+        html = self.client.get(reverse("observations:amos")).content.decode()
+        self.assertIn("<h1>자동기상관측</h1>", html)
+        self.assertIn("전 비행장", html)
+        self.assertNotIn("실시간", html)
+
     def test_station_page_without_data(self):
         r = self.client.get(reverse("observations:amos_seosan"))
         self.assertEqual(r.status_code, 200)

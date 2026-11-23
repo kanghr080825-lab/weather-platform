@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block heading %}AMOS{% endblock %}
-{% block sub %}항공자동기상관측 실시간 표출 (기상정보지원기 기능 승계){% endblock %}
+{% block heading %}자동기상관측{% endblock %}
+{% block sub %}전 비행장 항공자동기상관측(AMOS) 자료 · 시연용 가상 데이터 · 대표 5곳 상세는 AMOS 메뉴에서 봅니다{% endblock %}
 {% block content %}
 <div class="tabs">{% for b in bases %}<a href="?station={{ b.code }}" class="{% if b == station %}active{% endif %}">{{ b.name }}</a>{% endfor %}</div>
 {% if ob %}
