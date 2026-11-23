@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{labels.amos.title}}</title>
+<style>
+{{theme}}
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--size-body);
+    line-height: var(--line-height-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, p, dl, dd, figure { margin: 0; }
+  dd { min-width: 0; }
+
+  .amos-page { max-width: var(--wrap-max); margin: 0 auto; padding: var(--gutter-desktop); }
+
+  /* 머리글 */
+  .amos-head {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+    gap: var(--space-xs) var(--space-md);
+    padding-bottom: var(--space-md); border-bottom: var(--line-px) solid var(--line);
+  }
+  .amos-title { font-family: var(--font-heading); font-size: var(--size-h1); letter-spacing: var(--tracking-h1); font-weight: 700; }
+  .amos-sub { color: var(--muted); font-size: var(--size-small); }
+  .amos-time { color: var(--ink-2); }
+  .amos-time time { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .amos-notice {
+    margin-top: var(--space-md); padding: var(--space-sm) var(--space-md);
+    background: var(--panel-3); border: var(--line-px) solid var(--line); border-radius: var(--radius-small);
+    color: var(--ink-2); font-size: var(--size-small);
+  }
+
+  /* 배치: 지점 두 개 + 기상 요소 */
+  .amos-grid {
+    display: grid; gap: var(--space-md); margin-top: var(--space-md);
+    grid-template-columns:
+      minmax(min(100%, var(--amos-col-min)), 1fr)
+      minmax(min(100%, var(--amos-col-min)), 1fr)
+      minmax(min(100%, var(--amos-col-min)), 0.8fr);
+  }
+  .panel {
+    min-width: 0; overflow: hidden;
+    background: var(--panel); border: var(--line-px) solid var(--line);
+    border-radius: var(--radius-card); box-shadow: var(--shadow);
+  }
+  .bar {
+    padding: var(--space-sm) var(--space-md); text-align: center;
+    font-family: var(--font-heading); font-size: var(--size-h3); font-weight: 700; letter-spacing: var(--tracking-h2);
+  }
+  .bar-main { background: var(--brand); color: var(--brand-ink); }
+  .bar-sub { background: var(--panel-2); color: var(--ink); }
+  .bar-plain { background: var(--panel-2); color: var(--ink); text-align: left; }
+
+  /* 현재 풍향과 풍속 */
+  .readings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); padding: var(--space-md) var(--space-md) 0; }
+  .reading {
+    min-width: 0; text-align: center; padding: var(--space-xs) var(--space-sm);
+    background: var(--panel-3); border: var(--line-px) solid var(--line-strong); border-radius: var(--radius-small);
+  }
+  .reading-label { display: block; color: var(--muted); font-size: var(--size-caption); }
+  .reading-value { display: block; font-family: var(--font-heading); font-size: var(--size-value-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .unit { margin-left: var(--space-xs); color: var(--ink-2); font-size: var(--size-small); font-weight: 400; }
+
+  /* 풍향 다이얼 */
+  .dial-wrap { display: flex; align-items: center; justify-content: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); }
+  .plane { flex: none; width: var(--amos-plane); height: var(--amos-plane); fill: var(--muted); }
+  .dial { display: block; flex: none; width: var(--amos-dial); height: var(--amos-dial); max-width: 100%; }
+  .dial-ring { fill: none; stroke: var(--ink-2); stroke-width: var(--amos-dial-ring); }
+  .dial-range { fill: none; stroke: var(--dial-range); stroke-width: var(--amos-dial-ring); }
+  .dial-tick { stroke: var(--muted); stroke-width: var(--line-px); }
+  .dial-axis { stroke: var(--line-strong); stroke-width: var(--line-px); }
+  .dial-label { fill: var(--ink-2); font-size: var(--size-micro); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+  .dial-label.is-runway { fill: var(--ink); font-weight: 700; }
+  .dial-center { fill: var(--panel-3); stroke: var(--line-strong); stroke-width: var(--line-px); }
+  .dial-runway { fill: var(--ink); font-family: var(--font-heading); font-size: var(--size-value-md); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+  .dial-pointer { fill: var(--dial-pointer); }
+
+  /* 풍향과 풍속 표 */
+  .wind {
+    width: calc(100% - 2 * var(--space-md)); margin: 0 var(--space-md) var(--space-sm);
+    border-collapse: separate; border-spacing: var(--space-xs); table-layout: fixed;
+    font-size: var(--size-small); font-variant-numeric: tabular-nums;
+  }
+  .wind th { padding: 0; font-weight: 400; color: var(--muted); font-size: var(--size-caption); }
+  .wind thead th.group { color: var(--ink); font-weight: 700; font-size: var(--size-small); }
+  .wind tbody th { text-align: left; color: var(--ink-2); font-size: var(--size-caption); }
+  .wind td {
+    padding: var(--space-xs) 0; text-align: center; white-space: nowrap;
+    background: var(--panel-2); border: var(--line-px) solid var(--line-strong); border-radius: var(--radius-small);
+  }
+
+  /* 시정, 가시거리, 운고 */
+  .cells {
+    display: grid; grid-template-columns: var(--amos-label-w) minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center; gap: var(--space-xs); padding: 0 var(--space-md) var(--space-sm);
+  }
+  .cells dt { color: var(--ink-2); font-size: var(--size-small); line-height: 1.3; }
+  .cell {
+    min-width: 0; min-height: var(--amos-cell-h); padding: var(--space-xs) var(--space-sm);
+    display: flex; flex-direction: column; justify-content: center; align-items: flex-end;
+    background: var(--panel-2); border: var(--line-px) solid var(--line-strong); border-radius: var(--radius-small);
+  }
+  .cell-tag { color: var(--muted); font-size: var(--size-tiny); }
+  .cell-value { font-family: var(--font-heading); font-size: var(--size-value-md); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* 기상 요소 */
+  .wx { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); padding: var(--space-md); }
+  .wx-row { display: grid; grid-template-columns: var(--amos-label-w) minmax(0, 1fr); align-items: center; gap: var(--space-xs); }
+  .wx-row dt { color: var(--ink-2); }
+  .badge-gold {
+    display: inline-block; padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-small); background: var(--control-gold-light); color: var(--control-on-gold-ink);
+    font-family: var(--font-heading); font-weight: 700; letter-spacing: var(--tracking-h2);
+  }
+
+  /* 하단 */
+  .amos-foot {
+    margin-top: var(--space-md); padding: var(--space-sm) var(--space-md);
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-xs) var(--space-md);
+    border-top: var(--line-px) solid var(--line); color: var(--ink-2); font-size: var(--size-small);
+  }
+  .demo { color: var(--muted); font-size: var(--size-caption); }
+
+  @media (max-width: {{layout.amos_px.two_col_max_px}}px) {
+    .amos-grid { grid-template-columns: minmax(min(100%, var(--amos-col-min)), 1fr) minmax(min(100%, var(--amos-col-min)), 1fr); }
+    .weather { grid-column: 1 / -1; }
+    .wx { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: {{layout.amos_px.stack_max_px}}px) {
+    .amos-page { padding: var(--gutter-mobile); }
+    .amos-grid { grid-template-columns: minmax(0, 1fr); }
+    .wx { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="amos-page">
+
+  <header class="amos-head">
+    <div>
+      <h1 class="amos-title">{{labels.amos.title}}</h1>
+      <p class="amos-sub">{{labels.amos.subtitle}}</p>
+    </div>
+    <p class="amos-time">{{labels.amos.observed_at}} <time>{{sample.observed_at}}</time></p>
+  </header>
+
+  <p class="amos-notice">{{copy.amos_sample_notice.value}}</p>
+
+  <main class="amos-grid">
+
+    <section class="panel" aria-labelledby="station-main">
+      <h2 class="bar bar-main" id="station-main">{{labels.amos.runway_main}}</h2>
+      <div class="readings">
+        <div class="reading">
+          <span class="reading-label">{{labels.amos.wind_dir_now}}</span>
+          <span class="reading-value">{{sample.stations.main.wind_dir}}<span class="unit">°</span></span>
+        </div>
+        <div class="reading">
+          <span class="reading-label">{{labels.amos.wind_spd_now}}</span>
+          <span class="reading-value">{{sample.stations.main.wind_spd}}<span class="unit">kt</span></span>
+        </div>
+      </div>
+      <figure class="dial-wrap">
+        <svg class="plane" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M24 3 L27 17 L44 27 L44 31 L27 27 L26 39 L31 43 L31 46 L24 44 L17 46 L17 43 L22 39 L21 27 L4 31 L4 27 L21 17 Z"/></svg>
+        {{dial.main}}
+      </figure>
+      <table class="wind">
+        <thead>
+          <tr>
+            <th scope="col"></th>
+            <th scope="colgroup" colspan="2" class="group">{{labels.amos.wind_dir_head}}</th>
+            <th scope="colgroup" colspan="2" class="group">{{labels.amos.wind_spd_head}}</th>
+          </tr>
+          <tr>
+            <th scope="col"></th>
+            <th scope="col">{{labels.amos.col_range}}</th>
+            <th scope="col">{{labels.amos.col_avg}}</th>
+            <th scope="col">{{labels.amos.col_avg}}</th>
+            <th scope="col">{{labels.amos.col_minmax}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">{{labels.amos.row_2min}}</th>
+            <td>{{sample.stations.main.min2.range}}</td>
+            <td>{{sample.stations.main.min2.dir_avg}}</td>
+            <td>{{sample.stations.main.min2.spd_avg}}</td>
+            <td>{{sample.stations.main.min2.spd_minmax}}</td>
+          </tr>
+          <tr>
+            <th scope="row">{{labels.amos.row_10min}}</th>
+            <td>{{sample.stations.main.min10.range}}</td>
+            <td>{{sample.stations.main.min10.dir_avg}}</td>
+            <td>{{sample.stations.main.min10.spd_avg}}</td>
+            <td>{{sample.stations.main.min10.spd_minmax}}</td>
+          </tr>
+        </tbody>
+      </table>
+      <dl class="cells">
+        <dt>{{labels.amos.mor}}</dt>
+        <dd class="cell"><span class="cell-value">{{sample.stations.main.mor.mile}}<span class="unit">mile</span></span></dd>
+        <dd class="cell"><span class="cell-value">{{sample.stations.main.mor.m}}<span class="unit">m</span></span></dd>
+      </dl>
+      <dl class="cells">
+        <dt>{{labels.amos.rvr}}</dt>
+        <dd class="cell"><span class="cell-tag">{{labels.amos.rvr_1min}}</span><span class="cell-value">{{sample.stations.main.rvr.min1}}<span class="unit">m</span></span><span class="cell-tag">{{labels.amos.above}}</span></dd>
+        <dd class="cell"><span class="cell-tag">{{labels.amos.rvr_10min}}</span><span class="cell-value">{{sample.stations.main.rvr.min10}}<span class="unit">m</span></span><span class="cell-tag">{{labels.amos.above}}</span></dd>
+      </dl>
+      <dl class="cells">
+        <dt>{{labels.amos.ceiling}}</dt>
+        <dd class="cell"><span class="cell-tag">{{labels.amos.layer_1}}</span><span class="cell-value">{{sample.stations.main.ceiling.layer1}}<span class="unit">ft</span></span></dd>
+        <dd class="cell"><span class="cell-tag">{{labels.amos.layer_2}}</span><span class="cell-value">{{sample.stations.main.ceiling.layer2}}<span class="unit">ft</span></span></dd>
+      </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="station-sub">
+      <h2 class="bar bar-sub" id="station-sub">{{labels.amos.runway_sub}}</h2>
+      <div class="readings">
+        <div class="reading">
+          <span class="reading-label">{{labels.amos.wind_dir_now}}</span>
+          <span class="reading-value">{{sample.stations.sub.wind_dir}}<span class="unit">°</span></span>
+        </div>
+        <div class="reading">
+          <span class="reading-label">{{labels.amos.wind_spd_now}}</span>
+          <span class="reading-value">{{sample.stations.sub.wind_spd}}<span class="unit">kt</span></span>
+        </div>
+      </div>
+      <figure class="dial-wrap">
+        <svg class="plane" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M24 3 L27 17 L44 27 L44 31 L27 27 L26 39 L31 43 L31 46 L24 44 L17 46 L17 43 L22 39 L21 27 L4 31 L4 27 L21 17 Z"/></svg>
+        {{dial.sub}}
+      </figure>
+      <table class="wind">
+        <thead>
+          <tr>
+            <th scope="col"></th>
+            <th scope="colgroup" colspan="2" class="group">{{labels.amos.wind_dir_head}}</th>
+            <th scope="colgroup" colspan="2" class="group">{{labels.amos.wind_spd_head}}</th>
+          </tr>
+          <tr>
+            <th scope="col"></th>
+            <th scope="col">{{labels.amos.col_range}}</th>
+            <th scope="col">{{labels.amos.col_avg}}</th>
+            <th scope="col">{{labels.amos.col_avg}}</th>
+            <th scope="col">{{labels.amos.col_minmax}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">{{labels.amos.row_2min}}</th>
+            <td>{{sample.stations.sub.min2.range}}</td>
+            <td>{{sample.stations.sub.min2.dir_avg}}</td>
+            <td>{{sample.stations.sub.min2.spd_avg}}</td>
+            <td>{{sample.stations.sub.min2.spd_minmax}}</td>
+          </tr>
+          <tr>
+            <th scope="row">{{labels.amos.row_10min}}</th>
+            <td>{{sample.stations.sub.min10.range}}</td>
+            <td>{{sample.stations.sub.min10.dir_avg}}</td>
+            <td>{{sample.stations.sub.min10.spd_avg}}</td>
+            <td>{{sample.stations.sub.min10.spd_minmax}}</td>
+          </tr>
+        </tbody>
+      </table>
+      <dl class="cells">
+        <dt>{{labels.amos.mor}}</dt>
+        <dd class="cell"><span class="cell-value">{{sample.stations.sub.mor.mile}}<span class="unit">mile</span></span></dd>
+        <dd class="cell"><span class="cell-value">{{sample.stations.sub.mor.m}}<span class="unit">m</span></span></dd>
+      </dl>
+      <dl class="cells">
+        <dt>{{labels.amos.rvr}}</dt>
+        <dd class="cell"><span class="cell-tag">{{labels.amos.rvr_1min}}</span><span class="cell-value">{{sample.stations.sub.rvr.min1}}<span class="unit">m</span></span><span class="cell-tag">{{labels.amos.above}}</span></dd>
+        <dd class="cell"><span class="cell-tag">{{labels.amos.rvr_10min}}</span><span class="cell-value">{{sample.stations.sub.rvr.min10}}<span class="unit">m</span></span><span class="cell-tag">{{labels.amos.above}}</span></dd>
+      </dl>
+      <dl class="cells">
+        <dt>{{labels.amos.ceiling}}</dt>
+        <dd class="cell"><span class="cell-tag">{{labels.amos.layer_1}}</span><span class="cell-value">{{sample.stations.sub.ceiling.layer1}}<span class="unit">ft</span></span></dd>
+        <dd class="cell"><span class="cell-tag">{{labels.amos.layer_2}}</span><span class="cell-value">{{sample.stations.sub.ceiling.layer2}}<span class="unit">ft</span></span></dd>
+      </dl>
+    </section>
+
+    <section class="panel weather" aria-labelledby="weather-head">
+      <h2 class="bar bar-plain" id="weather-head">{{labels.amos.weather_head}}</h2>
+      <dl class="wx">
+        <div class="wx-row"><dt>{{labels.amos.temp}}</dt><dd class="cell"><span class="cell-value">{{sample.weather.temp}}<span class="unit">℃</span></span></dd></div>
+        <div class="wx-row"><dt>{{labels.amos.dewpoint}}</dt><dd class="cell"><span class="cell-value">{{sample.weather.dewpoint}}<span class="unit">℃</span></span></dd></div>
+        <div class="wx-row"><dt>{{labels.amos.humidity}}</dt><dd class="cell"><span class="cell-value">{{sample.weather.humidity}}<span class="unit">%</span></span></dd></div>
+        <div class="wx-row"><dt>{{labels.amos.altimeter}}</dt><dd class="cell"><span class="cell-value">{{sample.weather.altimeter}}<span class="unit">inch</span></span></dd></div>
+        <div class="wx-row"><dt>{{labels.amos.station_pressure}}</dt><dd class="cell"><span class="cell-value">{{sample.weather.station_pressure}}<span class="unit">inch</span></span></dd></div>
+        <div class="wx-row"><dt>{{labels.amos.sea_pressure}}</dt><dd class="cell"><span class="cell-value">{{sample.weather.sea_pressure}}<span class="unit">hPa</span></span></dd></div>
+        <div class="wx-row"><dt>{{labels.amos.wbgt}}</dt><dd class="cell"><span class="cell-value">{{sample.weather.wbgt}}<span class="unit">WBGT</span></span></dd></div>
+        <div class="wx-row"><dt>{{labels.amos.feels_like}}</dt><dd class="cell"><span class="cell-value">{{sample.weather.feels_like}}<span class="unit">℃</span></span></dd></div>
+        <div class="wx-row"><dt>{{labels.amos.sdcon}}</dt><dd><span class="badge-gold">{{sample.weather.sdcon}}</span></dd></div>
+        <div class="wx-row"><dt>{{labels.amos.precip_1h}}</dt><dd class="cell"><span class="cell-value">{{sample.weather.precip_1h}}<span class="unit">mm</span></span></dd></div>
+        <div class="wx-row"><dt>{{labels.amos.precip_day}}</dt><dd class="cell"><span class="cell-value">{{sample.weather.precip_day}}<span class="unit">mm</span></span></dd></div>
+      </dl>
+    </section>
+
+  </main>
+
+  <footer class="amos-foot">
+    <p>{{labels.amos.dust}} : {{sample.air.dust}} · {{labels.amos.fine_dust}} : {{sample.air.fine_dust}}</p>
+    <p class="demo">{{copy.demo_notice.value}}</p>
+  </footer>
+
+</div>
+</body>
+</html>

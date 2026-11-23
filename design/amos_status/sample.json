@@ -1,0 +1,45 @@
+{
+  "_note": "원본 화면 이미지(image/기상정보지원기화면.jpg)에서 읽은 값입니다. 실제 AMOS 자료가 아니며 시연용 샘플입니다. 실데이터 연결은 이번 범위가 아닙니다.",
+  "observed_at": "2026년 11월 23일(월) 09:58:00 KST",
+  "stations": {
+    "main": {
+      "runway": "36",
+      "wind_dir": 290,
+      "wind_spd": "00",
+      "dial_range": [248, 326],
+      "min2": {"range": "248 - 326", "dir_avg": "280", "spd_avg": "00", "spd_minmax": "00 - 00"},
+      "min10": {"range": "003 - 352", "dir_avg": "140", "spd_avg": "00", "spd_minmax": "00 - 02"},
+      "mor": {"mile": "7", "m": "10000"},
+      "rvr": {"min1": "3200", "min10": "3200"},
+      "ceiling": {"layer1": "3750", "layer2": "-"}
+    },
+    "sub": {
+      "runway": "18",
+      "wind_dir": 310,
+      "wind_spd": "01",
+      "dial_range": [270, 321],
+      "min2": {"range": "270 - 321", "dir_avg": "290", "spd_avg": "01", "spd_minmax": "00 - 02"},
+      "min10": {"range": "006 - 359", "dir_avg": "240", "spd_avg": "00", "spd_minmax": "00 - 02"},
+      "mor": {"mile": "7", "m": "10000"},
+      "rvr": {"min1": "3200", "min10": "3200"},
+      "ceiling": {"layer1": "3660", "layer2": "-"}
+    }
+  },
+  "weather": {
+    "temp": "1.0",
+    "dewpoint": "-1.9",
+    "humidity": "81",
+    "altimeter": "30.30",
+    "station_pressure": "29.990",
+    "sea_pressure": "1026.5",
+    "wbgt": "0.7",
+    "feels_like": "1.0",
+    "sdcon": "YELLOW",
+    "precip_1h": "-",
+    "precip_day": "-"
+  },
+  "air": {
+    "dust": "좋음",
+    "fine_dust": "좋음"
+  }
+}
