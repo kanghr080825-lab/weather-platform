@@ -39,7 +39,7 @@ jobs:
           dates=["20250717","20250826","20250813","20250825","20250803","20250719","20250831","20250605","20250706","20250724","20250725","20250726","20250729","20250621"]
           root=pathlib.Path("radar-cases");root.mkdir()
           prior_rows=[json.loads(line) for line in pathlib.Path("previous/manifest.jsonl").read_text().splitlines()]
-          prior_rows += [json.loads(line) for line in pathlib.Path("recent/manifest.jsonl").read_text().splitlines()]
+          prior_rows += [json.loads(line) for line in next(pathlib.Path("recent").rglob("manifest.jsonl")).read_text().splitlines()]
           prior_done={r["time_kst"] for r in prior_rows if r["status"]=="downloaded"}
           assert len(prior_done)==1605, "Unexpected previous download manifest"
           (root/"prior_manifest.jsonl").write_text("\n".join(json.dumps(r) for r in prior_rows)+"\n")
