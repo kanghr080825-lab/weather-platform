@@ -9,7 +9,7 @@ today=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date
 used_bytes=state.get("daily_bytes",0) if state.get("budget_day_kst")==today else 0
 used_calls=state.get("daily_calls",0) if state.get("budget_day_kst")==today else 0
 tm=datetime.datetime.fromisoformat(state.get("next_time_kst","2016-06-01T00:00:00"))
-products=["HSR","HSP"];pi=products.index(state.get("next_product","HSR"))
+products=scope.get("products",["HSR"]);pi=products.index(state.get("next_product","HSR")) if state.get("next_product","HSR") in products else 0
 key=os.environ["KMA_API_KEY"].strip()
 start=time.monotonic();rows=[];received=0;calls=0;stored=0;selected_count=0;consecutive_unusable=0;reason="complete"
 feature=gzip.open(root/"selected_station_radar.csv.gz","wt",encoding="utf-8",newline="")
@@ -76,7 +76,7 @@ try:
     pi+=1
     if pi==len(products):pi=0;tm+=datetime.timedelta(minutes=10)
 finally:feature.close()
-progress={"scope":"National HSR/HSP EXT station values, 2016-2025 JJA KST, 10-minute requests","next_time_kst":tm.isoformat(),"next_product":products[pi],"budget_day_kst":today,"daily_bytes":used_bytes+received,"daily_calls":used_calls+calls,"last_batch_bytes":received,"last_batch_calls":calls,"last_batch_success":sum(r["status"]=="downloaded" for r in rows),"selected_station_rows":selected_count,"last_batch_failed":[{"tm":r["requested_time_kst"],"product":r["product"],"status":r["status"]} for r in rows if r["status"]!="downloaded"],"prior_failed":state.get("prior_failed",[])+state.get("last_batch_failed",[]),"stop_reason":reason,"last_run":os.environ.get("GITHUB_RUN_ID"),"complete":tm.year>2025}
+progress={"scope":"National "+"/".join(products)+" EXT station values, 2016-2025 JJA KST, 10-minute requests","next_time_kst":tm.isoformat(),"next_product":products[pi],"budget_day_kst":today,"daily_bytes":used_bytes+received,"daily_calls":used_calls+calls,"last_batch_bytes":received,"last_batch_calls":calls,"last_batch_success":sum(r["status"]=="downloaded" for r in rows),"selected_station_rows":selected_count,"last_batch_failed":[{"tm":r["requested_time_kst"],"product":r["product"],"status":r["status"]} for r in rows if r["status"]!="downloaded"],"prior_failed":state.get("prior_failed",[])+state.get("last_batch_failed",[]),"stop_reason":reason,"last_run":os.environ.get("GITHUB_RUN_ID"),"complete":tm.year>2025}
 (root/"progress.json").write_text(json.dumps(progress,indent=2))
 (root/"README.txt").write_text("Partial sequential HSR/HSP national station archive. Original gzip responses are byte-preserved, including provider time-code defects. Derived timestamps are restored only when every returned code matches the requested canonical time or its signed/unsigned 32-bit representation. HSR values dBZ, HSP values mm/h. Source -250 means no echo (derived 0), -300 means outside radar coverage (derived missing). Other negative values require review. These are radar-estimated input features, not future precipitation ground truth or verified forecast skill. Station availability and missing source rows are explicit in manifests.")
 print(json.dumps(progress),flush=True)
