@@ -18,14 +18,14 @@ jobs:
         run: |
           import os,urllib.request,urllib.parse,urllib.error,json
           key=os.environ["KMA_API_KEY"]
-          for year in [2016,2025]:
-              p={"tm1":str(year)+"06010000","tm2":str(year)+"06012350","itv":10,"cmp":"HSR","qcd":"MSK","stn":108,"help":1,"authKey":key}
+          for year in [2021,2016,2025]:
+              p={"tm1":str(year)+"06010000","tm2":str(year)+"06012350","itv":10,"cmp":"HSP","qcd":"EXT","stn":108,"help":1,"authKey":key}
               r={"year":year,"station":108}
               try:
                   try:
                       with urllib.request.urlopen("https://apihub.kma.go.kr/api/typ01/cgi-bin/url/nph-rdr_cmp_aws_pt_data?"+urllib.parse.urlencode(p),timeout=75) as resp: b=resp.read(1024*1024);r["http"]=resp.status
                   except urllib.error.HTTPError as e:b=e.read(10000);r["http"]=e.code
-                  text=b.decode("cp949",errors="replace").replace(key,"[REDACTED]")
+                  text=b.decode("utf-8" if b.lstrip().startswith(b"{") else "cp949",errors="replace").replace(key,"[REDACTED]")
                   r.update(bytes=len(b),rows=sum(bool(l.strip()) and not l.startswith("#") for l in text.splitlines()),sample=text[:2200])
               except Exception as e:r["error_type"]=type(e).__name__
               print(json.dumps(r,ensure_ascii=False),flush=True)
