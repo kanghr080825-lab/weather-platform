@@ -1,0 +1,47 @@
+# BEGIN: jeraldinekr-max | repair station metadata
+name: Repair station snapshot August 2018
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: ['.github/workflows/repair-summer-station-snapshot.yml']
+permissions:
+  contents: read
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - shell: python
+        run: |
+          # BEGIN: jeraldinekr-max | repair station snapshot
+          import os,pathlib,urllib.request,urllib.parse,urllib.error,json,hashlib,time
+          out=pathlib.Path("station-repair");out.mkdir();key=os.environ["KMA_API_KEY"]
+          report=[]
+          row=dict(time_kst="201808010000",attempts=[])
+          for attempt in (1,2,3):
+              event=dict(attempt=attempt);row["attempts"].append(event)
+              try:
+                  req=urllib.request.Request("https://apihub.kma.go.kr/api/typ01/url/stn_inf.php?"+urllib.parse.urlencode(dict(inf="SFC",stn="0",tm=row["time_kst"],help="1",authKey=key)))
+                  with urllib.request.urlopen(req,timeout=45) as r:raw=r.read(2000001);event["http"]=r.status
+                  text=raw.decode("euc-kr",errors="replace")
+                  if not raw or len(raw)>2000000 or key in text or "#START" not in text:raise ValueError("unexpected_body")
+                  filename=row["time_kst"]+".txt";(out/filename).write_bytes(raw)
+                  row.update(file=filename,sha256=hashlib.sha256(raw).hexdigest(),records=sum(l.lstrip()[:1].isdigit() for l in text.splitlines()))
+                  break
+              except urllib.error.HTTPError as exc:
+                  event["http"]=exc.code
+                  if exc.code in (401,403):break
+              except Exception as exc:event["error_type"]=type(exc).__name__
+              if attempt<3:time.sleep(4*attempt)
+          report.append(row);(out/"report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+          print(json.dumps(report))
+          # END: jeraldinekr-max | repair station snapshot
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: summer-asos-station-coordinates-repair
+          path: station-repair/
+          retention-days: 7
+# END: jeraldinekr-max | repair station metadata
