@@ -1,0 +1,36 @@
+# BEGIN: jeraldinekr-max | stop superseded duplicate summer jobs
+name: Stop superseded summer requests
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: ['.github/workflows/stop-duplicate-summer-requests.yml']
+permissions:
+  actions: write
+  contents: read
+jobs:
+  stop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - shell: python
+        run: |
+          # BEGIN: jeraldinekr-max | verify preserved earlier years before cancelling duplicates
+          import subprocess,json,os
+          repo=os.environ["GH_REPO"]
+          def get(path):return json.loads(subprocess.check_output(["gh","api","repos/"+repo+"/"+path]))
+          original=get("actions/runs/45087577790/jobs?per_page=100")["jobs"]
+          for year in range(2016,2022):
+              assert next(j for j in original if j["name"]=="collect ("+str(year)+")")["status"]=="completed"
+          artifacts=get("actions/runs/45087577790/artifacts?per_page=100")["artifacts"]
+          names={a["name"] for a in artifacts}
+          assert all("summer-observations-"+str(y) in names for y in range(2016,2022))
+          replacement=get("actions/runs/45090736488")
+          assert replacement["status"] in ("queued","in_progress","completed")
+          assert any(j["name"]=="collect (2022)" for j in get("actions/runs/45090736488/jobs?per_page=100")["jobs"])
+          subprocess.check_call(["gh","api","-X","POST","repos/"+repo+"/actions/runs/45087577790/cancel"])
+          print("Preserved 2016-2021 artifacts. Stopped duplicate 2022-2025 requests; replacement run 45090736488 continues.")
+          # END: jeraldinekr-max | verify preserved earlier years before cancelling duplicates
+# END: jeraldinekr-max | stop superseded duplicate summer jobs
