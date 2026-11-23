@@ -1,0 +1,62 @@
+# BEGIN: jeraldinekr-max compressed radar speed probe
+name: Check compressed radar download speed
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: [.github/workflows/check-compressed-radar-speed.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Download and time six native compressed samples
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+        shell: python
+        run: |
+          # BEGIN: jeraldinekr-max compressed radar transfer benchmark
+          import os,pathlib,urllib.request,urllib.parse,urllib.error,time,gzip,json,hashlib,statistics
+          out=pathlib.Path("compressed-radar-probe");out.mkdir()
+          key=os.environ["KMA_API_KEY"].strip()
+          rows=[]
+          for tm in ["202507170000","202507171200","202507172350","202508131200","202508261200","202106231500"]:
+              r={"time_kst":tm,"product":"HSR","endpoint":"rdr_cmp_file.php"}
+              started=time.monotonic()
+              try:
+                  params=urllib.parse.urlencode({"tm":tm,"data":"bin","cmp":"hsr","authKey":key})
+                  try:
+                      with urllib.request.urlopen("https://apihub.kma.go.kr/api/typ04/url/rdr_cmp_file.php?"+params,timeout=50) as response:
+                          b=response.read(8*1024**2+1);r["http"]=response.status
+                  except urllib.error.HTTPError as e:
+                      b=e.read(4096);r["http"]=e.code
+                  r["bytes"]=len(b)
+                  if r["http"] in (401,403,429):
+                      r["status"]="provider_stop";rows.append(r);break
+                  if r["http"]==200 and b[:2]==b"\x1f\x8b":
+                      # gzip CRC + exact known native HSR payload size; header semantics still require decoding.
+                      decoded=gzip.decompress(b)
+                      r["decoded_bytes"]=len(decoded)
+                      if len(decoded)==13282434:
+                          r["status"]="gzip_crc_and_size_verified"
+                          name=tm+".hsr.native.bin.gz";(out/name).write_bytes(b)
+                          r.update(file=name,sha256=hashlib.sha256(b).hexdigest())
+                      else:r["status"]="unexpected_native_size"
+                  else:r["status"]="not_gzip_or_http_error"
+              except Exception as e:r["status"]=type(e).__name__
+              finally:r["elapsed_seconds"]=round(time.monotonic()-started,3)
+              rows.append(r);print(json.dumps(r),flush=True)
+          ok=[r for r in rows if r["status"]=="gzip_crc_and_size_verified"]
+          report={"samples":rows,"success":len(ok),"sample_count":len(rows),"scope_note":"Six availability/speed probes, not 14 complete days; national flash activity does not prove lightning within any chosen station radius."}
+          if ok:
+              report["estimated_14_days_10min_bytes"]=int(statistics.mean(r["bytes"] for r in ok)*2016)
+              report["estimated_serial_14_days_hours_no_retries"]=round(statistics.mean(r["elapsed_seconds"] for r in ok)*2016/3600,2)
+          (out/"report.json").write_text(json.dumps(report,indent=2));print(json.dumps(report),flush=True)
+          # END: jeraldinekr-max compressed radar transfer benchmark
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compressed-radar-speed-${{ github.run_id }}
+          path: compressed-radar-probe
+          retention-days: 7
+# END: jeraldinekr-max compressed radar speed probe
