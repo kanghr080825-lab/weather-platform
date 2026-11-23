@@ -1,0 +1,50 @@
+# BEGIN: jeraldinekr-max | national station coordinates
+name: Collect summer ASOS station coordinates
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: ['.github/workflows/collect-summer-stations.yml']
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - shell: python
+        run: |
+          # BEGIN: jeraldinekr-max | ASOS coordinates for spatial labels
+          import os,json,pathlib,urllib.request,urllib.parse,urllib.error,hashlib
+          out=pathlib.Path("asos-stations");out.mkdir()
+          key=os.environ["KMA_API_KEY"];report=[]
+          for year in range(2016,2026):
+              for month in (6,7,8):
+                  stamp=f"{year}{month:02d}010000"
+                  row=dict(time_kst=stamp)
+                  try:
+                      url="https://apihub.kma.go.kr/api/typ01/url/stn_inf.php?"+urllib.parse.urlencode(dict(inf="SFC",stn="0",tm=stamp,help="1",authKey=key))
+                      with urllib.request.urlopen(url,timeout=35) as response:raw=response.read(2000001);row["http"]=response.status
+                      if not raw or len(raw)>2000000:raise ValueError("response_size")
+                      text=raw.decode("euc-kr",errors="replace")
+                      if key in text or "#START" not in text:raise ValueError("unexpected_body")
+                      filename=stamp+".txt";(out/filename).write_bytes(raw)
+                      row.update(file=filename,sha256=hashlib.sha256(raw).hexdigest(),records=sum(l.lstrip()[:1].isdigit() for l in text.splitlines()))
+                  except urllib.error.HTTPError as exc:
+                      row["http"]=exc.code
+                      if exc.code in (401,403):
+                          report.append(row);break
+                  except Exception as exc:row["error_type"]=type(exc).__name__
+                  report.append(row)
+              if report[-1].get("http") in (401,403):break
+          (out/"report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+          print(json.dumps(report))
+          # END: jeraldinekr-max | ASOS coordinates for spatial labels
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: summer-asos-station-coordinates
+          path: asos-stations/
+          retention-days: 7
+# END: jeraldinekr-max | national station coordinates
