@@ -51,7 +51,7 @@ def validate(raw,job):
     return dict(rows=len(rows),columns=header,row_widths=widths,missing_marker_cells=sum(missing.values()),missing_by_field=dict(missing))
 def collect(job):
     global raw_total
-    result={k:v for k,v in job.items() if k not in ("params",)}
+    result={k:job[k] for k in ("dataset","id","timezone","endpoint")}
     result["params"]=job["params"];result["attempts"]=[]
     result["status"]="pending"
     if abort.is_set() or time.monotonic()>DEADLINE:
