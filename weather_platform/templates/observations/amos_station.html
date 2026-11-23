@@ -4,6 +4,13 @@
 {% block heading %}{{ station.name }} AMOS 실황{% endblock %}
 {% block sub %}자동기상관측(AMOS) 활주로 관측 값{% if amos %} · 기준 시각 {{ amos.observed_at }}{% endif %}{% endblock %}
 {% block content %}
+<form class="am-picker" method="get" action="{% url 'observations:amos' %}">
+  <label for="am-station">지점</label>
+  <select id="am-station" name="station" onchange="this.form.submit()">
+    {% for b in bases %}<option value="{{ b.slug }}"{% if b.selected %} selected{% endif %}>{{ b.name }}</option>{% endfor %}
+  </select>
+  <button type="submit">보기</button>
+</form>
 {% if amos %}
 <p class="am-notice">이 화면의 수치는 시연용 가상 데이터입니다. 실제 AMOS 자료가 아닙니다.</p>
 

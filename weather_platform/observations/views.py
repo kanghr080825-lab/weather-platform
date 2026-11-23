@@ -52,12 +52,19 @@ def station_detail(request, code):
     })
 
 
-def amos_base(request, slug):
-    """비행단 한 곳의 AMOS 실황 (관측/실황 메뉴: 계룡·서산·김해·광주·청주)."""
-    station = get_object_or_404(Station, code=dict(AMOS_BASES)[slug])
+def amos_page(request):
+    """AMOS 실황 (관측/실황 > AMOS). 상단 드롭다운에서 기지를 고르며, ?station= 에 기지 조각을 넣는다."""
+    codes = dict(AMOS_BASES)
+    slug = request.GET.get("station")
+    if slug not in codes:
+        slug = AMOS_BASES[0][0]
+    stations = {s.code: s for s in Station.objects.filter(code__in=codes.values())}
+    station = get_object_or_404(Station, code=codes[slug])
+    bases = [{"slug": s, "name": stations[c].name, "selected": s == slug}
+             for s, c in AMOS_BASES if c in stations]
     ob = station.observations.filter(source="AMOS").order_by("-obs_time").first()
     return render(request, "observations/amos_station.html", {
-        "station": station, "ob": ob, "amos": amos_view(station, ob) if ob else None,
+        "station": station, "ob": ob, "amos": amos_view(station, ob) if ob else None, "bases": bases,
     })
 
 

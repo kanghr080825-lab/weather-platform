@@ -189,8 +189,7 @@ class EndToEndTests(TestCase):
         for name in ["core:home", "assistant:chat", "observations:current_af", "forecasts:nwp",
                      "forecasts:warnings", "imagery:radar", "operations:impact", "operations:sun", "operations:pirep",
                      "knowledge:search", "knowledge:board", "review:list", "assistant:history",
-                     "observations:amos_gyeryong", "observations:amos_seosan", "observations:amos_gimhae",
-                     "observations:amos_gwangju", "observations:amos_cheongju"]:
+                     "observations:amos"]:
             self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
 
     def test_satellite_animation_frames(self):
@@ -293,28 +292,36 @@ class AmosStationTests(TestCase):
             wind_speed_kt=0, visibility_m=10000, ceiling_ft=3750, temperature_c=1.0, dewpoint_c=-1.9,
             humidity=81, qnh_inhg=30.30, precip_mm=0.0, detail=detail)
 
-    def test_menu_groups_bases_under_amos_between_af_and_amos(self):
+    def test_menu_has_one_amos_entry_between_af_and_civil(self):
         from core.context_processors import _nav
         nav, _, _ = _nav("/")
-        sections = next(g for g in nav if g["group"] == "관측/실황")["sections"]
-        titles = [s["title"] for s in sections]
-        amos = sections[titles.index("AMOS")]
-        self.assertEqual([link["label"] for link in amos["links"]], ["계룡", "서산", "김해", "광주", "청주"])
-        af = next(i for i, s in enumerate(sections) if any(link["label"] == "공군관측" for link in s["links"]))
-        self.assertEqual(titles.index("AMOS"), af + 1)
-        self.assertNotIn("자동기상관측", [link["label"] for s in sections for link in s["links"]])
+        links = next(g for g in nav if g["group"] == "관측/실황")["links"]
+        labels = [link["label"] for link in links]
+        i = labels.index("공군관측")
+        self.assertEqual(labels[i + 1], "AMOS")
+        self.assertEqual(links[i + 1]["href"], reverse("observations:amos"))
+        self.assertEqual(labels[i + 2], "민간공항")
+        self.assertNotIn("자동기상관측", labels)
+        self.assertNotIn("계룡", labels)
 
-    def test_sidebar_lists_five_bases_and_has_no_top_tabs(self):
-        html = self.client.get(reverse("observations:amos_cheongju")).content.decode()
+    def test_station_picker_lists_five_bases_and_sidebar_has_one_amos_link(self):
+        html = self.client.get(reverse("observations:amos"), {"station": "cheongju"}).content.decode()
         sidebar = html.split('<aside class="side"')[1].split("</aside>")[0]
-        self.assertIn('<div class="side-sec">AMOS</div>', sidebar)
+        self.assertIn('class="active" aria-current="page">AMOS</a>', sidebar)
+        self.assertNotIn(">계룡</a>", sidebar)
+        picker = html.split('<select id="am-station"')[1].split("</select>")[0]
         for name in ("계룡", "서산", "김해", "광주", "청주"):
-            self.assertIn(f">{name}</a>", sidebar)
-        self.assertNotIn('class="sub-tabs"', html)
+            self.assertIn(f">{name}</option>", picker)
+        self.assertIn('<option value="cheongju" selected>청주</option>', picker)
+
+    def test_unknown_station_falls_back_to_first_base(self):
+        r = self.client.get(reverse("observations:amos"), {"station": "xx"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.context["station"].name, "계룡")
 
     def test_station_page_shows_values(self):
         ob = self.sample(self.cheongju)
-        r = self.client.get(reverse("observations:amos_cheongju"))
+        r = self.client.get(reverse("observations:amos"), {"station": "cheongju"})
         self.assertEqual(r.status_code, 200)
         amos = r.context["amos"]
         self.assertEqual((amos["main"]["label"], amos["sub"]["label"]), ("06", "24"))
@@ -328,7 +335,7 @@ class AmosStationTests(TestCase):
         self.assertNotIn("실시간", html)
 
     def test_station_page_without_data(self):
-        r = self.client.get(reverse("observations:amos_seosan"))
+        r = self.client.get(reverse("observations:amos"), {"station": "seosan"})
         self.assertEqual(r.status_code, 200)
         self.assertIn("자료가 아직 없습니다", r.content.decode())
 

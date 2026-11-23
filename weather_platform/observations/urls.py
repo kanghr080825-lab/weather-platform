@@ -8,6 +8,6 @@ urlpatterns = [
     path("civil/", views.current_civil, name="current_civil"),
     path("kma/", views.current_kma, name="current_kma"),
     path("station/<str:code>/", views.station_detail, name="station"),
-    *[path(f"amos/{slug}/", views.amos_base, {"slug": slug}, name=f"amos_{slug}") for slug, _ in views.AMOS_BASES],
+    path("amos/", views.amos_page, name="amos"),
     path("api/latest", views.api_latest, name="api_latest"),
 ]
