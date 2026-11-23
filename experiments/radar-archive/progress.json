@@ -1,23 +1,28 @@
 {
   "scope": "2016-2025 June-August KST, HSR MSK 10-minute grid",
-  "next_time_kst": "2016-06-02T10:10:00",
+  "next_time_kst": "2016-06-02T18:50:00",
   "budget_day_kst": "2026-11-23",
-  "daily_bytes": 2589875730,
-  "last_batch_bytes": 584382216,
-  "last_batch_requests": 60,
-  "last_batch_success": 44,
+  "daily_bytes": 3214102188,
+  "last_batch_bytes": 624226458,
+  "last_batch_requests": 65,
+  "last_batch_success": 47,
   "last_batch_failed": [
-    "201606020230",
-    "201606020700"
+    "201606021040",
+    "201606021610",
+    "201606021620",
+    "201606021700",
+    "201606021820"
   ],
-  "stop_reason": "batch_time_budget",
+  "stop_reason": "configured_daily_transfer_budget",
   "prior_failed": [
     "201606011410",
     "201606011640",
     "201606011710",
     "201606012120",
     "201606012350",
-    "201606020130"
+    "201606020130",
+    "201606020230",
+    "201606020700"
   ],
   "last_run": "45125679652",
   "complete": false
