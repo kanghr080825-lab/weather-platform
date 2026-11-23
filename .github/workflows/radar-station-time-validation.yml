@@ -1,0 +1,40 @@
+# BEGIN: jeraldinekr-max station radar timestamp validation
+name: Validate radar station timestamps
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: [.github/workflows/radar-station-time-validation.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Validate exact documented hour and all-station route
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+        shell: python
+        run: |
+          import os,urllib.request,urllib.parse,urllib.error,json,csv,io,datetime
+          key=os.environ["KMA_API_KEY"]
+          cases=[("hour",{"tm1":"202106231500","tm2":"202106231600","itv":5,"qcd":"EXT","cmp":"HSP","stn":108,"help":1}),("all2016",{"tm":"201606010000","qcd":"EXT","cmp":"HSP","help":1}),("all2025",{"tm":"202506010000","qcd":"EXT","cmp":"HSP","help":1})]
+          for label,p in cases:
+              endpoint="nph-rdr_cmp_aws_pt_data" if label=="hour" else "nph-rdr_cmp_aws_all_pt_data"
+              p["authKey"]=key;r={"case":label,"endpoint":endpoint}
+              try:
+                  try:
+                      with urllib.request.urlopen("https://apihub.kma.go.kr/api/typ01/cgi-bin/url/"+endpoint+"?"+urllib.parse.urlencode(p),timeout=60) as resp:b=resp.read(2*1024*1024);r["http"]=resp.status
+                  except urllib.error.HTTPError as e:b=e.read(10000);r["http"]=e.code
+                  try:text=b.decode("utf-8")
+                  except UnicodeDecodeError:text=b.decode("cp949",errors="replace")
+                  records=list(csv.reader(l for l in text.splitlines() if l.strip() and not l.startswith("#")))
+                  r.update(bytes=len(b),rows=len(records),sample=records[:3])
+                  if label=="hour" and r["http"]==200:
+                      start=datetime.datetime.strptime(p["tm1"],"%Y%m%d%H%M");end=datetime.datetime.strptime(p["tm2"],"%Y%m%d%H%M")
+                      expected=set()
+                      while start<=end:expected.add(int(start.strftime("%Y%m%d%H%M"))%(2**32));start+=datetime.timedelta(minutes=5)
+                      r["matches_unsigned32_requested_time_codes"]=all(int(row[0]) in expected for row in records)
+              except Exception as e:r["error_type"]=type(e).__name__
+              print(json.dumps(r,ensure_ascii=False),flush=True)
+# END: jeraldinekr-max station radar timestamp validation
