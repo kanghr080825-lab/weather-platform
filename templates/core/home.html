@@ -1,0 +1,142 @@
+{% extends "base.html" %}{% load static %}
+{% block heading %}관측 상황판{% endblock %}
+{% block sub %}{% if dash.ref_time %}기준 {{ dash.ref_time|date:"Y-m-d H:i" }} · 지도에서 영역을 끌어 선택하면 관심지역(AOI) 요약{% endif %}{% endblock %}
+{% block content %}
+{% url 'assistant:chat' as chat_url %}
+<div class="dash">
+
+  {# ── 지도 ── #}
+  <section class="dcard dash-map">
+    <div class="map-head">
+      <select id="mission" aria-label="임무">{% for m in missions %}<option value="{{ m.pk }}">{{ m.name }}</option>{% endfor %}</select>
+      <button class="play" id="play" type="button" title="시간 재생">▶ 재생</button>
+    </div>
+    <div class="map-tools">
+      <input type="range" id="hour" min="0" max="48" value="0" aria-label="예보 시각">
+      <b id="hourLabel">현재</b>
+    </div>
+    <div class="map-box">
+      <svg id="map" role="img" aria-label="기상 지도"></svg>
+      <div class="map-layers" aria-label="레이어 중첩">
+        <label><input type="checkbox" id="ovSat" {% if not satellite %}disabled{% endif %}> 위성{% if satellite %} {{ satellite.valid_time|date:"H:i" }}{% endif %}</label>
+        <label><input type="checkbox" id="ovRadar" {% if not radar %}disabled{% endif %}> 레이더{% if radar %} {{ radar.valid_time|date:"H:i" }}{% endif %}</label>
+        <label><input type="checkbox" id="ovStations" checked> 지점</label>
+        <label><input type="checkbox" id="ovTemp" checked> 기온 라벨</label>
+      </div>
+      <div class="map-src">지도: 통계청 행정구역 경계(2013) · 기온 라벨은 가상 데이터</div>
+      <div class="legend">
+        <span class="dot g-GO"></span>가 <span class="dot g-LIMITED"></span>제한 <span class="dot g-NOGO"></span>불가
+        <span class="dot g-UNKNOWN"></span>판단불가 <span class="dot g-OBS"></span>관측소
+      </div>
+    </div>
+    <div id="stationPanel" class="map-info"><p class="muted small">지도에서 지점을 클릭하면 상세 정보가 표시됩니다.</p></div>
+    <div id="aoiPanel" class="map-info hidden"></div>
+  </section>
+
+  {% if dash.empty %}
+  <section class="dcard"><p class="muted">관측 자료가 없습니다. <code>python manage.py seed_demo</code> 로 시연 데이터를 만드세요.</p></section>
+  {% else %}
+
+  {# ── 관측·예보 (대표 기지) ── #}
+  {% with of=dash.obs_fc %}
+  <section class="dcard obsfc" data-href="{% url 'observations:base_detail' dash.base.code %}" title="클릭하면 {{ dash.base.name }} 관측·예보 상세">
+    <header class="dcard-head"><h3>관측·예보</h3>
+      <a class="ai" href="{{ chat_url }}?q={{ dash.base.name|add:' 지금 관측과 내일까지 예보 요약해줘'|urlencode }}">AI 해석</a>
+      <a class="more" href="{% url 'observations:base_detail' dash.base.code %}">More</a></header>
+    <div class="obs-pick">
+      <nav class="region-tabs" aria-label="지역">
+        <a href="?region=south" class="{% if dash.region == 'south' %}on{% endif %}">남한</a>
+        <a href="?region=north" class="{% if dash.region == 'north' %}on{% endif %}" title="북한 GTS(세계기상통신망) 지상관측 지점">북한 GTS</a>
+      </nav>
+      <form method="get" class="base-pick"><input type="hidden" name="region" value="{{ dash.region }}">
+        <select name="base" onchange="this.form.submit()" aria-label="지점 선택">
+        {% if dash.region == 'north' %}
+          {% for b in dash.nk_bases %}<option value="{{ b.code }}" {% if b == dash.base %}selected{% endif %}>{{ b.name }} ({{ b.code|slice:"4:" }})</option>{% endfor %}
+        {% else %}
+          {% for b in dash.bases %}<option value="{{ b.code }}" {% if b == dash.base %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+        {% endif %}
+      </select></form>
+    </div>
+    {% if of.obs %}
+    <div class="obs-now">
+      <span class="sky-ico" aria-hidden="true">{{ of.obs.icon }}</span>
+      <div><b class="obs-temp">{{ of.obs.temp|default_if_none:"-" }}<small>℃</small></b><span class="obs-sky">{{ of.obs.sky }}</span></div>
+    </div>
+    <p class="obs-meta">관측 {{ of.obs.time|date:"m.d H:i" }} · {% if dash.region == 'north' %}WMO {{ dash.base.code|slice:"4:" }} · SYNOP(GTS){% else %}{{ dash.base.icao|default:dash.base.code }}{% endif %}</p>
+    <div class="obs-grid">
+      <div><small>바람</small><b>{{ of.obs.wind }}</b></div>
+      <div><small>시정</small><b>{% if of.obs.vis is not None %}{% if of.obs.vis >= 10000 %}10km+{% else %}{{ of.obs.vis|floatformat:0 }}m{% endif %}{% else %}-{% endif %}</b></div>
+      <div><small>운고</small><b>{% if of.obs.cig %}{{ of.obs.cig|floatformat:0 }}ft{% else %}-{% endif %}</b></div>
+      <div><small>습도</small><b>{{ of.obs.hum|default_if_none:"-" }}%</b></div>
+      <div><small>이슬점</small><b>{{ of.obs.dew|default_if_none:"-" }}℃</b></div>
+      <div><small>QNH</small><b>{{ of.obs.qnh|default_if_none:"-" }}</b></div>
+    </div>
+    {% else %}<p class="muted">관측 자료 없음</p>{% endif %}
+    <div class="fc-days">
+      {% for d in of.days %}
+      <div class="fc-day">
+        <div class="fc-name"><b>{{ d.name }}</b><small>{{ d.date|date:"n/j(D)" }}</small></div>
+        <div class="fc-sky" title="오전 {{ d.am.0 }} / 오후 {{ d.pm.0 }}"><span>{{ d.am.1 }}</span><span>{{ d.pm.1 }}</span></div>
+        <div class="fc-temp"><span class="t-min">{{ d.min|floatformat:1 }}°</span> / <span class="t-max">{{ d.max|floatformat:1 }}°</span></div>
+        <div class="fc-pop">강수 {{ d.pop }}%</div>
+      </div>
+      {% empty %}<p class="muted small">예보 자료 없음</p>{% endfor %}
+    </div>
+  </section>
+  {% endwith %}
+
+  {# ── 작전영향 판단: 판단자료 드롭다운 (core/opsviz.py) ── #}
+  {% include "core/_viz_slot.html" with slot="ops" default="ops_matrix" cat="ops" pick_label="판단자료" %}
+
+  {# ── 차트 선택 칸 1 (기본: 시정·풍속) ── #}
+  {% include "core/_viz_slot.html" with slot="s1" default="vis_wind" %}
+
+  {# ── 특보 ── #}
+  <section class="dcard">
+    <header class="dcard-head"><h3>발효 중 특보</h3>
+      <a class="ai" href="{{ chat_url }}?q={{ '현재 발효 중인 특보가 비행작전에 주는 영향 알려줘'|urlencode }}">AI 해석</a>
+      <span class="help" title="기상청·공군 발표 특보">?</span>
+      <a class="more" href="{% url 'forecasts:warnings' %}">More</a></header>
+    <p class="kpi-sub">전체 발효</p>
+    <p class="kpi-big">{{ dash.warning_count }}<small>건</small></p>
+    <div class="warn-wrap">
+      <ol class="rank">
+        {% for w in dash.warnings|slice:":3" %}
+        <li><b>{{ forloop.counter }}</b><span>{{ w.kind }}{{ w.get_level_display }}<small>{{ w.area }}</small></span></li>
+        {% empty %}<li class="muted">발효 중인 특보 없음</li>{% endfor %}
+      </ol>
+      <svg class="warn-ico" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 60 56H4z" fill="#dbeaf8" stroke="#8ec2ee" stroke-width="3" stroke-linejoin="round"/><path d="M32 24v14" stroke="#4a95d6" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="46" r="3.2" fill="#4a95d6"/></svg>
+    </div>
+  </section>
+
+  {# ── 차트 선택 칸 2·3 ── #}
+  {% include "core/_viz_slot.html" with slot="s2" default="lowvis" %}
+  {% include "core/_viz_slot.html" with slot="s3" default="vis_trend" %}
+
+  {# ── 하단 3열: 차트 선택 칸 4~6 ── #}
+  <div class="dash-row">
+    {% include "core/_viz_slot.html" with slot="s4" default="temp_hum" %}
+    {% include "core/_viz_slot.html" with slot="s5" default="rain_wind" %}
+    {% include "core/_viz_slot.html" with slot="s6" default="severe" %}
+  </div>
+  {% endif %}
+</div>
+
+{# 차트 카탈로그 (각 칸에서 골라 표시) + 지도형 차트가 공유하는 통계청 시도 경계 #}
+{{ dash.base_map }}
+{% for v in dash.viz %}<template id="viz-{{ v.id }}" data-cat="{{ v.cat|default:'wx' }}" data-kind="{{ v.kind }}" data-title="{{ v.title }}" data-tag="{{ v.tag }}"
+  data-ai="{{ chat_url }}?q={{ v.ai|urlencode }}" data-more="{{ v.more }}">{{ v.html }}</template>
+{% endfor %}
+{{ map_bbox|json_script:"mapBbox" }}
+{{ init|json_script:"mapInit" }}
+<script id="overlays" type="application/json">{
+  "radar": {% if radar %}{"url": "{{ radar.image.url }}", "bbox": [{{ radar.west }}, {{ radar.south }}, {{ radar.east }}, {{ radar.north }}], "time": "{{ radar.valid_time|date:'H:i' }}"}{% else %}null{% endif %},
+  "satellite": {% if satellite %}{"url": "{{ satellite.image.url }}", "bbox": [{{ satellite.west }}, {{ satellite.south }}, {{ satellite.east }}, {{ satellite.north }}], "time": "{{ satellite.valid_time|date:'H:i' }}"}{% else %}null{% endif %}
+}</script>
+{% endblock %}
+{% block scripts %}
+<script>window.URLS = {provinces: "{{ provinces_url }}", map: "{% url 'core:api_map' %}", aoi: "{% url 'core:api_aoi' %}", chat: "{% url 'assistant:chat' %}", station: "{% url 'observations:station' 'CODE' %}"};</script>
+<script src="{% static 'js/map.js' %}?v=20261123h"></script>
+<script src="{% static 'js/viz.js' %}?v=20261123h"></script>
+<script src="{% static 'js/dash.js' %}?v=20261123h"></script>
+{% endblock %}

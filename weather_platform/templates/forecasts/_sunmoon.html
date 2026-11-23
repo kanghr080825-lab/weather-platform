@@ -1,5 +1,0 @@
-<table class="bf-sun">
-  <tr><th>일출</th><td>{{ sm.sunrise }}</td><th>일몰</th><td>{{ sm.sunset }}</td><th>박명(시작)</th><td>{{ sm.bmnt }}</td><th>박명(종료)</th><td>{{ sm.eent }}</td></tr>
-  <tr><th>월출</th><td>{{ sm.moonrise }}</td><th>월몰</th><td>{{ sm.moonset }}{% if sm.moonset_next %}<sup>+1</sup>{% endif %}</td>
-    <td colspan="4" class="moon"><svg class="bf-moon" viewBox="-12 -12 24 24" role="img" aria-label="월령 {{ sm.illum }}%"><circle r="10" class="dark"/>{% if sm.moon_path %}<path d="{{ sm.moon_path }}" class="lit"{% if sm.moon_flip %} transform="scale(-1 1)"{% endif %}/>{% endif %}</svg> <b>{{ sm.illum }}%</b> <small>저녁 18시 기준 달 밝기</small></td></tr>
-</table>

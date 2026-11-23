@@ -1,0 +1,163 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}{{ station.name }} 관측·예보 · {{ PLATFORM_NAME }}{% endblock %}
+{% block heading %}{{ station.name }} 관측·예보{% endblock %}
+{% block sub %}{{ station.icao|default:station.code }} · {{ station.get_branch_display }} · 기준 {{ ref|date:"m.d H:i" }}{% endblock %}
+{% block content %}
+{% url 'assistant:chat' as chat_url %}
+<div class="bd">
+
+  <div class="bd-bar">
+    <a class="btn" href="{% url 'core:home' %}{% if is_gts %}?region=north&base={{ station.code }}{% endif %}">← 종합상황판</a>
+    <label>지점 <select onchange="location.href=this.value" aria-label="지점 선택">
+      <optgroup label="남한 기지">
+      {% for b in bases %}<option value="{% url 'observations:base_detail' b.code %}?mission={{ mission.pk }}&step={{ step }}" {% if b == station %}selected{% endif %}>{{ b.name }} ({{ b.icao|default:b.code }})</option>{% endfor %}
+      </optgroup>
+      {% if nk_bases %}<optgroup label="북한 GTS 지점">
+      {% for b in nk_bases %}<option value="{% url 'observations:base_detail' b.code %}?mission={{ mission.pk }}&step={{ step }}" {% if b == station %}selected{% endif %}>{{ b.name }} (WMO {{ b.code|slice:"4:" }})</option>{% endfor %}
+      </optgroup>{% endif %}
+    </select></label>
+    <form method="get" class="bd-mission"><input type="hidden" name="step" value="{{ step }}">
+      <label>임무 <select name="mission" onchange="this.form.submit()">
+        {% for m in missions %}<option value="{{ m.pk }}" {% if m == mission %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+      </select></label></form>
+    <a class="warn-badge{% if not all_warn_count %} none{% endif %}" href="{% url 'forecasts:warnings' %}">⚠ 특보 발효중 <b>{{ all_warn_count }}</b></a>
+  </div>
+
+  <div class="bd-grid">
+    <div class="bd-left">
+      {# ── 현재 관측 ── #}
+      <section class="dcard bd-now">
+        <header class="bd-head"><span class="pin">⌖</span><b>{{ station.name }}</b>
+          <small>{{ station.icao|default:station.code }} · {{ station.get_branch_display }}</small>
+          <span class="bd-time">{{ ref|date:"m.d" }}({{ ref|date:"D" }}) {{ ref|date:"H:i" }} 현재</span></header>
+        {% with c=current %}
+        {% if c %}
+        <div class="now-main">
+          <span class="now-ico" aria-hidden="true">{{ c.icon }}</span>
+          <div><b class="now-temp">{{ c.ob.temperature_c|default_if_none:"-" }}<small>℃</small></b><span class="now-sky">{{ c.sky }}</span></div>
+        </div>
+        <p class="now-src">관측 {{ c.ob.obs_time|date:"m.d(D) H:i" }} · {{ c.ob.get_source_display }}
+          {% if c.age_h >= 1 %}<em>· 최신 관측 아님({{ c.age_h|floatformat:0 }}시간 전)</em>{% else %}<span class="ok">· 최신</span>{% endif %}</p>
+        <div class="now-grid">
+          <div><small>습도</small><b>{{ c.ob.humidity|floatformat:0|default:"-" }}%</b></div>
+          <div><small>바람</small><b>{{ c.wind_name }} {{ c.ob.wind_speed_kt|floatformat:0 }}kt{% if c.ob.gust_kt %} G{{ c.ob.gust_kt|floatformat:0 }}{% endif %}</b><i>{{ c.wind_ms }}m/s</i></div>
+          <div><small>1시간강수량</small><b>{% if c.ob.precip_mm %}{{ c.ob.precip_mm }}mm{% else %}-{% endif %}</b></div>
+          <div><small>시정</small><b>{% if c.ob.visibility_m is not None %}{% if c.ob.visibility_m >= 10000 %}10km 이상{% else %}{{ c.ob.visibility_m|floatformat:0 }}m{% endif %}{% else %}-{% endif %}</b></div>
+          <div><small>운고</small><b>{% if c.ob.ceiling_ft %}{{ c.ob.ceiling_ft|floatformat:0 }}ft{% else %}-{% endif %}</b></div>
+          <div><small>이슬점</small><b>{{ c.ob.dewpoint_c|default_if_none:"-" }}℃</b></div>
+        </div>
+        {% else %}<p class="muted center">관측 자료 없음</p>{% endif %}
+        {% endwith %}
+        <p class="now-sun"><span>◓ 일출 <b>{{ astro_today.sunrise|date:"H:i" }}</b></span><span>◒ 일몰 <b>{{ astro_today.sunset|date:"H:i" }}</b></span></p>
+        <div class="now-warn">
+          {% for w in warnings %}<span class="badge warn">{{ w.kind }}{{ w.get_level_display }}</span> {{ w.area }}{% if not forloop.last %}<br>{% endif %}
+          {% empty %}해당 지점에 발효 중인 특보가 없습니다.{% endfor %}
+        </div>
+      </section>
+
+      {# ── 작전영향 ── #}
+      <section class="dcard bd-impact">
+        <h3>작전영향 · {{ mission }}</h3>
+        {% if current %}
+        <div class="imp-row"><span class="grade-chip g-{{ current.grade }}">{{ current.grade_label }}</span>
+          <span class="muted small">최신 관측 기준 · 임계값 규칙 판정</span></div>
+        {% if current.reasons %}<ul class="reasons">{% for r in current.reasons %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+        {% endif %}
+        <div class="btns">
+          <a class="btn" href="{% url 'observations:station' station.code %}">관측 시계열</a>
+          <a class="btn primary" href="{{ chat_url }}?q={{ station.name|add:' 지금부터 내일까지 '|add:mission.name|add:' 가능한가?'|urlencode }}">AI 기상비서에게 묻기</a>
+        </div>
+      </section>
+    </div>
+
+    {# ── 기지예보 ── #}
+    <section class="dcard bd-fc">
+      <header class="bd-head"><b>{{ station.name }}</b><span class="tag-red">{% if is_gts %}지점예보 · GTS{% else %}기지예보{% endif %}</span>
+        <small>{{ station.icao|default:station.code }}{% if issue %} · 발표 {{ issue|date:"m월 d일 H시 i분" }} ({{ model }}){% endif %}</small>
+        <a class="more-link" href="{% url 'forecasts:taf' %}">중기예보·TAF 전체 보기 ›</a></header>
+      {% if taf %}<p class="taf mono" title="{{ taf.title }}">{{ taf.text }}</p>{% endif %}
+      {% for d in fc_days %}
+      <div class="fc-block">
+        <div class="fc-title"><b>{{ d.date|date:"n월 j일" }}({{ d.wd }})</b><span class="rel">{{ d.rel }}</span>
+          <span class="fc-mm">최저 <i class="t-min">{{ d.min }}</i> / 최고 <i class="t-max">{{ d.max }}</i>℃</span></div>
+        <div class="fc-summary">
+          <b>{{ d.wind }}</b>
+          <span class="fc-vis">시정 최저 {% if d.vis_min is not None %}{% if d.vis_min >= 10000 %}10km+{% else %}{{ d.vis_min|floatformat:0 }}m{% endif %}{% else %}-{% endif %}</span>
+          <span class="fc-cig">운고 최저 {% if d.cig_min %}{{ d.cig_min|floatformat:0 }}ft{% else %}-{% endif %}</span>
+          <span class="pill g-{{ d.grade }}">{{ mission }} {{ d.grade_label }}</span>
+        </div>
+        <div class="fc-wx"><span class="lbl">날씨</span>
+          {% if d.am %}<span>{{ d.am.1 }} 오전 {{ d.am.0 }}</span>{% endif %}
+          {% if d.pm %}<span>{{ d.pm.1 }} 오후 {{ d.pm.0 }}</span>{% endif %}
+          <span class="fc-pop">강수확률 <b>{{ d.pop }}%</b></span></div>
+        <table class="astro">
+          <tr><th>일출</th><td>{{ d.astro.sunrise|date:"H:i" }}</td><th>일몰</th><td>{{ d.astro.sunset|date:"H:i" }}</td>
+            <th>박명(시작)</th><td>{{ d.astro.bmnt|date:"H:i" }}</td><th>박명(종료)</th><td>{{ d.astro.eent|date:"H:i" }}</td></tr>
+          <tr><th>월출</th><td>{{ d.astro.moon.rise_t }}{% if d.astro.moon.rise_plus %}<sup>+{{ d.astro.moon.rise_plus }}</sup>{% endif %}</td>
+            <th>월몰</th><td>{{ d.astro.moon.set_t }}{% if d.astro.moon.set_plus %}<sup>+{{ d.astro.moon.set_plus }}</sup>{% endif %}</td>
+            <td colspan="4" class="moon"><i class="moon-dot" style="--illum: {{ d.astro.moon.illum }}%"></i><b>{{ d.astro.moon.illum }}%</b> <small>달 밝기 · 월령 {{ d.astro.moon.age }}일 (근사)</small></td></tr>
+        </table>
+      </div>
+      {% empty %}<p class="muted">예보 자료 없음</p>{% endfor %}
+
+      <div class="rain">
+        <h4>강수예보 <small>(2일 이내)</small></h4>
+        {% if rain %}
+        <table class="grid-table small rain-table">
+          <tr><th>강수 시작</th><th>강수 종료</th><th>예상 강수량</th><th>시간대별 강도</th></tr>
+          {% for r in rain %}
+          <tr><td>{{ r.start|date:"j일" }}<br>{{ r.start|date:"H:i" }}</td><td>{{ r.end|date:"j일" }}<br>{{ r.end|date:"H:i" }}</td>
+            <td><b>{{ r.total }}mm</b><br><small>최대 {{ r.max }}mm/h · 확률 {{ r.pop }}%</small></td>
+            <td class="left">{{ r.segments|join:", " }}</td></tr>
+          {% endfor %}
+        </table>
+        {% else %}<p class="muted small">2일 이내 예상 강수 없음</p>{% endif %}
+      </div>
+    </section>
+  </div>
+
+  {# ── 일별 예보 ── #}
+  <h2 class="bd-sec">일별 예보 <span>{{ station.name }}</span></h2>
+  <div class="daily">
+    {% for d in days %}
+    <div class="day{% if forloop.first %} today{% endif %}">
+      <b class="day-name">{{ d.date|date:"j" }}일({{ d.wd }})</b>{% if d.rel %}<span class="rel">{{ d.rel }}</span>{% endif %}
+      {% if d.has %}
+      <div class="day-ampm"><span><small>오전</small>{% if d.am %}<i title="{{ d.am.0 }}">{{ d.am.1 }}</i>{% else %}<i>-</i>{% endif %}</span>
+        <span><small>오후</small>{% if d.pm %}<i title="{{ d.pm.0 }}">{{ d.pm.1 }}</i>{% else %}<i>-</i>{% endif %}</span></div>
+      <div class="day-temp"><span class="t-min">{{ d.min }}°</span> / <span class="t-max">{{ d.max }}°</span></div>
+      <div class="muted small">강수확률 {{ d.pop }}%</div>
+      <span class="pill g-{{ d.grade }}">{{ mission }} {{ d.grade_label }}</span>
+      {% else %}
+      <div class="day-empty">중기예보 연계 예정</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  {# ── 시간별 예보 ── #}
+  <h2 class="bd-sec">시간별 예보 <span>{{ station.name }}</span>
+    <span class="step-toggle">
+      <a href="?mission={{ mission.pk }}&step=3" class="{% if step == 3 %}on{% endif %}">3시간 간격</a>
+      <a href="?mission={{ mission.pk }}&step=1" class="{% if step == 1 %}on{% endif %}">1시간 간격</a>
+    </span></h2>
+  {% if hourly %}
+  <div class="hourly-wrap">
+    <table class="hourly" style="--col: {{ col_w }}px">
+      <tr class="h-date"><th></th>{% for r in hourly %}<td class="{% if r.new_day %}nd{% endif %}">{% if r.new_day %}<span class="d-chip">{{ r.time|date:"j" }}일({{ r.time|date:"D" }})</span>{% endif %}</td>{% endfor %}</tr>
+      <tr><th>시각</th>{% for r in hourly %}<td class="{% if r.new_day %}nd{% endif %}">{{ r.hour }}</td>{% endfor %}</tr>
+      <tr class="h-ico"><th>날씨</th>{% for r in hourly %}<td class="{% if r.new_day %}nd{% endif %}" title="{{ r.sky }}">{{ r.icon }}</td>{% endfor %}</tr>
+      <tr class="h-temp"><th>기온(℃)</th><td colspan="{{ hourly|length }}" class="tl-cell">{{ temp_line }}</td></tr>
+      <tr><th>강수확률</th>{% for r in hourly %}<td class="{% if r.new_day %}nd{% endif %}">{{ r.pop|default_if_none:"-" }}%</td>{% endfor %}</tr>
+      <tr><th>강수량</th>{% for r in hourly %}<td class="{% if r.new_day %}nd{% endif %}">{% if r.precip %}{{ r.precip }}mm{% else %}-{% endif %}</td>{% endfor %}</tr>
+      <tr class="h-wind"><th>바람</th>{% for r in hourly %}<td class="{% if r.new_day %}nd{% endif %}"><i class="arrow" style="transform: rotate({{ r.arrow }}deg)" title="{{ r.wind_dir }}°">↑</i>
+        <span>{{ r.wind_kt|floatformat:0 }}{% if r.gust %}G{{ r.gust|floatformat:0 }}{% endif %}<small>({{ r.wind_ms }})</small></span></td>{% endfor %}</tr>
+      <tr><th>시정(km)</th>{% for r in hourly %}<td class="{% if r.new_day %}nd{% endif %}">{{ r.vis_km|default:"-" }}</td>{% endfor %}</tr>
+      <tr><th>운고(ft)</th>{% for r in hourly %}<td class="{% if r.new_day %}nd{% endif %}">{% if r.cig %}{{ r.cig|floatformat:0 }}{% else %}-{% endif %}</td>{% endfor %}</tr>
+      <tr><th>작전영향</th>{% for r in hourly %}<td class="{% if r.new_day %}nd{% endif %}"><span class="pill g-{{ r.grade }}">{{ r.grade_label }}</span></td>{% endfor %}</tr>
+    </table>
+  </div>
+  <p class="muted small">기상예보모델({{ model|default:"-" }}) 지점값 기준 · 바람은 kt(괄호 m/s), 화살표는 바람이 불어가는 방향 · 작전영향은 선택한 임무의 기지 기준값으로 판정 · 월출·월몰은 근사값</p>
+  {% else %}<p class="muted">시간별 예보 자료 없음</p>{% endif %}
+</div>
+{% endblock %}

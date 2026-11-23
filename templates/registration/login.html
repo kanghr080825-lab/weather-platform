@@ -1,0 +1,19 @@
+{% load static %}<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로그인 - {{ PLATFORM_NAME }}</title><link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261123h">{% if BRAND_MARK %}<link rel="icon" type="image/png" href="{{ BRAND_MARK }}">{% endif %}</head>
+<body class="login-page">
+<div class="login-box">
+  {% if BRAND_MARK %}<img class="brand-emblem big" src="{{ BRAND_MARK }}" alt="공군기상단 마크">{% else %}<div class="brand-mark big">WX</div>{% endif %}
+  <h1>{{ PLATFORM_NAME }}</h1>
+  <p class="muted">국방망 전용 · 인가된 사용자만 접속</p>
+  {% if form.errors %}<div class="flash flash-error">아이디 또는 비밀번호가 올바르지 않습니다.</div>{% endif %}
+  <form method="post">{% csrf_token %}
+    <label>아이디<input name="username" autofocus autocomplete="username" required></label>
+    <label>비밀번호<input type="password" name="password" autocomplete="current-password" required></label>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn primary wide">로그인</button>
+  </form>
+  <p class="muted small">데모 계정 안내는 README.md 참고</p>
+</div>
+</body></html>

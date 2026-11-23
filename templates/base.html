@@ -1,0 +1,95 @@
+{% load static %}<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ PLATFORM_NAME }}{% endblock %}</title>
+<script>/* 테마(1안 라이트 / 2안 다크)는 화면 깜빡임 없이 먼저 적용 */
+try { var t = localStorage.getItem("wx-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261123h">
+{% if BRAND_MARK %}<link rel="icon" type="image/png" href="{{ BRAND_MARK }}">{% endif %}
+{% block head %}{% endblock %}
+</head>
+<body class="mode-{{ UI_MODE|default:'general' }}">
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'core:home' %}">
+      {% if BRAND_MARK %}<img class="brand-emblem" src="{{ BRAND_MARK }}" alt="공군기상단 마크" width="38" height="38">
+      {% else %}<span class="brand-mark" title="공군기상단 마크 이미지를 static/img/afwg_mark.png 로 넣으면 표시됩니다">WX</span>{% endif %}
+      <span class="brand-text"><small>국방기상</small><strong>종합상황판</strong></span>
+    </a>
+    {% if UI_MODES %}
+    <nav class="mode-switch" aria-label="운용 모드">
+      {% for key, label in UI_MODES %}
+      <a href="{% url 'core:set_mode' key %}" class="{% if key == UI_MODE %}on{% endif %}"
+         {% if key == UI_MODE %}aria-current="true"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+    <nav class="menu">
+      {% for g in MENU %}
+      {% if g.single %}
+      <a class="menu-top{% if g.active %} active{% endif %}" href="{{ g.links.0.href }}">{% include "partials/icon.html" with name=g.icon %}{{ g.title }}</a>
+      {% else %}
+      <details class="menu-group" {% if g.active or forloop.first %}open{% endif %}>
+        <summary class="menu-top{% if g.active %} active{% endif %}">{% include "partials/icon.html" with name=g.icon %}<span>{{ g.title }}</span></summary>
+        {% for link in g.links %}
+        <a href="{{ link.href }}" class="menu-sub{% if link.active %} active{% endif %}">{{ link.label }}</a>
+        {% endfor %}
+      </details>
+      {% endif %}
+      {% endfor %}
+    </nav>
+    <div class="side-foot">
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">⚙ 체계 관리</a>{% endif %}
+      <a href="{% url 'knowledge:board' %}">ⓘ 기상기후 주요기사</a>
+      <a href="{% url 'review:list' %}">✓ 예보관 검토</a>
+      <div class="side-update"><b>최근 업데이트</b><span>{% now "Y-m-d" %}</span><small>합성 시연 데이터</small></div>
+    </div>
+  </aside>
+  <main class="content">
+    <div class="content-top">
+      <div class="page-head">
+        <h1>{% block heading %}{% endblock %}</h1>
+        <div class="page-sub">{% block sub %}{% endblock %}</div>
+      </div>
+      <form class="top-ask" action="{% url 'assistant:chat' %}" method="get">
+        <input name="q" placeholder="AI 기상비서에게 질문 (예: 내일 06~09시 청주기지 훈련비행 가능한가?)" maxlength="1000">
+        <button>질문</button>
+      </form>
+      <div class="theme-toggle" role="group" aria-label="화면 테마">
+        <button type="button" data-theme-set="light" aria-pressed="true">☀ 라이트</button>
+        <button type="button" data-theme-set="dark" aria-pressed="false">☾ 다크</button>
+      </div>
+      {% if user.is_authenticated %}
+      <div class="userbox">
+        <span class="badge role-{{ profile.role }}">{{ profile.get_role_display }}</span>
+        <span>{{ user.first_name|default:user.username }}</span>
+        <span class="muted">취급 {{ profile.get_clearance_display }}</span>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn">로그아웃</button></form>
+      </div>
+      {% endif %}
+    </div>
+    {% for m in messages %}<div class="flash flash-{{ m.tags }}">{{ m }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+    <footer class="foot">시연용 초안 — 표시되는 모든 수치·문서는 합성 데이터입니다. 국방망 폐쇄망 운용 기준(외부 CDN·외부 AI API 미사용).</footer>
+  </main>
+</div>
+<script>
+(function () {
+  const root = document.documentElement;
+  const btns = document.querySelectorAll("[data-theme-set]");
+  function apply(theme) {
+    if (theme === "dark") root.dataset.theme = "dark"; else root.dataset.theme = "light";
+    btns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.themeSet === root.dataset.theme)));
+  }
+  btns.forEach(b => b.addEventListener("click", () => {
+    apply(b.dataset.themeSet);
+    try { localStorage.setItem("wx-theme", b.dataset.themeSet); } catch (e) {}
+  }));
+  apply(root.dataset.theme);
+})();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

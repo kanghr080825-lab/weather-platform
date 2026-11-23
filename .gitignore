@@ -1,7 +1,11 @@
-# 가상환경만 제외한다. 자료 폴더(pdf, RADAR_data, SAT_data, surface)는 저장소에 포함한다.
-.venv/
-.env
-~$*
 __pycache__/
 *.pyc
-.claude/settings.local.json
+db.sqlite3
+media/
+staticfiles/
+.venv/
+venv/
+.env
+*.log
+.DS_Store
+Thumbs.db

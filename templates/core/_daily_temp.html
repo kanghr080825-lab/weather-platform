@@ -1,0 +1,6 @@
+<div class="daily-temp">
+  {% for d in daily %}
+  <span><b>{{ d.date|date:"n/j" }}</b> 최고 <i class="t-max">{{ d.max }}℃</i><small>({{ d.max_at }})</small>
+    · 최저 <i class="t-min">{{ d.min }}℃</i><small>({{ d.min_at }})</small></span>
+  {% endfor %}
+</div>

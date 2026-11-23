@@ -1,0 +1,21 @@
+{% if severe %}
+<div class="severe-wrap">
+<table class="severe">
+  <thead><tr><th>기지</th><th>등급</th><th>현상</th><th>시정</th><th>바람</th></tr></thead>
+  <tbody>
+  {% for r in severe %}
+  <tr>
+    <td><a href="{% url 'observations:base_detail' r.station.code %}">{{ r.station.name }}</a></td>
+    <td><span class="sev sev-{% if r.level == '경고' %}warn{% else %}caution{% endif %}">{{ r.level }}</span></td>
+    <td class="sev-why">{{ r.reasons|join:", " }}</td>
+    <td>{% if r.ob.visibility_m is not None %}{{ r.ob.visibility_m|floatformat:0 }}m{% else %}-{% endif %}</td>
+    <td class="nowrap">{{ r.ob.wind_dir|default:0|stringformat:"03d" }}/{{ r.ob.wind_speed_kt|floatformat:0 }}{% if r.ob.gust_kt %}G{{ r.ob.gust_kt|floatformat:0 }}{% endif %}kt</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="sev-note muted small">경고: 시정&lt;1.6km·운고&lt;500ft·풍속/돌풍≥35kt·뇌우/안개/눈 · 주의: 시정&lt;5km·운고&lt;1500ft·풍속/돌풍≥25kt·강수 현천·특보 구역</p>
+{% else %}
+<div class="planned-box ok"><span>악기상 기지 없음</span></div>
+{% endif %}

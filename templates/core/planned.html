@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · {{ PLATFORM_NAME }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block sub %}{{ group }} · 신규 메뉴{% endblock %}
+{% block content %}
+<div class="planned">
+  <section class="card planned-hero">
+    <span class="badge unreviewed">화면 준비 중</span>
+    <h3>{{ title }}</h3>
+    <p>{{ desc }}</p>
+    <p class="muted small">데이터원 연계 방식 확정 후 기존 앱과 같은 구조(수집 → QC → 표준화 → 저장 → 색인)로 구현합니다.</p>
+  </section>
+  <section class="card">
+    <h3>지금 참고할 수 있는 화면</h3>
+    <ul class="planned-links">{% for r in related %}<li>{{ r }}</li>{% endfor %}</ul>
+  </section>
+</div>
+{% endblock %}
