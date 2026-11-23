@@ -11,6 +11,7 @@
   --amos-cell-h: 40px; --amos-label-w: 104px;
   --dial-pointer: #f2a04a; --dial-range: #2fb8c2;
   --gold-light: #f0cb74; --on-gold-ink: #1a1205;
+  --font-heading: Bahnschrift, "Noto Sans KR", "Segoe UI", sans-serif;  /* 플랫폼 h1·h2 와 같은 글꼴 */
 }
 
 .am-notice {
@@ -28,7 +29,7 @@
 }
 .am-bar {
   margin: 0; padding: var(--space-sm) var(--space-md); text-align: center;
-  font-family: var(--font-heading, inherit); font-size: var(--size-h3); font-weight: 700; letter-spacing: var(--tracking-h2);
+  font-family: var(--font-heading); font-size: var(--size-h3); font-weight: 700; letter-spacing: var(--tracking-h2);
 }
 .am-bar-main { background: var(--brand); color: var(--brand-ink); }
 .am-bar-sub { background: var(--panel-2); color: var(--ink); }
@@ -44,7 +45,8 @@
 }
 .am-reading-label { display: block; color: var(--muted); font-size: var(--size-caption); }
 .am-reading-value {
-  display: block; font-size: var(--size-value-lg); font-weight: 700; font-variant-numeric: tabular-nums;
+  display: block; font-family: var(--font-heading); font-size: var(--size-value-lg); font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .am-unit { margin-left: var(--space-xs); color: var(--ink-2); font-size: var(--size-small); font-weight: 400; }
 
@@ -65,7 +67,7 @@
 .am-label.is-runway { fill: var(--ink); font-weight: 700; }
 .am-center { fill: var(--panel-3); stroke: var(--line-strong); stroke-width: var(--line-px); }
 .am-center-text {
-  fill: var(--ink); font-size: var(--size-value-md); font-weight: 700;
+  fill: var(--ink); font-family: var(--font-heading); font-size: var(--size-value-md); font-weight: 700;
   text-anchor: middle; dominant-baseline: central;
 }
 .am-pointer { fill: var(--dial-pointer); }
@@ -94,7 +96,10 @@
   background: var(--panel-2); border: var(--line-px) solid var(--line-strong); border-radius: var(--radius-small);
 }
 .am-cell-tag { color: var(--muted); font-size: var(--size-tiny); }
-.am-cell-value { font-size: var(--size-value-md); font-weight: 700; font-variant-numeric: tabular-nums; }
+.am-cell-value {
+  font-family: var(--font-heading); font-size: var(--size-value-md); font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 
 .am-wx { display: grid; gap: var(--space-sm); margin: 0; padding: var(--space-md); }
 .am-wx-row {
@@ -104,7 +109,7 @@
 .am-wx-row dd { min-width: 0; margin: 0; }
 .am-badge {
   display: inline-block; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-small);
-  background: var(--gold-light); color: var(--on-gold-ink); font-weight: 700;
+  background: var(--gold-light); color: var(--on-gold-ink); font-family: var(--font-heading); font-weight: 700;
 }
 
 @media (max-width: 759px) {

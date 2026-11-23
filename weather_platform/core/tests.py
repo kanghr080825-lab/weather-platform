@@ -303,6 +303,16 @@ class AmosStationTests(TestCase):
         af = next(i for i, s in enumerate(sections) if any(link["label"] == "공군관측" for link in s["links"]))
         self.assertEqual(titles.index("AMOS"), af + 1)
         self.assertIn("자동기상관측", [link["label"] for link in sections[af + 2]["links"]])
+        # 사이드 메뉴에는 AMOS 하나만 링크로 나오고, 누르면 첫 기지(계룡)로 간다
+        self.assertTrue(amos["collapsed"])
+        self.assertEqual(amos["href"], reverse("observations:amos_gyeryong"))
+
+    def test_sidebar_shows_amos_as_one_link_on_station_page(self):
+        html = self.client.get(reverse("observations:amos_cheongju")).content.decode()
+        sidebar = html.split('<aside class="side"')[1].split("</aside>")[0]
+        self.assertIn('class="active" aria-current="page">AMOS</a>', sidebar)
+        self.assertNotIn(">계룡</a>", sidebar)
+        self.assertIn(">계룡</a>", html)  # 상단 소메뉴 탭에는 다섯 기지가 나온다
 
     def test_station_page_shows_values(self):
         ob = self.sample(self.cheongju)
