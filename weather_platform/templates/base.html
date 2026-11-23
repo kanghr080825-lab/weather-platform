@@ -62,8 +62,11 @@
     <details class="side-group"{% if g.active %} open{% endif %}>
       <summary>{{ g.group }}</summary>
       <div class="side-body">
-        {% for s in g.sections %}{% if s.title %}<div class="side-sec">{{ s.title }}</div>{% endif %}
-        {% for l in s.links %}<a href="{{ l.href }}" class="{% if l.active %}active{% endif %}{% if l.planned %} planned{% endif %}"{% if l.active %} aria-current="page"{% endif %}>{{ l.label }}{% if l.planned %}<em>예정</em>{% endif %}</a>{% empty %}<span class="side-empty">하위 메뉴 준비 중</span>{% endfor %}
+        {% for s in g.sections %}
+          {% if s.collapsed %}<a href="{{ s.href }}" class="{% if s.active %}active{% endif %}"{% if s.active %} aria-current="page"{% endif %}>{{ s.title }}</a>
+          {% else %}{% if s.title %}<div class="side-sec">{{ s.title }}</div>{% endif %}
+          {% for l in s.links %}<a href="{{ l.href }}" class="{% if l.active %}active{% endif %}{% if l.planned %} planned{% endif %}"{% if l.active %} aria-current="page"{% endif %}>{{ l.label }}{% if l.planned %}<em>예정</em>{% endif %}</a>{% empty %}<span class="side-empty">하위 메뉴 준비 중</span>{% endfor %}
+          {% endif %}
         {% endfor %}
       </div>
     </details>

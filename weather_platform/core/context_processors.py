@@ -75,6 +75,9 @@ MENU = [
     ]),
 ]
 
+# 사이드 메뉴에 소분류 제목 하나만 링크로 보이는 소분류: (대메뉴, 소분류명). 제목을 누르면 첫 중메뉴로 간다.
+LINK_SECTIONS = {("관측/실황", "AMOS")}
+
 # 설계서 메뉴에 없는 기존 화면 — 상단 메뉴에는 넣지 않고 전체메뉴에서만 연결한다.
 EXTRA_MENU = ("기타 화면", [
     ("작전영향 평가", "operations:impact", ""),
@@ -117,7 +120,11 @@ def _group(group, items, path):
             links.append({"label": label, "href": href, "active": unquote(href) == path, "planned": urlname is None,
                           "section": title})
         if links or title:
-            sections.append({"title": title, "links": links})
+            # 링크형 소분류: 사이드 메뉴에는 제목 하나가 링크로 나오고, 하위 메뉴는 상단 소메뉴 탭에서 고른다.
+            collapsed = bool(links) and (group, title) in LINK_SECTIONS
+            sections.append({"title": title, "links": links, "collapsed": collapsed,
+                             "href": links[0]["href"] if links else "#",
+                             "active": any(l["active"] for l in links)})
     links = [l for s in sections for l in s["links"]]
     # 대메뉴를 눌렀을 때 가는 곳: 화면이 있는 첫 중메뉴(없으면 첫 중메뉴)
     first = next((l for l in links if not l["planned"]), links[0] if links else None)
