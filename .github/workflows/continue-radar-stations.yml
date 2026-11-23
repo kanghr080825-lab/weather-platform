@@ -1,0 +1,50 @@
+# BEGIN: jeraldinekr-max national radar station continuation workflow
+name: Continue national radar station download
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths:
+      - .github/workflows/continue-radar-stations.yml
+      - experiments/radar-station-archive/request.json
+concurrency:
+  group: historical-radar-station-archive
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: codex/historical-download-test-20261119
+          persist-credentials: false
+      - name: Collect national station HSR and HSP
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+        run: python experiments/radar-station-archive/collect.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: radar-station-sequential-${{ github.run_id }}
+          path: radar-station-batch
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: Save received station archive cursor
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: python
+        run: |
+          # BEGIN: jeraldinekr-max station checkpoint after preserved output
+          import subprocess,json,pathlib,base64,os
+          branch="codex/historical-download-test-20261119"
+          endpoint="repos/"+os.environ["GH_REPO"]+"/contents/experiments/radar-station-archive/progress.json"
+          old=subprocess.run(["gh","api",endpoint+"?ref="+branch],capture_output=True,text=True)
+          payload={"message":"data: checkpoint national radar station batch "+os.environ["GITHUB_RUN_ID"],"branch":branch,"content":base64.b64encode(pathlib.Path("radar-station-batch/progress.json").read_bytes()).decode()}
+          if old.returncode==0:payload["sha"]=json.loads(old.stdout)["sha"]
+          p=pathlib.Path("station-checkpoint.json");p.write_text(json.dumps(payload))
+          subprocess.run(["gh","api","--method","PUT",endpoint,"--input",str(p)],check=True,stdout=subprocess.DEVNULL)
+          # END: jeraldinekr-max station checkpoint after preserved output
+# END: jeraldinekr-max national radar station continuation workflow
