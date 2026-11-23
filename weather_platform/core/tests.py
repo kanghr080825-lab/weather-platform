@@ -186,7 +186,7 @@ class EndToEndTests(TestCase):
 
     def test_pages_render(self):
         self.client.force_login(self.user)
-        for name in ["core:home", "assistant:chat", "observations:current_af", "observations:amos", "forecasts:nwp",
+        for name in ["core:home", "assistant:chat", "observations:current_af", "forecasts:nwp",
                      "forecasts:warnings", "imagery:radar", "operations:impact", "operations:sun", "operations:pirep",
                      "knowledge:search", "knowledge:board", "review:list", "assistant:history",
                      "observations:amos_gyeryong", "observations:amos_seosan", "observations:amos_gimhae",
@@ -302,17 +302,15 @@ class AmosStationTests(TestCase):
         self.assertEqual([link["label"] for link in amos["links"]], ["계룡", "서산", "김해", "광주", "청주"])
         af = next(i for i, s in enumerate(sections) if any(link["label"] == "공군관측" for link in s["links"]))
         self.assertEqual(titles.index("AMOS"), af + 1)
-        self.assertIn("자동기상관측", [link["label"] for link in sections[af + 2]["links"]])
-        # 사이드 메뉴에는 AMOS 하나만 링크로 나오고, 누르면 첫 기지(계룡)로 간다
-        self.assertTrue(amos["collapsed"])
-        self.assertEqual(amos["href"], reverse("observations:amos_gyeryong"))
+        self.assertNotIn("자동기상관측", [link["label"] for s in sections for link in s["links"]])
 
-    def test_sidebar_shows_amos_as_one_link_on_station_page(self):
+    def test_sidebar_lists_five_bases_and_has_no_top_tabs(self):
         html = self.client.get(reverse("observations:amos_cheongju")).content.decode()
         sidebar = html.split('<aside class="side"')[1].split("</aside>")[0]
-        self.assertIn('class="active" aria-current="page">AMOS</a>', sidebar)
-        self.assertNotIn(">계룡</a>", sidebar)
-        self.assertIn(">계룡</a>", html)  # 상단 소메뉴 탭에는 다섯 기지가 나온다
+        self.assertIn('<div class="side-sec">AMOS</div>', sidebar)
+        for name in ("계룡", "서산", "김해", "광주", "청주"):
+            self.assertIn(f">{name}</a>", sidebar)
+        self.assertNotIn('class="sub-tabs"', html)
 
     def test_station_page_shows_values(self):
         ob = self.sample(self.cheongju)
@@ -327,12 +325,6 @@ class AmosStationTests(TestCase):
         html = r.content.decode()
         for text in ("MAIN 06", "SUB 24", "3750", "3660", "1026.5", "YELLOW", "가상 데이터", ob.station.name):
             self.assertIn(text, html)
-        self.assertNotIn("실시간", html)
-
-    def test_automatic_obs_page_is_the_all_bases_list(self):
-        html = self.client.get(reverse("observations:amos")).content.decode()
-        self.assertIn("<h1>자동기상관측</h1>", html)
-        self.assertIn("전 비행장", html)
         self.assertNotIn("실시간", html)
 
     def test_station_page_without_data(self):
