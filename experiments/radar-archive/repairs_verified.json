@@ -1,0 +1,19 @@
+{
+  "frames": [
+    {
+      "requested_time_kst": "201606010630",
+      "product": "HSR",
+      "qcd": "MSK",
+      "sha256": "100780dd327978e93c1269441f4b29a4ff87d646b0ab85099bbafd07107d9cf8",
+      "run": 45123869494
+    },
+    {
+      "requested_time_kst": "201606011150",
+      "product": "HSR",
+      "qcd": "MSK",
+      "sha256": "c3260877f284c62d987da672efa33718f9944d9711dc8f6b496ebf7a0a6e6754",
+      "run": 45125096822
+    }
+  ],
+  "note": "Both artifacts locally SHA256/gzip/grid-size verified and uploaded to authorized Drive folder."
+}
