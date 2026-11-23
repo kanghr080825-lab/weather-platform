@@ -1,0 +1,69 @@
+# BEGIN: jeraldinekr-max radar API smoke test
+name: Radar API smoke test
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: [.github/workflows/radar-api-smoke.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Request and validate radar grids
+        env:
+          RADAR_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
+        shell: python
+        run: |
+          import os, json, datetime, urllib.request, urllib.parse, urllib.error, pathlib, base64, zlib, hashlib
+          out=pathlib.Path("radar-smoke"); out.mkdir()
+          key=os.environ.get("RADAR_KEY","").strip()
+          if not key:
+              raise SystemExit("DATA_GO_KR_SERVICE_KEY is missing")
+          now=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))-datetime.timedelta(minutes=60)
+          now=now.replace(minute=now.minute//10*10,second=0,microsecond=0)
+          reports=[]
+          for tm in [now.strftime("%Y%m%d%H%M"),"202507151200"]:
+              r={"requested_time_kst":tm,"operation":"getRadarRnZone"}
+              p={"serviceKey":urllib.parse.unquote(key),"pageNo":1,"numOfRows":10,"dataType":"JSON","dateTime":tm,"qcType":"FQC"}
+              url="https://apis.data.go.kr/1360000/RadarObsInfoService/getRadarRnZone?"+urllib.parse.urlencode(p)
+              try:
+                  try:
+                      with urllib.request.urlopen(url,timeout=70) as resp:
+                          raw=resp.read(20*1024*1024); r["http_status"]=resp.status
+                  except urllib.error.HTTPError as e:
+                      r["http_status"]=e.code; raw=e.read(1024*1024)
+                  safe=raw.replace(key.encode(),b"[REDACTED]").replace(urllib.parse.quote(key,safe="").encode(),b"[REDACTED]")
+                  (out/(tm+".response")).write_bytes(safe)
+                  r["response_bytes"]=len(raw)
+                  try:
+                      obj=json.loads(raw); root=obj.get("response",{}); header=root.get("header",{})
+                      r["result_code"]=header.get("resultCode"); r["result_message"]=str(header.get("resultMsg",""))[:200]
+                      body=root.get("body",{}); r["total_count"]=body.get("totalCount")
+                      items=body.get("items",{}); items=items.get("item",[]) if isinstance(items,dict) else items
+                      if isinstance(items,dict): items=[items]
+                      r["items"]=[]
+                      for i,item in enumerate(items or []):
+                          meta={k:v for k,v in item.items() if k!="cappiCompressData"}
+                          payload=item.get("cappiCompressData")
+                          if payload:
+                              grid=zlib.decompress(base64.b64decode(payload))
+                              (out/(tm+"-"+str(i)+".csv")).write_bytes(grid)
+                              meta["decoded_bytes"]=len(grid); meta["sha256"]=hashlib.sha256(grid).hexdigest()
+                              meta["row_count"]=len(grid.splitlines())
+                          r["items"].append(meta)
+                  except Exception:
+                      r["parse_status"]="not_json_or_grid_decode_failed"
+              except Exception as e:
+                  r["error_type"]=type(e).__name__
+              reports.append(r)
+              print(json.dumps(r,ensure_ascii=False))
+          (out/"report.json").write_text(json.dumps(reports,ensure_ascii=False,indent=2),encoding="utf-8")
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: radar-api-smoke
+          path: radar-smoke
+          retention-days: 7
+# END: jeraldinekr-max radar API smoke test
