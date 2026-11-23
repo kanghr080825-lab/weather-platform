@@ -1,5 +1,5 @@
 # BEGIN: jeraldinekr-max all-station radar permission recheck
-name: Recheck all-station radar download
+name: Recheck all-station radar download after activation
 on:
   push:
     branches: [codex/historical-download-test-20261119]
