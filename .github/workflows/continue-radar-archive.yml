@@ -1,0 +1,52 @@
+# BEGIN: jeraldinekr-max bounded resumable radar collection workflow
+name: Continue ten-summer radar download
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths:
+      - .github/workflows/continue-radar-archive.yml
+      - experiments/radar-archive/request.json
+concurrency:
+  group: historical-radar-archive
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: codex/historical-download-test-20261119
+          persist-credentials: false
+      - name: Collect next bounded radar batch
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+        run: python experiments/radar-archive/collect.py
+      - name: Preserve received data and checksums
+        uses: actions/upload-artifact@v4
+        id: archive
+        with:
+          name: radar-sequential-${{ github.run_id }}
+          path: radar-batch
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: Save cursor only after successful artifact upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: python
+        run: |
+          # BEGIN: jeraldinekr-max checkpoint on test branch only
+          import subprocess,json,pathlib,base64,os
+          branch="codex/historical-download-test-20261119"
+          endpoint="repos/"+os.environ["GH_REPO"]+"/contents/experiments/radar-archive/progress.json"
+          probe=subprocess.run(["gh","api",endpoint+"?ref="+branch],capture_output=True,text=True)
+          payload={"message":"data: checkpoint received radar batch "+os.environ["GITHUB_RUN_ID"],"branch":branch,"content":base64.b64encode(pathlib.Path("radar-batch/progress.json").read_bytes()).decode()}
+          if probe.returncode==0:payload["sha"]=json.loads(probe.stdout)["sha"]
+          p=pathlib.Path("checkpoint-request.json");p.write_text(json.dumps(payload))
+          subprocess.run(["gh","api","--method","PUT",endpoint,"--input",str(p)],check=True,stdout=subprocess.DEVNULL)
+          # END: jeraldinekr-max checkpoint on test branch only
+# END: jeraldinekr-max bounded resumable radar collection workflow
