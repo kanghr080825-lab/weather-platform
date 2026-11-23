@@ -1,0 +1,36 @@
+# BEGIN: jeraldinekr-max | collect ten summers nationwide
+name: Collect 2016-2025 summer observations
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: ['.github/workflows/collect-ten-summers.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ten-summer-national-collection
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        year: [2016,2017,2018,2019,2020,2021,2022,2023,2024,2025]
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+      COLLECT_YEAR: ${{ matrix.year }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect national upper-air and lightning summer archive
+        run: python experiments/summer-2016-2025/collect_summer.py
+      - name: Upload bounded yearly transfer
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: summer-observations-${{ matrix.year }}
+          path: summer-${{ matrix.year }}.zip
+          retention-days: 7
+          compression-level: 0
+# END: jeraldinekr-max | collect ten summers nationwide
