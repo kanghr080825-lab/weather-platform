@@ -22,7 +22,7 @@ jobs:
           run-id: 45087577790
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: seed
-      - run: python experiments/summer-2017-2025/repair_summer.py --seed seed/summer-2017.zip
+      - run: python experiments/summer-2016-2025/repair_summer.py --seed seed/summer-2017.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:
