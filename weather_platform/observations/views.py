@@ -9,7 +9,6 @@ from core.models import Branch, Station
 
 from .amos import amos_view
 from .models import Observation, latest_observations
-from .svg import wind_dial
 
 TITLES = {Branch.AF: "공군관측", Branch.CIVIL: "민간공항", Branch.KMA: "기상청관측"}
 
@@ -50,20 +49,6 @@ def station_detail(request, code):
     ]
     return render(request, "observations/station.html", {
         "station": station, "obs": list(reversed(obs)), "charts": [c for c in charts if c],
-    })
-
-
-def amos(request):
-    """AMOS 실시간 표출 (기상정보지원기 핵심 기능 승계, FR-08)."""
-    bases = list(Station.objects.filter(branch=Branch.AF, is_airbase=True))
-    code = request.GET.get("station") or (bases[0].code if bases else None)
-    station = next((b for b in bases if b.code == code), bases[0] if bases else None)
-    ob = station.observations.filter(source="AMOS").first() if station else None
-    dial = wind_dial(ob.wind_dir, ob.wind_speed_kt, station.runway_headings) if ob else ""
-    from operations.impact import crosswind
-    xw = crosswind(ob.wind_dir, ob.wind_speed_kt, station.runway_headings) if ob else None
-    return render(request, "observations/amos.html", {
-        "bases": bases, "station": station, "ob": ob, "dial": dial, "crosswind": xw,
     })
 
 

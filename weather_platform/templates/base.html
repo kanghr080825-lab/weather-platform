@@ -62,11 +62,8 @@
     <details class="side-group"{% if g.active %} open{% endif %}>
       <summary>{{ g.group }}</summary>
       <div class="side-body">
-        {% for s in g.sections %}
-          {% if s.collapsed %}<a href="{{ s.href }}" class="{% if s.active %}active{% endif %}"{% if s.active %} aria-current="page"{% endif %}>{{ s.title }}</a>
-          {% else %}{% if s.title %}<div class="side-sec">{{ s.title }}</div>{% endif %}
-          {% for l in s.links %}<a href="{{ l.href }}" class="{% if l.active %}active{% endif %}{% if l.planned %} planned{% endif %}"{% if l.active %} aria-current="page"{% endif %}>{{ l.label }}{% if l.planned %}<em>예정</em>{% endif %}</a>{% empty %}<span class="side-empty">하위 메뉴 준비 중</span>{% endfor %}
-          {% endif %}
+        {% for s in g.sections %}{% if s.title %}<div class="side-sec">{{ s.title }}</div>{% endif %}
+        {% for l in s.links %}<a href="{{ l.href }}" class="{% if l.active %}active{% endif %}{% if l.planned %} planned{% endif %}"{% if l.active %} aria-current="page"{% endif %}>{{ l.label }}{% if l.planned %}<em>예정</em>{% endif %}</a>{% empty %}<span class="side-empty">하위 메뉴 준비 중</span>{% endfor %}
         {% endfor %}
       </div>
     </details>
@@ -94,15 +91,6 @@
           <p class="page-sub">{% block sub %}{% endblock %}</p>
         </div>
       </section>
-      {% if NAV_SECTION and NAV_SECTION.links|length > 1 %}
-      <div class="wrap">
-        <nav class="sub-tabs" aria-label="{{ NAV_SECTION.group }} 하위 메뉴">
-          {# 대메뉴 안에 소분류가 있으면 현재 소분류의 메뉴만 보여 준다(다른 소분류는 왼쪽 메뉴에서 이동) #}
-          {% if NAV_CURRENT.section %}<span class="sub-tabs-sec">{{ NAV_CURRENT.section }}</span>{% endif %}
-          {% for l in NAV_SECTION.links %}{% if l.section == NAV_CURRENT.section %}<a href="{{ l.href }}" class="{% if l.active %}active{% endif %}{% if l.planned %} planned{% endif %}"{% if l.active %} aria-current="page"{% endif %}>{{ l.label }}</a>{% endif %}{% endfor %}
-        </nav>
-      </div>
-      {% endif %}
       {% endblock %}
 
       <div class="wrap content">
