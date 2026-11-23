@@ -11,7 +11,13 @@ today=datetime.datetime.now(tz).date().isoformat()
 used=state.get("daily_bytes",0) if state.get("budget_day_kst")==today else 0
 # Keep headroom for earlier API calls whose account-wide usage is unavailable.
 limit=3*1024**3; reserve=14*1024**2
-tm=datetime.datetime.fromisoformat(state.get("next_time_kst","2016-06-01T00:00:00"))
+# Preserve the older archive cursor while prioritizing the agreed five summers.
+legacy_resume=state.get("legacy_2016_2020_resume_kst")
+previous=state.get("next_time_kst","2016-06-01T00:00:00")
+if datetime.datetime.fromisoformat(previous).year<2021:
+    legacy_resume=previous
+    previous="2021-06-01T00:00:00"
+tm=datetime.datetime.fromisoformat(previous)
 key=os.environ["KMA_API_KEY"].strip()
 start=time.monotonic(); rows=[]; transfer=0; stored=0; reason="complete"
 while tm.year<=2025:
@@ -58,8 +64,8 @@ while tm.year<=2025:
     if reason.startswith("provider_http"):break
     # Failures are retained for explicit repair, never treated as no precipitation.
     tm+=datetime.timedelta(minutes=10)
-progress={"scope":"2016-2025 June-August KST, HSR MSK 10-minute grid","next_time_kst":tm.isoformat(),"budget_day_kst":today,"daily_bytes":used+transfer,"last_batch_bytes":transfer,"last_batch_requests":sum(len(r["attempts"]) for r in rows),"last_batch_success":sum(r["status"]=="downloaded" for r in rows),"last_batch_failed":[r["requested_time_kst"] for r in rows if r["status"]!="downloaded"],"stop_reason":reason,"prior_failed":[t for t in state.get("prior_failed",[])+state.get("last_batch_failed",[]) if t not in recovered],"last_run":os.environ.get("GITHUB_RUN_ID"),"complete":tm.year>2025}
+progress={"scope":"PHASE 1: 2021-2025 June-August KST, HSR MSK 10-minute grid","legacy_2016_2020_resume_kst":legacy_resume,"phase_2":"Resume 2016-2020 after five-year benchmark","next_time_kst":tm.isoformat(),"budget_day_kst":today,"daily_bytes":used+transfer,"last_batch_bytes":transfer,"last_batch_requests":sum(len(r["attempts"]) for r in rows),"last_batch_success":sum(r["status"]=="downloaded" for r in rows),"last_batch_failed":[r["requested_time_kst"] for r in rows if r["status"]!="downloaded"],"stop_reason":reason,"prior_failed":[t for t in state.get("prior_failed",[])+state.get("last_batch_failed",[]) if t not in recovered],"last_run":os.environ.get("GITHUB_RUN_ID"),"complete":tm.year>2025}
 (root/"progress.json").write_text(json.dumps(progress,indent=2))
-(root/"README.txt").write_text("Losslessly gzipped original HSR grid responses. All grid files start with int16 nx,ny followed by nx*ny signed int16 values in row-major order from lower left. Values dBZ*100. -30000 outside radar coverage; -25000 no echo. Negative numerical reflectivity can be valid; other negatives are not automatically missing. Request timestamps KST; actual arrival latency must be separately measured. This is a partial sequential batch, not the complete ten-year archive.")
+(root/"README.txt").write_text("Losslessly gzipped original HSR grid responses. All grid files start with int16 nx,ny followed by nx*ny signed int16 values in row-major order from lower left. Values dBZ*100. -30000 outside radar coverage; -25000 no echo. Negative numerical reflectivity can be valid; other negatives are not automatically missing. Request timestamps KST; actual arrival latency must be separately measured. Phase 1 prioritizes 2021-2025 summers; 2016-2020 remains phase 2. This is a partial batch, not a complete archive.")
 print(json.dumps(progress),flush=True)
 # END: jeraldinekr-max resumable summer HSR acquisition
