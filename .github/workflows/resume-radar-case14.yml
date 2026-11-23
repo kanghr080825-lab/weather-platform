@@ -22,6 +22,13 @@ jobs:
           run-id: 45147248997
           github-token: ${{ github.token }}
           path: previous
+      - name: Restore latest successful additional timestamps
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '14832108477'
+          run-id: 45152047195
+          github-token: ${{ github.token }}
+          path: recent
       - name: Download fourteen days within remaining transfer headroom
         env:
           KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
@@ -32,9 +39,10 @@ jobs:
           dates=["20250717","20250826","20250813","20250825","20250803","20250719","20250831","20250605","20250706","20250724","20250725","20250726","20250729","20250621"]
           root=pathlib.Path("radar-cases");root.mkdir()
           prior_rows=[json.loads(line) for line in pathlib.Path("previous/manifest.jsonl").read_text().splitlines()]
+          prior_rows += [json.loads(line) for line in pathlib.Path("recent/manifest.jsonl").read_text().splitlines()]
           prior_done={r["time_kst"] for r in prior_rows if r["status"]=="downloaded"}
-          assert len(prior_done)==871, "Unexpected previous download manifest"
-          (root/"prior_manifest.jsonl").write_text("\\n".join(json.dumps(r) for r in prior_rows)+"\\n")
+          assert len(prior_done)==1605, "Unexpected previous download manifest"
+          (root/"prior_manifest.jsonl").write_text("\n".join(json.dumps(r) for r in prior_rows)+"\n")
           key=os.environ["KMA_API_KEY"].strip()
           budget=1500*1024**2
           used=0
@@ -48,6 +56,7 @@ jobs:
               row={"time_kst":tm,"product":"HSR","source":"native PUB gzip","attempts":[]}
               for attempt in range(2):
                   if stop.is_set():break
+                  time.sleep(1.5)
                   start=time.monotonic()
                   try:
                       try:
@@ -58,6 +67,9 @@ jobs:
                           b=e.read(4096);status=e.code
                       with lock:used+=len(b)
                       row["attempts"].append({"http":status,"bytes":len(b),"seconds":round(time.monotonic()-start,3)})
+                      if status==429 and attempt==0:
+                          time.sleep(60)
+                          continue
                       if status in (401,403,429):
                           stop.set();row["status"]="provider_http_"+str(status);row["error_response"]=b.decode("utf-8",errors="replace").replace(key,"[REDACTED]")[:1000];break
                       if status!=200:continue
@@ -79,7 +91,7 @@ jobs:
           full_plan=[date+f"{h:02d}{m:02d}" for h in range(24) for m in range(0,60,10) for date in dates]
           plan=[tm for tm in full_plan if tm not in prior_done]
           rows=[]
-          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+          with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
               # Bound in-flight tasks and transferred bytes; two simultaneous requests only.
               for offset in range(0,len(plan),14):
                   if stop.is_set() or used+4*1024**2>budget:break
