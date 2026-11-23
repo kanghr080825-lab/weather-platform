@@ -1,0 +1,32 @@
+name: KMA HSR Daejeon today isolated probe
+on:
+  push:
+    branches: [codex/hsr-daejeon-20261123]
+    paths:
+      - .github/workflows/kma-hsr-daejeon-20261123.yml
+      - tests/manual/hsr_daejeon_20261123.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow pyproj
+      - name: Request only today's HSR graphics with server region parameters
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+        run: python tests/manual/hsr_daejeon_20261123.py
+      - name: Preserve regional graphics and diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hsr-daejeon-20261123-${{ github.run_id }}
+          path: hsr-daejeon-20261123/
+          if-no-files-found: error
+          retention-days: 30
