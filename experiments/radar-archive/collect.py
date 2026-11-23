@@ -1,6 +1,7 @@
 # BEGIN: jeraldinekr-max resumable summer HSR acquisition
 import os,json,pathlib,datetime,time,urllib.request,urllib.parse,urllib.error,gzip,hashlib,struct,array,sys,collections
 root=pathlib.Path("radar-batch");root.mkdir(exist_ok=True)
+(root/"manifest.jsonl").touch()
 state_path=pathlib.Path("experiments/radar-archive/progress.json")
 state=json.loads(state_path.read_text()) if state_path.exists() else {}
 repair_path=pathlib.Path("experiments/radar-archive/repairs_verified.json")
