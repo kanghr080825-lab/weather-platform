@@ -3,6 +3,8 @@ import os,json,pathlib,datetime,time,urllib.request,urllib.parse,urllib.error,gz
 root=pathlib.Path("radar-batch");root.mkdir(exist_ok=True)
 state_path=pathlib.Path("experiments/radar-archive/progress.json")
 state=json.loads(state_path.read_text()) if state_path.exists() else {}
+repair_path=pathlib.Path("experiments/radar-archive/repairs_verified.json")
+recovered={r["requested_time_kst"] for r in json.loads(repair_path.read_text()).get("frames",[])} if repair_path.exists() else set()
 tz=datetime.timezone(datetime.timedelta(hours=9))
 today=datetime.datetime.now(tz).date().isoformat()
 used=state.get("daily_bytes",0) if state.get("budget_day_kst")==today else 0
@@ -55,7 +57,7 @@ while tm.year<=2025:
     if reason.startswith("provider_http"):break
     # Failures are retained for explicit repair, never treated as no precipitation.
     tm+=datetime.timedelta(minutes=10)
-progress={"scope":"2016-2025 June-August KST, HSR MSK 10-minute grid","next_time_kst":tm.isoformat(),"budget_day_kst":today,"daily_bytes":used+transfer,"last_batch_bytes":transfer,"last_batch_requests":sum(len(r["attempts"]) for r in rows),"last_batch_success":sum(r["status"]=="downloaded" for r in rows),"last_batch_failed":[r["requested_time_kst"] for r in rows if r["status"]!="downloaded"],"stop_reason":reason,"prior_failed":state.get("prior_failed",[])+state.get("last_batch_failed",[]),"last_run":os.environ.get("GITHUB_RUN_ID"),"complete":tm.year>2025}
+progress={"scope":"2016-2025 June-August KST, HSR MSK 10-minute grid","next_time_kst":tm.isoformat(),"budget_day_kst":today,"daily_bytes":used+transfer,"last_batch_bytes":transfer,"last_batch_requests":sum(len(r["attempts"]) for r in rows),"last_batch_success":sum(r["status"]=="downloaded" for r in rows),"last_batch_failed":[r["requested_time_kst"] for r in rows if r["status"]!="downloaded"],"stop_reason":reason,"prior_failed":[t for t in state.get("prior_failed",[])+state.get("last_batch_failed",[]) if t not in recovered],"last_run":os.environ.get("GITHUB_RUN_ID"),"complete":tm.year>2025}
 (root/"progress.json").write_text(json.dumps(progress,indent=2))
 (root/"README.txt").write_text("Losslessly gzipped original HSR grid responses. All grid files start with int16 nx,ny followed by nx*ny signed int16 values in row-major order from lower left. Values dBZ*100. -30000 outside radar coverage; -25000 no echo. Negative numerical reflectivity can be valid; other negatives are not automatically missing. Request timestamps KST; actual arrival latency must be separately measured. This is a partial sequential batch, not the complete ten-year archive.")
 print(json.dumps(progress),flush=True)
