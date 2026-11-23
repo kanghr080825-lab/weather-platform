@@ -9,7 +9,7 @@
   --accent: rgba(47, 125, 224, .18); --hot: #ff6b61; --cold: #4aa3ff; --warn: #ff7a70; --warn-soft: rgba(255, 107, 97, .14);
   --go: #3ccf86; --limited: #f2b93b; --nogo: #ff5f57; --unknown: #6f7f96; --obs: #8aa0bd;
   --sea: #0f2640; --land: #13233a; --land-line: #2c4766;
-  --bubble: #3a3210; --bubble-line: #b89a2e;
+  --bubble: #ffffff; --bubble-line: #b89a2e;
   --radius: 12px; --shadow: 0 12px 32px rgba(0, 0, 0, .35);
 }
 * { box-sizing: border-box; }
@@ -344,7 +344,7 @@ textarea { width: 100%; }
 #map .bub.warned rect { stroke: #e46e00; stroke-width: 2; }
 #map .bub.sel rect { fill: #fff; stroke: var(--brand); stroke-width: 2.5; }
 #map .bub:hover rect { stroke: var(--brand); stroke-width: 2; }
-#map .bub .nm { font-size: 10px; fill: #333; font-weight: 700; pointer-events: none; }
+#map .bub .nm { font-size: 10px; fill: #000; font-weight: 700; pointer-events: none; }
 #map .bub .tp { font-size: 13px; font-weight: 800; pointer-events: none; }
 #map .bub .wd { font-size: 8.5px; fill: #555; }
 #map .leader { stroke: #8b7a2a; stroke-width: .8; }
