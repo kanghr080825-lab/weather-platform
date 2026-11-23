@@ -12,13 +12,7 @@ MENU = [
     ("관측/실황", [
         ("전구실황", "core:home", ""),
         ("공군관측", "observations:current_af", "DB조회"),
-        ("AMOS", [
-            ("계룡", "observations:amos_gyeryong", "AMOS"),
-            ("서산", "observations:amos_seosan", "AMOS"),
-            ("김해", "observations:amos_gimhae", "AMOS"),
-            ("광주", "observations:amos_gwangju", "AMOS"),
-            ("청주", "observations:amos_cheongju", "AMOS"),
-        ]),
+        ("AMOS", "observations:amos", "기지 5곳"),
         ("민간공항", "observations:current_civil", "DB조회"),
         ("지상일기도", "imagery:surface", "이미지"),
         ("기상청관측", "observations:current_kma", "DB조회"),

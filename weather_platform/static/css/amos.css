@@ -14,6 +14,14 @@
   --font-heading: Bahnschrift, "Noto Sans KR", "Segoe UI", sans-serif;  /* 플랫폼 h1·h2 와 같은 글꼴 */
 }
 
+.am-picker { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin: 0 0 var(--space-md); }
+.am-picker label { color: var(--ink-2); font-size: var(--size-small); }
+.am-picker select, .am-picker button {
+  font: inherit; font-size: var(--size-small); color: var(--ink);
+  background: var(--panel-3); border: var(--line-px) solid var(--line-strong); border-radius: var(--radius-small);
+  padding: var(--space-xs) var(--space-md);
+}
+.am-picker button { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); cursor: pointer; }
 .am-notice {
   margin: 0 0 var(--space-md); padding: var(--space-sm) var(--space-md);
   background: var(--panel-3); border: var(--line-px) solid var(--line); border-radius: var(--radius-small);
