@@ -1,5 +1,20 @@
 {
-  "reason": "Continue after preserved first actual batch",
-  "previous_run": 45120526868,
-  "requested_date_kst": "2026-11-23"
+  "reason": "User approved five-year 2021-2025 JJA first, then extend to ten years after benchmark",
+  "requested_date_kst": "2026-11-23",
+  "phase1_years": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "interval_minutes": 10,
+  "phase2_years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020
+  ],
+  "preserve_existing": true
 }
