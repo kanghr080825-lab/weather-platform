@@ -1,0 +1,95 @@
+# BEGIN: jeraldinekr-max | ASOS summer 10 year collection
+name: Repair ASOS July 2020
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: ['.github/workflows/repair-asos-202007.yml']
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - shell: python
+        run: |
+          # BEGIN: jeraldinekr-max | ASOS summer period collection
+          import calendar,datetime,gzip,hashlib,json,os,pathlib,re,time,urllib.error,urllib.parse,urllib.request,zipfile
+          key=os.environ["KMA_API_KEY"].strip()
+          out=pathlib.Path("asos-summer-202007-repair");out.mkdir()
+          results=[];blocked=False
+          limit=24*1024*1024
+          for year in (2020,):
+              for month,day1,day2 in ((7,1,7),(7,8,14),(7,15,21),(7,22,28),(7,29,31)):
+                  first=f"{year}{month:02d}{day1:02d}0000";last=f"{year}{month:02d}{day2:02d}2300"
+                  result=dict(year=year,month=month,timezone="Asia/Seoul",station="0",start=first,end=last,status="pending",attempts=[])
+                  results.append(result)
+                  if blocked:result["status"]="blocked_by_permission";continue
+                  request=urllib.request.Request("https://apihub.kma.go.kr/api/typ01/url/kma_sfctm3.php?"+urllib.parse.urlencode(dict(tm1=first,tm2=last,stn="0",help="1",authKey=key)),headers={"User-Agent":"weather-platform-ASOS-summer-archive/1.0"})
+                  for attempt in (1,2,3):
+                      event=dict(attempt=attempt);result["attempts"].append(event)
+                      try:
+                          with urllib.request.urlopen(request,timeout=55) as response:
+                              raw=response.read(limit+1);event["http"]=response.status
+                          if not raw or len(raw)>limit:raise ValueError("empty_or_size_limit")
+                          text=raw.decode("euc-kr",errors="replace")
+                          if key in text:raise ValueError("credential_in_body")
+                          if "#START" not in text or re.search(r"<html|<!doctype",text,re.I):raise ValueError("not_observation_response")
+                          rows=[re.split(r"\s+",line.strip()) for line in text.splitlines() if re.match(r"^\s*\d",line)]
+                          if not rows:raise ValueError("no_observations")
+                          if any(not first<=row[0]<=last for row in rows):raise ValueError("timestamp_outside_month")
+                          widths=sorted(set(map(len,rows)))
+                          if len(widths)!=1:raise ValueError("inconsistent_row_width")
+                          headers=[]
+                          for line in text.splitlines():
+                              f=line.lstrip("# ").split()
+                              if line.startswith("#") and len(f)==widths[0] and "STN" in f and "RN" in f:headers=f
+                          if not headers:raise ValueError("unknown_rainfall_schema")
+                          station_index=headers.index("STN")
+                          stations=sorted(set(row[station_index] for row in rows))
+                          expected_times={ (datetime.datetime(year,month,day1)+datetime.timedelta(hours=h)).strftime("%Y%m%d%H%M") for h in range((day2-day1+1)*24)}
+                          actual_times=set(row[0] for row in rows)
+                          missing=[0]*widths[0]
+                          for row in rows:
+                              for i,value in enumerate(row):
+                                  if re.fullmatch(r"-9{3,4}(?:\.0+)?",value):missing[i]+=1
+                          filename=f"ASOS_national_{year}{month:02d}_{day1:02d}-{day2:02d}.txt.gz"
+                          with (out/filename).open("wb") as f:
+                              with gzip.GzipFile(filename="",mode="wb",fileobj=f,mtime=0) as z:z.write(raw)
+                          result.update(status="downloaded",file=filename,raw_bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+                              gzip_sha256=hashlib.sha256((out/filename).read_bytes()).hexdigest(),records=len(rows),stations=stations,header=headers,
+                              missing_marker_cells=sum(missing),missing_marker_by_column=missing,missing_hour_slots=sorted(expected_times-actual_times),
+                              rainfall_column_indices_1based=[i+1 for i,name in enumerate(headers) if name=="RN"])
+                          break
+                      except urllib.error.HTTPError as exc:
+                          event["http"]=exc.code;result["status"]="http_error"
+                          if exc.code in (401,403):
+                              msg=exc.read(800).decode("utf-8",errors="replace").replace(key,"[REDACTED]")
+                              result["message"]=msg;blocked=True;break
+                          if exc.code not in (408,429,500,502,503,504):break
+                      except (TimeoutError,urllib.error.URLError) as exc:
+                          event["error_type"]=type(exc).__name__;result["status"]="transport_error"
+                      except ValueError as exc:
+                          event["validation_error"]=str(exc);result["status"]="invalid_response";break
+                      if attempt<3:time.sleep(attempt*4)
+                  print(json.dumps(result,ensure_ascii=False),flush=True)
+          report=dict(scope="national ASOS hourly July 2020 repair; five non-overlapping subperiods",planned_months=1,downloaded_months=sum(r["status"]=="downloaded" for r in results),
+              records=sum(r.get("records",0) for r in results),results=results,
+              limitations="Missing cells are conservative -999/-9999 markers only. Negative -9/-99 can be valid temperatures or source flags and require variable-specific interpretation. Header has repeated groups: indices retain distinctions. Observing stations change over time; completeness must be measured against station operating periods.")
+          (out/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          print(json.dumps(dict(downloaded_months=report["downloaded_months"],records=report["records"])))
+          with zipfile.ZipFile(str(out)+".zip","w",zipfile.ZIP_STORED) as z:
+              for path in out.iterdir():z.write(path,path.name)
+          if pathlib.Path(str(out)+".zip").stat().st_size>140*1024*1024:raise RuntimeError("transport_size_limit")
+          # END: jeraldinekr-max | ASOS summer period collection
+          
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: asos-summer-202007-repair
+          path: asos-summer-202007-repair.zip
+          retention-days: 7
+          compression-level: 0
+# END: jeraldinekr-max | ASOS summer 10 year collection
