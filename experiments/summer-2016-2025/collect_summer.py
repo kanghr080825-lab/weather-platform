@@ -87,34 +87,38 @@ def collect(job):
             event["validation_error"]=str(exc);result["status"]="invalid_response";break
         if attempt<2 and not abort.is_set() and time.monotonic()<DEADLINE:time.sleep(3)
     return result
-all_jobs=list(jobs())
-# Interleave archive types instead of postponing one until the other finishes.
-upper=[j for j in all_jobs if j["dataset"]=="radiosonde"]
-light=[j for j in all_jobs if j["dataset"]=="lightning"]
-ordered=[]
-for i,day in enumerate(light):
-    ordered.extend(upper[4*i:4*i+4]);ordered.append(day)
-try:
-    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-        for result in pool.map(collect,ordered):
-            log.append(result)
-            with (OUT/"manifest.jsonl").open("a",encoding="utf-8") as f:f.write(json.dumps(result,ensure_ascii=False)+"\n")
-            if len(log)%20==0:print(json.dumps(dict(year=YEAR,processed=len(log),planned=len(ordered),status_counts=dict(collections.Counter(r["status"] for r in log)))),flush=True)
-finally:
-    counts=collections.Counter(r["status"] for r in log)
-    summary=dict(year=YEAR,season="June-August, selected in Asia/Seoul",coverage="national (stn=0), upper six-hourly regular/special slots; lightning full-day intervals",
-        planned_requests=len(ordered),processed=len(log),status_counts=dict(counts),raw_bytes=raw_total,
-        observation_rows_by_dataset={d:sum(r.get("analysis",{}).get("rows",0) for r in log if r["dataset"]==d) for d in ("radiosonde","lightning")},
-        unresolved=[dict(dataset=r["dataset"],id=r["id"],status=r["status"]) for r in log if r["status"]!="downloaded"],
-        missing_definition="-999/-9999 numeric marker candidates, not final QC; preserve flags. -9/-99 not automatically missing.",
-        limitations="Empty radiosonde is not success; zero lightning events cannot prove complete coverage. Lightning day boundaries can overlap: deduplicate exact original events when assembling ML data. Requests not logged are not collected.",
-        complete_nonempty=(len(log)==len(ordered) and counts["downloaded"]==len(ordered)))
-    (OUT/"summary.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding="utf-8")
-    print(json.dumps(summary,ensure_ascii=False),flush=True)
-    with zipfile.ZipFile(str(OUT)+".zip","w",zipfile.ZIP_STORED) as archive:
-        for path in OUT.rglob("*"):
-            if path.is_file():archive.write(path,path.relative_to(OUT))
-    archive_path=pathlib.Path(str(OUT)+".zip")
-    if archive_path.stat().st_size>24*1024*1024:
-        raise RuntimeError("Compressed transport exceeds 24MiB free-storage budget; do not upload")
+def main():
+    all_jobs=list(jobs())
+    # Interleave archive types instead of postponing one until the other finishes.
+    upper=[j for j in all_jobs if j["dataset"]=="radiosonde"]
+    light=[j for j in all_jobs if j["dataset"]=="lightning"]
+    ordered=[]
+    for i,day in enumerate(light):
+        ordered.extend(upper[4*i:4*i+4]);ordered.append(day)
+    try:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            for result in pool.map(collect,ordered):
+                log.append(result)
+                with (OUT/"manifest.jsonl").open("a",encoding="utf-8") as f:f.write(json.dumps(result,ensure_ascii=False)+"\n")
+                if len(log)%20==0:print(json.dumps(dict(year=YEAR,processed=len(log),planned=len(ordered),status_counts=dict(collections.Counter(r["status"] for r in log)))),flush=True)
+    finally:
+        counts=collections.Counter(r["status"] for r in log)
+        summary=dict(year=YEAR,season="June-August, selected in Asia/Seoul",coverage="national (stn=0), upper six-hourly regular/special slots; lightning full-day intervals",
+            planned_requests=len(ordered),processed=len(log),status_counts=dict(counts),raw_bytes=raw_total,
+            observation_rows_by_dataset={d:sum(r.get("analysis",{}).get("rows",0) for r in log if r["dataset"]==d) for d in ("radiosonde","lightning")},
+            unresolved=[dict(dataset=r["dataset"],id=r["id"],status=r["status"]) for r in log if r["status"]!="downloaded"],
+            missing_definition="-999/-9999 numeric marker candidates, not final QC; preserve flags. -9/-99 not automatically missing.",
+            limitations="Empty radiosonde is not success; zero lightning events cannot prove complete coverage. Lightning day boundaries can overlap: deduplicate exact original events when assembling ML data. Requests not logged are not collected.",
+            complete_nonempty=(len(log)==len(ordered) and counts["downloaded"]==len(ordered)))
+        (OUT/"summary.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding="utf-8")
+        print(json.dumps(summary,ensure_ascii=False),flush=True)
+        with zipfile.ZipFile(str(OUT)+".zip","w",zipfile.ZIP_STORED) as archive:
+            for path in OUT.rglob("*"):
+                if path.is_file():archive.write(path,path.relative_to(OUT))
+        archive_path=pathlib.Path(str(OUT)+".zip")
+        if archive_path.stat().st_size>24*1024*1024:
+            raise RuntimeError("Compressed transport exceeds 24MiB free-storage budget; do not upload")
+
+if __name__ == '__main__':
+    main()
 # END: jeraldinekr-max | ten summers national observations
