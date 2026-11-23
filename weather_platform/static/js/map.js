@@ -453,6 +453,11 @@
     document.querySelectorAll(".htab").forEach(x => { x.classList.toggle("active", x === b); x.setAttribute("aria-selected", x === b); });
     if (state) draw();
   });
+  // 운용 상태 전환: 전시는 작전영향 보기, 평시는 날씨 보기로 맞춘다
+  window.addEventListener("opsmodechange", (e) => {
+    const tab = document.querySelector(`.htab[data-mode="${e.detail === "war" ? "impact" : "weather"}"]`);
+    if (tab && !tab.classList.contains("active")) tab.click();
+  });
   const locInput = document.getElementById("locInput");
   function findStation(q) {
     q = q.trim().toLowerCase();

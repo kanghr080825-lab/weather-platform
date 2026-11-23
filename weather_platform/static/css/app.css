@@ -39,6 +39,29 @@ button { font: inherit; }
 
 /* ── 상단 유틸 바 ─────────────────────────────── */
 .util-bar { background: var(--navy); font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
+
+/* ── 운용 상태 스위치 (맨 위): 왼쪽 평시, 오른쪽 전시 ───────── */
+.mode-bar { background: var(--mode-bar, var(--navy)); border-bottom: 1px solid var(--line); }
+.mode-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+.mode-label { font-size: 12.5px; font-weight: 700; color: var(--ink-2); }
+.mode-switch { position: relative; display: inline-flex; flex-shrink: 0; width: 176px; height: 34px; padding: 0;
+  border: 1px solid var(--line-strong); border-radius: 999px; background: var(--panel-3); cursor: pointer; font: inherit; }
+.mode-knob { position: absolute; top: 2px; left: 2px; width: calc(50% - 2px); height: calc(100% - 4px); border-radius: 999px;
+  background: var(--brand); box-shadow: 0 1px 6px rgba(0, 0, 0, .35); transition: transform .25s ease; }
+.mode-opt { position: relative; z-index: 1; flex: 1; display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; color: var(--muted); transition: color .25s ease; }
+html:not([data-mode="war"]) .mode-opt-peace,
+html[data-mode="war"] .mode-opt-war { color: var(--brand-ink); }
+html[data-mode="war"] .mode-knob { transform: translateX(100%); }
+.mode-desc { font-size: 12.5px; color: var(--muted); }
+html:not([data-mode="war"]) .mode-desc-war,
+html[data-mode="war"] .mode-desc-peace { display: none; }
+/* 전시: 강조색을 붉은 계열로 바꾸고 배경에도 붉은 빛을 얹는다 */
+html[data-mode="war"] { --brand: #b5394a; --brand-strong: #8f2a38; --brand-soft: rgba(181, 57, 74, .24); --mode-bar: #2a1620; }
+html[data-mode="war"] body { background: radial-gradient(1000px 520px at 85% -12%, rgba(181, 57, 74, .30), transparent 60%),
+  linear-gradient(180deg, #3a1520 0%, var(--bg) 42%, #0a1a38 100%) fixed; }
+@media (max-width: 640px) { .mode-desc { display: none; } .mode-switch { width: 150px; } }
+@media (prefers-reduced-motion: reduce) { .mode-knob, .mode-opt { transition: none; } }
 .ai-bar { position: relative; background: linear-gradient(90deg, rgba(47, 125, 224, .16), rgba(224, 183, 92, .07) 60%, rgba(10, 22, 40, .6));
   border-bottom: 1px solid var(--line); }
 .ai-row { display: flex; align-items: center; gap: 16px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
