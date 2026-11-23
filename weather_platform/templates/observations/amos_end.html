@@ -1,0 +1,69 @@
+<section class="am-panel" aria-label="{{ name }} {{ end.label }}">
+  <h2 class="am-bar {{ cls }}">{{ name }} {{ end.label }}</h2>
+  <div class="am-readings">
+    <div class="am-reading">
+      <span class="am-reading-label">현재 풍향</span>
+      <span class="am-reading-value">{{ end.wind_dir }}<span class="am-unit">°</span></span>
+    </div>
+    <div class="am-reading">
+      <span class="am-reading-label">현재 풍속</span>
+      <span class="am-reading-value">{{ end.wind_spd }}<span class="am-unit">kt</span></span>
+    </div>
+  </div>
+
+  <figure class="am-dial-wrap">
+    <svg class="am-plane" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M24 3 L27 17 L44 27 L44 31 L27 27 L26 39 L31 43 L31 46 L24 44 L17 46 L17 43 L22 39 L21 27 L4 31 L4 27 L21 17 Z"/></svg>
+    {{ end.dial }}
+  </figure>
+
+  <table class="am-wind">
+    <thead>
+      <tr>
+        <th scope="col"></th>
+        <th scope="colgroup" colspan="2" class="am-group">풍향(°)</th>
+        <th scope="colgroup" colspan="2" class="am-group">풍속(kt)</th>
+      </tr>
+      <tr>
+        <th scope="col"></th>
+        <th scope="col">범위</th>
+        <th scope="col">평균</th>
+        <th scope="col">평균</th>
+        <th scope="col">최소 - 최대</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">2분</th>
+        <td>{{ end.min2.range }}</td><td>{{ end.min2.dir_avg }}</td><td>{{ end.min2.spd_avg }}</td><td>{{ end.min2.spd_minmax }}</td>
+      </tr>
+      <tr>
+        <th scope="row">10분</th>
+        <td>{{ end.min10.range }}</td><td>{{ end.min10.dir_avg }}</td><td>{{ end.min10.spd_avg }}</td><td>{{ end.min10.spd_minmax }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <dl class="am-cells">
+    <dt>시정(MOR)</dt>
+    <dd class="am-cell"><span class="am-cell-value">{{ end.mor_mile }}<span class="am-unit">mile</span></span></dd>
+    <dd class="am-cell"><span class="am-cell-value">{{ end.mor_m }}<span class="am-unit">m</span></span></dd>
+  </dl>
+  <dl class="am-cells">
+    <dt>가시거리(RVR)</dt>
+    <dd class="am-cell">
+      <span class="am-cell-tag">1분</span>
+      <span class="am-cell-value">{{ end.rvr_1min }}<span class="am-unit">m</span></span>
+      {% if end.rvr_1min_above %}<span class="am-cell-tag">이상</span>{% endif %}
+    </dd>
+    <dd class="am-cell">
+      <span class="am-cell-tag">10분</span>
+      <span class="am-cell-value">{{ end.rvr_10min }}<span class="am-unit">m</span></span>
+      {% if end.rvr_10min_above %}<span class="am-cell-tag">이상</span>{% endif %}
+    </dd>
+  </dl>
+  <dl class="am-cells">
+    <dt>운고</dt>
+    <dd class="am-cell"><span class="am-cell-tag">1층</span><span class="am-cell-value">{{ end.ceiling1 }}<span class="am-unit">ft</span></span></dd>
+    <dd class="am-cell"><span class="am-cell-tag">2층</span><span class="am-cell-value">{{ end.ceiling2 }}<span class="am-unit">ft</span></span></dd>
+  </dl>
+</section>

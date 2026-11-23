@@ -36,6 +36,16 @@ def make_user(username, role, clearance=Classification.PUBLIC):
     return u
 
 
+def make_amos_bases():
+    """관측/실황 AMOS 페이지의 나머지 비행단(계룡·서산·김해·광주). 청주는 make_station() 기본값(K-59)이다."""
+    specs = [("K-GR", "", "계룡", "계룡대", 36.33, 127.25, ""),
+             ("K-76", "RKTP", "서산", "서산기지", 36.704, 126.486, "03,21"),
+             ("K-1", "RKPK", "김해", "김해기지", 35.179, 128.938, "18,36"),
+             ("K-57", "RKJJ", "광주", "광주기지", 35.126, 126.809, "04,22")]
+    return [make_station(code=c, icao=i, name=n, aliases=a, lat=la, lon=lo, runways=rw)
+            for c, i, n, a, la, lo, rw in specs]
+
+
 class ImpactRuleTests(TestCase):
     def setUp(self):
         self.st = make_station()
@@ -149,6 +159,7 @@ class AstroTests(TestCase):
 class EndToEndTests(TestCase):
     def setUp(self):
         self.st = make_station()
+        make_amos_bases()
         m = MissionProfile.objects.create(name="훈련비행", keywords="비행훈련")
         Threshold.objects.create(mission=m, variable="visibility_m", direction=Direction.BELOW,
                                  limited_value=5000, nogo_value=3000)
@@ -177,7 +188,9 @@ class EndToEndTests(TestCase):
         self.client.force_login(self.user)
         for name in ["core:home", "assistant:chat", "observations:current_af", "observations:amos", "forecasts:nwp",
                      "forecasts:warnings", "imagery:radar", "operations:impact", "operations:sun", "operations:pirep",
-                     "knowledge:search", "knowledge:board", "review:list", "assistant:history"]:
+                     "knowledge:search", "knowledge:board", "review:list", "assistant:history",
+                     "observations:amos_gyeryong", "observations:amos_seosan", "observations:amos_gimhae",
+                     "observations:amos_gwangju", "observations:amos_cheongju"]:
             self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
 
     def test_satellite_animation_frames(self):
@@ -253,3 +266,66 @@ class EndToEndTests(TestCase):
         for g in nav + [extra]:
             for link in g["links"]:
                 self.assertEqual(self.client.get(link["href"]).status_code, 200, f'{g["group"]} > {link["label"]}')
+
+
+class AmosStationTests(TestCase):
+    """관측/실황 > 비행단 AMOS 5곳: 메뉴 위치, 값 표시, 자료 없음 처리."""
+
+    def setUp(self):
+        self.cheongju = make_station()
+        make_amos_bases()
+        self.user = make_user("op", Role.OPERATOR)
+        self.client.force_login(self.user)
+
+    def sample(self, station):
+        """화면 확인용 관측 한 건 (값은 시연용 가상)."""
+        end = {"min2": {"lo": 248, "hi": 326, "avg_dir": 280, "avg_spd": 0, "spd_min": 0, "spd_max": 2},
+               "min10": {"lo": 3, "hi": 352, "avg_dir": 140, "avg_spd": 0, "spd_min": 0, "spd_max": 2},
+               "rvr_1min_m": 3200, "rvr_10min_m": 3200, "ceiling2_ft": None}
+        detail = {
+            "main": dict(end, wind_dir=290, wind_speed_kt=0, visibility_m=10000.0, ceiling_ft=3750.0),
+            "sub": dict(end, wind_dir=310, wind_speed_kt=1, visibility_m=10000.0, ceiling_ft=3660.0),
+            "env": {"station_pressure_inhg": 29.99, "sea_pressure_hpa": 1026.5, "wbgt_c": 0.7, "feels_c": 1.0,
+                    "sdcon": "YELLOW", "precip_day_mm": 0.0},
+        }
+        return Observation.objects.create(
+            station=station, obs_time=timezone.now() - timedelta(minutes=5), source="AMOS", wind_dir=290,
+            wind_speed_kt=0, visibility_m=10000, ceiling_ft=3750, temperature_c=1.0, dewpoint_c=-1.9,
+            humidity=81, qnh_inhg=30.30, precip_mm=0.0, detail=detail)
+
+    def test_menu_places_bases_between_af_and_amos(self):
+        from core.context_processors import _nav
+        nav, _, _ = _nav("/")
+        labels = [link["label"] for link in next(g for g in nav if g["group"] == "관측/실황")["links"]]
+        i = labels.index("공군관측")
+        self.assertEqual(labels[i + 1:i + 6], ["계룡", "서산", "김해", "광주", "청주"])
+        self.assertEqual(labels[i + 6], "자동기상관측")
+
+    def test_station_page_shows_values(self):
+        ob = self.sample(self.cheongju)
+        r = self.client.get(reverse("observations:amos_cheongju"))
+        self.assertEqual(r.status_code, 200)
+        amos = r.context["amos"]
+        self.assertEqual((amos["main"]["label"], amos["sub"]["label"]), ("06", "24"))
+        self.assertEqual(amos["main"]["min2"]["range"], "248 - 326")
+        self.assertEqual(amos["main"]["min10"]["range"], "003 - 352")
+        self.assertTrue(amos["main"]["rvr_1min_above"])
+        self.assertEqual(amos["env"]["station_pressure"], "29.990")
+        html = r.content.decode()
+        for text in ("MAIN 06", "SUB 24", "3750", "3660", "1026.5", "YELLOW", "가상 데이터", ob.station.name):
+            self.assertIn(text, html)
+        self.assertNotIn("실시간", html)
+
+    def test_station_page_without_data(self):
+        r = self.client.get(reverse("observations:amos_seosan"))
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("자료가 아직 없습니다", r.content.decode())
+
+    def test_missing_detail_falls_back_to_columns(self):
+        from observations.amos import amos_view
+        ob = self.sample(self.cheongju)
+        ob.detail = {}
+        view = amos_view(self.cheongju, ob)
+        self.assertEqual(view["main"]["wind_dir"], "290")
+        self.assertEqual(view["main"]["min2"]["range"], "-")
+        self.assertEqual(view["main"]["ceiling2"], "-")

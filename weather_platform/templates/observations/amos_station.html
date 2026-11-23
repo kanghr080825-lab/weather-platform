@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load static %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/amos.css' %}">{% endblock %}
+{% block heading %}{{ station.name }} AMOS 실황{% endblock %}
+{% block sub %}자동기상관측(AMOS) 활주로 관측 값{% if amos %} · 기준 시각 {{ amos.observed_at }}{% endif %}{% endblock %}
+{% block content %}
+{% if amos %}
+<p class="am-notice">이 화면의 수치는 시연용 가상 데이터입니다. 실제 AMOS 자료가 아닙니다.</p>
+
+<div class="am-grid">
+  {% include "observations/amos_end.html" with end=amos.main name="MAIN" cls="am-bar-main" %}
+  {% include "observations/amos_end.html" with end=amos.sub name="SUB" cls="am-bar-sub" %}
+
+  <section class="am-panel" aria-labelledby="am-weather-head">
+    <h2 class="am-bar am-bar-plain" id="am-weather-head">기상 요소</h2>
+    <dl class="am-wx">
+      <div class="am-wx-row"><dt>기온</dt><dd class="am-cell"><span class="am-cell-value">{{ amos.env.temp }}<span class="am-unit">℃</span></span></dd></div>
+      <div class="am-wx-row"><dt>노점</dt><dd class="am-cell"><span class="am-cell-value">{{ amos.env.dewpoint }}<span class="am-unit">℃</span></span></dd></div>
+      <div class="am-wx-row"><dt>습도</dt><dd class="am-cell"><span class="am-cell-value">{{ amos.env.humidity }}<span class="am-unit">%</span></span></dd></div>
+      <div class="am-wx-row"><dt>고도수정치</dt><dd class="am-cell"><span class="am-cell-value">{{ amos.env.altimeter }}<span class="am-unit">inch</span></span></dd></div>
+      <div class="am-wx-row"><dt>관측소기압</dt><dd class="am-cell"><span class="am-cell-value">{{ amos.env.station_pressure }}<span class="am-unit">inch</span></span></dd></div>
+      <div class="am-wx-row"><dt>해면기압</dt><dd class="am-cell"><span class="am-cell-value">{{ amos.env.sea_pressure }}<span class="am-unit">hPa</span></span></dd></div>
+      <div class="am-wx-row"><dt>온도지수</dt><dd class="am-cell"><span class="am-cell-value">{{ amos.env.wbgt }}<span class="am-unit">WBGT</span></span></dd></div>
+      <div class="am-wx-row"><dt>체감온도</dt><dd class="am-cell"><span class="am-cell-value">{{ amos.env.feels }}<span class="am-unit">℃</span></span></dd></div>
+      <div class="am-wx-row"><dt>SDCON</dt><dd><span class="am-badge">{{ amos.env.sdcon }}</span></dd></div>
+      <div class="am-wx-row"><dt>1시간강수</dt><dd class="am-cell"><span class="am-cell-value">{{ amos.env.precip_1h }}<span class="am-unit">mm</span></span></dd></div>
+      <div class="am-wx-row"><dt>일강수</dt><dd class="am-cell"><span class="am-cell-value">{{ amos.env.precip_day }}<span class="am-unit">mm</span></span></dd></div>
+    </dl>
+  </section>
+</div>
+{% else %}
+<p class="muted">{{ station.name }} AMOS 자료가 아직 없습니다.</p>
+{% endif %}
+{% endblock %}

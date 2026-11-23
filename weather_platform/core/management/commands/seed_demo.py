@@ -46,6 +46,7 @@ STATIONS = [
     ("K-4", "RKPS", "사천", "사천기지", Branch.AF, 35.088, 128.070, 7, "06,24", True),
     ("K-57", "RKJJ", "광주", "광주기지,광주공항", Branch.AF, 35.126, 126.809, 13, "04,22", True),
     ("K-8", "RKJK", "군산", "군산기지", Branch.AF, 35.904, 126.616, 9, "18,36", True),
+    ("K-GR", "", "계룡", "계룡대", Branch.AF, 36.33, 127.25, 150, "", True),  # 가상 지점: 좌표·고도·활주로 확인 필요
     ("ICN", "RKSI", "인천공항", "인천", Branch.CIVIL, 37.463, 126.440, 7, "15,33", True),
     ("GMP", "RKSS", "김포공항", "김포", Branch.CIVIL, 37.558, 126.791, 18, "14,32", True),
     ("CJU", "RKPC", "제주공항", "제주", Branch.CIVIL, 33.511, 126.493, 36, "07,25", True),
@@ -226,6 +227,8 @@ class Command(BaseCommand):
             for t in times:
                 ob = Observation(station=s, obs_time=t, source=source,
                                  **self.weather_at(s, timezone.localtime(t), (now - t).total_seconds() / 3600))
+                if source == "AMOS":
+                    ob.detail = self.amos_detail(s, ob)
                 run_qc(ob, prev)
                 prev = ob
                 objs.append(ob)
@@ -234,6 +237,42 @@ class Command(BaseCommand):
         bad.temperature_c = 58.0
         run_qc(bad)
         Observation.objects.bulk_create(objs)
+
+    def amos_detail(self, s, ob):
+        """AMOS 화면용 확장 값(가상). 끝(main, sub)마다 2·10분 풍향·풍속 통계와 RVR, 공통 값은 env에 둔다."""
+        r = self.rng
+        ws = ob.wind_speed_kt or 0
+        vis = ob.visibility_m or 10000
+        cig = ob.ceiling_ft or 25000
+
+        def wind_stats(center, spread, speed):
+            spd = round(speed)
+            return {"lo": (center - r.randint(spread // 3, spread)) % 360,
+                    "hi": (center + r.randint(spread // 3, spread)) % 360,
+                    "avg_dir": center, "avg_spd": spd,
+                    "spd_min": max(0, spd - r.randint(0, 2)), "spd_max": spd + r.randint(0, 4)}
+
+        def end(direction, speed, visibility, ceiling):
+            return {"wind_dir": direction, "wind_speed_kt": speed, "visibility_m": visibility, "ceiling_ft": ceiling,
+                    "min2": wind_stats(direction, 20, speed), "min10": wind_stats(direction, 60, speed),
+                    "rvr_1min_m": int(min(3200, visibility) // 50 * 50),
+                    "rvr_10min_m": int(min(3200, visibility * r.uniform(0.95, 1.05)) // 50 * 50),
+                    "ceiling2_ft": ceiling + 2500 if ceiling < 10000 else None}
+
+        sub_dir = (ob.wind_dir + r.choice([-30, -20, 20, 30])) % 360
+        return {
+            "main": end(ob.wind_dir, round(ws), vis, cig),
+            "sub": end(sub_dir, round(ws + r.uniform(-1, 1)), min(10000, round(vis * r.uniform(0.9, 1.1), -1)),
+                       cig * r.uniform(0.9, 1.1)),
+            "env": {
+                "station_pressure_inhg": round(ob.qnh_inhg - s.elevation_m * 0.00355, 3),
+                "sea_pressure_hpa": round(ob.qnh_inhg * 33.8639, 1),
+                "wbgt_c": round(0.7 * ob.dewpoint_c + 0.3 * ob.temperature_c, 1),
+                "feels_c": round(ob.temperature_c - 0.1 * ws, 1),
+                "sdcon": "YELLOW" if vis < 8000 or cig < 3000 else "GREEN",
+                "precip_day_mm": round((ob.precip_mm or 0) * r.uniform(1, 4), 1),
+            },
+        }
 
     # ---------- 예보 ----------
     def make_forecasts(self):
