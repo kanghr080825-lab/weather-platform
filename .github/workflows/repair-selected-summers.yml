@@ -1,0 +1,56 @@
+# BEGIN: jeraldinekr-max | repair selected summer gaps
+name: Repair selected summer archive gaps
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: ['.github/workflows/repair-selected-summers.yml','experiments/summer-2016-2025/repair_plan.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      source_run: ${{ steps.plan.outputs.source_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        shell: python
+        run: |
+          # BEGIN: jeraldinekr-max | read selected years
+          import json,os,pathlib
+          p=json.loads(pathlib.Path("experiments/summer-2016-2025/repair_plan.json").read_text())
+          assert p["years"] and all(2016<=y<=2025 for y in p["years"])
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write("matrix="+json.dumps({"year":p["years"]})+"\n")
+              f.write("source_run="+str(p["source_run"])+"\n")
+          # END: jeraldinekr-max | read selected years
+  repair:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+      COLLECT_YEAR: ${{ matrix.year }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: summer-observations-${{ matrix.year }}
+          run-id: ${{ needs.plan.outputs.source_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: seed
+      - run: python experiments/summer-2016-2025/repair_summer.py --seed seed/summer-${{ matrix.year }}.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: summer-observations-${{ matrix.year }}-repair-v2
+          path: summer-${{ matrix.year }}-repair.zip
+          retention-days: 7
+          compression-level: 0
+# END: jeraldinekr-max | repair selected summer gaps
