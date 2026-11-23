@@ -5,10 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{% if NAV_CURRENT %}{{ NAV_CURRENT.label }} - {% endif %}{{ PLATFORM_NAME }}{% endblock %}</title>
 <link rel="stylesheet" href="{% static 'css/app.css' %}">
+<script>document.documentElement.dataset.mode = (function () { try { return localStorage.getItem("wx.mode") === "war" ? "war" : "peace"; } catch (e) { return "peace"; } })();</script>
 {% block head %}{% endblock %}
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
 <a class="skip" href="#main">본문 바로가기</a>
+
+<div class="mode-bar">
+  <div class="wrap mode-row">
+    <span class="mode-label" id="modeLabel">운용 상태</span>
+    <button type="button" class="mode-switch" id="modeSwitch" role="switch" aria-checked="false" aria-labelledby="modeLabel">
+      <span class="mode-knob" aria-hidden="true"></span>
+      <span class="mode-opt mode-opt-peace">평시</span>
+      <span class="mode-opt mode-opt-war">전시</span>
+    </button>
+    <span class="mode-desc mode-desc-peace">평시: 일상 기상정보 중심 화면</span>
+    <span class="mode-desc mode-desc-war">전시: 작전영향을 먼저 보여주는 화면</span>
+  </div>
+</div>
 
 <div class="util-bar">
   <div class="wrap util-row">
@@ -116,6 +130,7 @@
     });
   });
 </script>
+<script src="{% static 'js/mode.js' %}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
