@@ -1,19 +1,243 @@
 {
   "scope": "National HSR/HSP EXT station values, 2016-2025 JJA KST, 10-minute requests",
-  "next_time_kst": "2016-06-01T01:00:00",
-  "next_product": "HSR",
+  "next_time_kst": "2016-06-01T08:30:00",
+  "next_product": "HSP",
   "budget_day_kst": "2026-11-23",
-  "daily_bytes": 199025,
-  "daily_calls": 15,
-  "last_batch_bytes": 199025,
-  "last_batch_calls": 15,
-  "last_batch_success": 6,
-  "selected_station_rows": 564,
-  "last_batch_failed": [],
+  "daily_bytes": 1876039,
+  "daily_calls": 129,
+  "last_batch_bytes": 1677014,
+  "last_batch_calls": 114,
+  "last_batch_success": 46,
+  "selected_station_rows": 4324,
+  "last_batch_failed": [
+    {
+      "tm": "201606010100",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010110",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010120",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010130",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010140",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010150",
+      "product": "HSP",
+      "status": "request_failed"
+    },
+    {
+      "tm": "201606010200",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010210",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010220",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010230",
+      "product": "HSP",
+      "status": "request_failed"
+    },
+    {
+      "tm": "201606010240",
+      "product": "HSP",
+      "status": "request_failed"
+    },
+    {
+      "tm": "201606010250",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010300",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010310",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010320",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010330",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010340",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010350",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010400",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010410",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010420",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010430",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010440",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010450",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010500",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010510",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010520",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010530",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010540",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010550",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010600",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010610",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010620",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010630",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010640",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010650",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010700",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010710",
+      "product": "HSP",
+      "status": "request_failed"
+    },
+    {
+      "tm": "201606010720",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010730",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010740",
+      "product": "HSP",
+      "status": "request_failed"
+    },
+    {
+      "tm": "201606010750",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010800",
+      "product": "HSP",
+      "status": "request_failed"
+    },
+    {
+      "tm": "201606010810",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    },
+    {
+      "tm": "201606010820",
+      "product": "HSP",
+      "status": "valid_empty_response"
+    }
+  ],
   "prior_failed": [],
-  "stop_reason": "time_code_recovered_offline",
-  "last_run": "45123937222",
-  "complete": false,
-  "last_batch_empty_HSP": 6,
-  "recovered_time_code_issue": true
+  "stop_reason": "batch_time_budget",
+  "last_run": "45124914173",
+  "complete": false
 }
