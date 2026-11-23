@@ -1,0 +1,46 @@
+# BEGIN: jeraldinekr-max radar grid geolocation download
+name: Download radar grid coordinates
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: [.github/workflows/radar-grid-coordinates.yml]
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Download official HSR latitude longitude grid
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+        shell: python
+        run: |
+          import os,urllib.request,urllib.parse,urllib.error,pathlib,json,hashlib,gzip
+          out=pathlib.Path("radar-geolocation");out.mkdir()
+          key=os.environ["KMA_API_KEY"];r={}
+          try:
+              p={"cmp":"HSR","authKey":key}
+              try:
+                  with urllib.request.urlopen("https://apihub.kma.go.kr/api/typ01/url/rdr_latlon_file_down.php?"+urllib.parse.urlencode(p),timeout=120) as resp:
+                      b=resp.read(64*1024*1024+1);r["http"]=resp.status
+              except urllib.error.HTTPError as e:b=e.read(10000);r["http"]=e.code
+              r["bytes"]=len(b);r["sha256"]=hashlib.sha256(b).hexdigest()
+              if r["http"]==200 and len(b)>1000 and len(b)<=64*1024*1024:
+                  decoded=gzip.decompress(b) if b[:2]==b"\x1f\x8b" else b
+                  r["format_magic"]=decoded[:8].hex()
+                  r["netcdf_or_hdf5"]=decoded.startswith((b"CDF",b"\x89HDF"))
+                  if r["netcdf_or_hdf5"]:
+                      name="HSR_latlon.nc"+(".gz" if b[:2]==b"\x1f\x8b" else "")
+                      (out/name).write_bytes(b);r["file"]=name
+              else:r["message"]=b[:800].decode("utf-8",errors="replace").replace(key,"[REDACTED]")
+          except Exception as e:r["error_type"]=type(e).__name__
+          (out/"report.json").write_text(json.dumps(r,indent=2))
+          print(json.dumps(r),flush=True)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: radar-grid-geolocation
+          path: radar-geolocation
+          retention-days: 7
+# END: jeraldinekr-max radar grid geolocation download
