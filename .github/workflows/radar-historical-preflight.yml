@@ -1,0 +1,57 @@
+# BEGIN: jeraldinekr-max historical radar access and size preflight
+name: Historical radar access preflight
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: [.github/workflows/radar-historical-preflight.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check ten summer years without exposing credentials
+        env:
+          KMA_KEY: ${{ secrets.KMA_API_KEY }}
+        shell: python
+        run: |
+          import os, pathlib, urllib.request, urllib.parse, urllib.error, json, hashlib, gzip
+          out=pathlib.Path("radar-history-preflight"); out.mkdir()
+          key=os.environ.get("KMA_KEY","").strip()
+          if not key: raise SystemExit("KMA_API_KEY missing")
+          reports=[]
+          for year in range(2016,2026):
+              for cmp in ["hsr","cpp"]:
+                  tm=str(year)+"07151200"
+                  p={"tm":tm,"data":"bin","cmp":cmp,"authKey":key}
+                  url="https://apihub.kma.go.kr/api/typ04/url/rdr_cmp_file.php?"+urllib.parse.urlencode(p)
+                  r={"time_kst":tm,"product":cmp}
+                  try:
+                      try:
+                          with urllib.request.urlopen(url,timeout=40) as resp:
+                              raw=resp.read(32*1024*1024+1); r["http_status"]=resp.status
+                              r["content_type"]=resp.headers.get("Content-Type")
+                      except urllib.error.HTTPError as e:
+                          raw=e.read(100000); r["http_status"]=e.code
+                      r["bytes"]=len(raw); r["sha256"]=hashlib.sha256(raw).hexdigest()
+                      text=raw[:2000].decode("utf-8",errors="replace")
+                      is_error=r["http_status"]!=200 or raw.lstrip().startswith((b"<",b"{")) or len(raw)<1000
+                      r["status"]="error_or_text_response" if is_error else "binary_candidate_needs_format_validation"
+                      if is_error:
+                          r["message"]=text.replace(key,"[REDACTED]")[:500]
+                      else:
+                          (out/(tm+"-"+cmp+".bin")).write_bytes(raw)
+                      if r["http_status"] in [401,403,429]:
+                          reports.append(r); print(json.dumps(r,ensure_ascii=False)); break
+                  except Exception as e: r["error_type"]=type(e).__name__
+                  reports.append(r); print(json.dumps(r,ensure_ascii=False))
+              if reports[-1].get("http_status") in [401,403,429]: break
+          (out/"report.json").write_text(json.dumps(reports,ensure_ascii=False,indent=2),encoding="utf-8")
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: radar-history-preflight
+          path: radar-history-preflight
+          retention-days: 7
+# END: jeraldinekr-max historical radar access and size preflight
