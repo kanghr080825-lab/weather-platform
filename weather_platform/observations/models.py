@@ -30,6 +30,9 @@ class Observation(models.Model):
     precip_mm = models.FloatField("강수량(mm/h)", null=True, blank=True)
     qc_flag = models.CharField("QC", max_length=8, choices=QCFlag.choices, default=QCFlag.PASS)
     qc_notes = models.CharField("QC 내용", max_length=200, blank=True)
+    detail = models.JSONField("확장 항목", default=dict, blank=True, help_text=(
+        "AMOS 화면용 값. main/sub(끝별 2·10분 통계, RVR, 2층 운고), env(기압, WBGT, SDCON 등). "
+        "시연 데이터는 가상값이다. 내부 DB 스키마가 정해지면 열로 옮긴다."))
 
     class Meta:
         ordering = ["-obs_time"]
