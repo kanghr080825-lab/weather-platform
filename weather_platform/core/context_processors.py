@@ -12,11 +12,13 @@ MENU = [
     ("관측/실황", [
         ("전구실황", "core:home", ""),
         ("공군관측", "observations:current_af", "DB조회"),
-        ("계룡", "observations:amos_gyeryong", "AMOS"),
-        ("서산", "observations:amos_seosan", "AMOS"),
-        ("김해", "observations:amos_gimhae", "AMOS"),
-        ("광주", "observations:amos_gwangju", "AMOS"),
-        ("청주", "observations:amos_cheongju", "AMOS"),
+        ("AMOS", [
+            ("계룡", "observations:amos_gyeryong", "AMOS"),
+            ("서산", "observations:amos_seosan", "AMOS"),
+            ("김해", "observations:amos_gimhae", "AMOS"),
+            ("광주", "observations:amos_gwangju", "AMOS"),
+            ("청주", "observations:amos_cheongju", "AMOS"),
+        ]),
         ("자동기상관측", "observations:amos", "DB조회"),
         ("민간공항", "observations:current_civil", "DB조회"),
         ("지상일기도", "imagery:surface", "이미지"),
@@ -84,14 +86,17 @@ EXTRA_MENU = ("기타 화면", [
 ])
 
 def _sections(items):
-    """대메뉴 항목을 [(소분류명 또는 '', [(중메뉴, URL 이름, 비고)…])…] 로 나눈다."""
-    out = [("", [])]
+    """대메뉴 항목을 [(소분류명 또는 '', [(중메뉴, URL 이름, 비고)…])…] 로 나눈다. 항목 순서를 지킨다.
+    소분류 사이에 낀 중메뉴는 이름 없는 칸으로 따로 묶여, 소분류 앞뒤로 같은 자리에 나온다."""
+    out = []
     for item in items:
         if isinstance(item[1], list):
             out.append((item[0], list(item[1])))
+        elif out and out[-1][0] == "":
+            out[-1][1].append(item)
         else:
-            out[0][1].append(item)
-    return [s for s in out if s[1] or s[0]]  # 이름이 있는 소분류는 하위 메뉴가 아직 없어도 칸을 만든다
+            out.append(("", [item]))
+    return out
 
 
 # 구현 예정 화면 안내용: 중메뉴 → (대메뉴[ › 소분류], 비고)
