@@ -1,0 +1,49 @@
+# BEGIN: jeraldinekr-max legacy radar availability diagnosis
+name: Legacy radar archive diagnosis
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: [.github/workflows/radar-legacy-archive-check.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check alternative documented archive routes
+        env:
+          KMA_KEY: ${{ secrets.KMA_API_KEY }}
+        shell: python
+        run: |
+          import os,urllib.request,urllib.parse,urllib.error,pathlib,json,hashlib,struct,gzip
+          out=pathlib.Path("radar-legacy");out.mkdir()
+          key=os.environ["KMA_KEY"];reports=[]
+          for year in [2016,2017,2018]:
+              for kind in ["inventory","grid"]:
+                  params={"authKey":key}
+                  if kind=="inventory":
+                      path="/api/typ01/url/rdr_cmp_file_list.php";params.update(tm=str(year)+"0715",cmp="HSR",disp="1")
+                  else:
+                      path="/api/typ01/cgi-bin/url/nph-rdr_cmp1_api";params.update(tm=str(year)+"07151200",cmp="HSR",qcd="MSK",obs="ECHO",map="HB",disp="B")
+                  r={"year":year,"route":kind,"endpoint":path}
+                  try:
+                      try:
+                          with urllib.request.urlopen("https://apihub.kma.go.kr"+path+"?"+urllib.parse.urlencode(params),timeout=60) as resp:
+                              data=resp.read(32*1024*1024);r["http"]=resp.status
+                      except urllib.error.HTTPError as e:data=e.read(10000);r["http"]=e.code
+                      r["bytes"]=len(data);r["sha256"]=hashlib.sha256(data).hexdigest()
+                      if kind=="grid" and len(data)>100000 and r["http"]==200:
+                          nx,ny=struct.unpack("<hh",data[:4]);r["nx"]=nx;r["ny"]=ny;r["length_matches"]=len(data)==4+2*nx*ny
+                          if r["length_matches"]:(out/(str(year)+"-grid.bin.gz")).write_bytes(gzip.compress(data))
+                      else:r["message"]=data[:1000].decode("utf-8",errors="replace").replace(key,"[REDACTED]")
+                  except Exception as e:r["error_type"]=type(e).__name__
+                  reports.append(r);print(json.dumps(r,ensure_ascii=False))
+          (out/"report.json").write_text(json.dumps(reports,ensure_ascii=False,indent=2),encoding="utf-8")
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: radar-legacy-diagnosis
+          path: radar-legacy
+          retention-days: 7
+# END: jeraldinekr-max legacy radar availability diagnosis
