@@ -1,0 +1,48 @@
+# BEGIN: jeraldinekr-max radar gap repair
+name: Repair radar archive gaps
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: [.github/workflows/repair-radar-gap.yml]
+permissions:
+  contents: read
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Re-request failed radar time
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+        shell: python
+        run: |
+          import os,urllib.request,urllib.parse,urllib.error,pathlib,json,gzip,struct,hashlib,array,sys,collections
+          out=pathlib.Path("radar-repair");out.mkdir();tm="201606010630"
+          p={"tm":tm,"cmp":"HSR","qcd":"MSK","obs":"ECHO","map":"HB","disp":"B","authKey":os.environ["KMA_API_KEY"]}
+          r={"requested_time_kst":tm,"product":"HSR","qcd":"MSK","attempts":[]}
+          for i in range(3):
+              try:
+                  try:
+                      with urllib.request.urlopen("https://apihub.kma.go.kr/api/typ01/cgi-bin/url/nph-rdr_cmp1_api?"+urllib.parse.urlencode(p),timeout=60) as resp:b=resp.read(14*1024**2);http=resp.status
+                  except urllib.error.HTTPError as e:http=e.code;b=e.read(10000)
+                  r["attempts"].append({"http":http,"bytes":len(b)})
+                  if http in [401,403,429]:r["status"]="provider_http_"+str(http);break
+                  if http!=200 or len(b)<4:continue
+                  nx,ny=struct.unpack("<hh",b[:4])
+                  if nx<=0 or ny<=0 or len(b)!=4+nx*ny*2:continue
+                  values=array.array("h",b[4:])
+                  if sys.byteorder!="little":values.byteswap()
+                  counts=collections.Counter(values);g=gzip.compress(b,compresslevel=6,mtime=0)
+                  name=tm+".hsr.grid.bin.gz";(out/name).write_bytes(g)
+                  r.update(status="downloaded",file=name,nx=nx,ny=ny,source_bytes=len(b),gzip_bytes=len(g),sha256=hashlib.sha256(b).hexdigest(),gzip_sha256=hashlib.sha256(g).hexdigest(),outside_coverage_cells=counts.get(-30000,0),no_echo_cells=counts.get(-25000,0))
+                  break
+              except Exception as e:r["attempts"].append({"error_type":type(e).__name__})
+          r.setdefault("status","request_failed")
+          (out/"manifest.jsonl").write_text(json.dumps(r)+"\n")
+          print(json.dumps(r),flush=True)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: radar-gap-repair-${{ github.run_id }}
+          path: radar-repair
+          retention-days: 7
+# END: jeraldinekr-max radar gap repair
