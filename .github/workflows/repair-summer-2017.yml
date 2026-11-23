@@ -1,0 +1,33 @@
+# BEGIN: jeraldinekr-max | repair 2017 summer request gaps
+name: Repair 2017 summer request gaps
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: ['.github/workflows/repair-summer-2017.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+      COLLECT_YEAR: '2017'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: summer-observations-2017
+          run-id: 45087577790
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: seed
+      - run: python experiments/summer-2017-2025/repair_summer.py --seed seed/summer-2017.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: summer-observations-2017-repair
+          path: summer-2017-repair.zip
+          retention-days: 7
+          compression-level: 0
+# END: jeraldinekr-max | repair 2017 summer request gaps
