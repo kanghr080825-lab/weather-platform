@@ -1,0 +1,48 @@
+# BEGIN: jeraldinekr-max radar access diagnosis
+name: Diagnose radar 403 response
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: [.github/workflows/diagnose-radar-403-case14.yml]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Compare failed and previously successful radar requests
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+        shell: python
+        run: |
+          # BEGIN: jeraldinekr-max diagnose radar 403 without exposing credentials
+          import os,urllib.request,urllib.parse,urllib.error,json,time,re,pathlib
+          key=os.environ["KMA_API_KEY"].strip();rows=[]
+          for tm in ["202508251020","202507170000"]:
+              start=time.monotonic()
+              p=urllib.parse.urlencode({"tm":tm,"data":"bin","cmp":"hsr","authKey":key})
+              row={"time_kst":tm}
+              try:
+                  try:
+                      with urllib.request.urlopen("https://apihub.kma.go.kr/api/typ04/url/rdr_cmp_file.php?"+p,timeout=30) as r:
+                          b=r.read(2048);row["http"]=r.status
+                  except urllib.error.HTTPError as e:
+                      b=e.read(4096);row["http"]=e.code
+                      row["retry_after"]=e.headers.get("Retry-After")
+                  row["gzip_magic"]=b[:2]==b"\x1f\x8b"
+                  if row["http"]!=200 or not row["gzip_magic"]:
+                      text=b.decode("utf-8",errors="replace").replace(key,"[REDACTED]")
+                      text=re.sub(r"(?i)(authKey|serviceKey|token)[= :]+[^\\s&<>]+",r"\1=[REDACTED]",text)
+                      text=re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+","[EMAIL]",text)
+                      row["error_response"]=text[:1500]
+              except Exception as e:row["error_type"]=type(e).__name__
+              row["seconds"]=round(time.monotonic()-start,3);rows.append(row);print(json.dumps(row,ensure_ascii=False),flush=True)
+              time.sleep(2)
+          pathlib.Path("radar-403-diagnosis.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2))
+          # END: jeraldinekr-max diagnose radar 403 without exposing credentials
+      - uses: actions/upload-artifact@v4
+        with:
+          name: radar-403-diagnosis-${{ github.run_id }}
+          path: radar-403-diagnosis.json
+# END: jeraldinekr-max radar access diagnosis
