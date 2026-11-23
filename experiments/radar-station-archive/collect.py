@@ -46,8 +46,8 @@ try:
             r.update(file=name,sha256=hashlib.sha256(b).hexdigest(),gzip_sha256=hashlib.sha256(compressed).hexdigest(),raw_rows=len(records),gzip_bytes=len(compressed))
             if not records:r["status"]="valid_empty_response";break
             if any(len(row)!=7 for row in records):r["status"]="invalid_schema";break
-            canonical=int(stamp);wrapped=canonical%(2**32)
-            if any(int(row[0].strip()) not in (canonical,wrapped) for row in records):r["status"]="time_code_mismatch";break
+            canonical=int(stamp);wrapped=canonical%(2**32);signed=wrapped if wrapped<2**31 else wrapped-2**32
+            if any(int(row[0].strip()) not in (canonical,wrapped,signed) for row in records):r["status"]="time_code_mismatch";break
             if any(row[2].strip()!=product or row[3].strip()!="EXT" for row in records):r["status"]="product_mismatch";break
             ids=[int(row[1].strip()) for row in records]
             if len(ids)!=len(set(ids)):r["status"]="duplicate_station_ids";break
@@ -61,7 +61,7 @@ try:
                 else:coverage="other_negative_value";value=""
                 counts[coverage]+=1
                 if sid in active:
-                    encoding="canonical" if int(row[0])==canonical else "unsigned32_recovered_from_validated_request"
+                    encoding="canonical" if int(row[0])==canonical else ("signed32_recovered_from_validated_request" if int(row[0])<0 else "unsigned32_recovered_from_validated_request")
                     writer.writerow([tm.isoformat()+"+09:00",row[0].strip(),encoding,sid,product,"EXT",row[4].strip(),value,"dBZ" if product=="HSR" else "mm/h",row[5].strip(),coverage])
                     selected_count+=1;counts["selected_station_rows"]+=1
             r.update(status="downloaded",station_count=len(ids),quality_counts=dict(counts),absent_target_stations=sorted(active-set(ids)))
@@ -78,6 +78,6 @@ try:
 finally:feature.close()
 progress={"scope":"National HSR/HSP EXT station values, 2016-2025 JJA KST, 10-minute requests","next_time_kst":tm.isoformat(),"next_product":products[pi],"budget_day_kst":today,"daily_bytes":used_bytes+received,"daily_calls":used_calls+calls,"last_batch_bytes":received,"last_batch_calls":calls,"last_batch_success":sum(r["status"]=="downloaded" for r in rows),"selected_station_rows":selected_count,"last_batch_failed":[{"tm":r["requested_time_kst"],"product":r["product"],"status":r["status"]} for r in rows if r["status"]!="downloaded"],"prior_failed":state.get("prior_failed",[])+state.get("last_batch_failed",[]),"stop_reason":reason,"last_run":os.environ.get("GITHUB_RUN_ID"),"complete":tm.year>2025}
 (root/"progress.json").write_text(json.dumps(progress,indent=2))
-(root/"README.txt").write_text("Partial sequential HSR/HSP national station archive. Original gzip responses are byte-preserved, including provider time-code defects. Derived timestamps are restored only when every returned code matches the requested canonical time or its unsigned 32-bit representation. HSR values dBZ, HSP values mm/h. Source -250 means no echo (derived 0), -300 means outside radar coverage (derived missing). Other negative values require review. These are radar-estimated input features, not future precipitation ground truth or verified forecast skill. Station availability and missing source rows are explicit in manifests.")
+(root/"README.txt").write_text("Partial sequential HSR/HSP national station archive. Original gzip responses are byte-preserved, including provider time-code defects. Derived timestamps are restored only when every returned code matches the requested canonical time or its signed/unsigned 32-bit representation. HSR values dBZ, HSP values mm/h. Source -250 means no echo (derived 0), -300 means outside radar coverage (derived missing). Other negative values require review. These are radar-estimated input features, not future precipitation ground truth or verified forecast skill. Station availability and missing source rows are explicit in manifests.")
 print(json.dumps(progress),flush=True)
 # END: jeraldinekr-max national station radar archive collector
