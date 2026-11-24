@@ -1,0 +1,69 @@
+name: "[실험·CPTP] 2025년 7월 오산 연직관측 보강"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/experiment-cptp-july-upperair-backfill.yml]
+permissions:
+  contents: read
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      KMA_AUTH: ${{ secrets.KMA_API_KEY || secrets.KMA_AUTH_KEY || secrets.KMA_APIHUB_KEY }}
+    steps:
+      - name: Retrieve July 2025 Osan vertical profiles and validate coverage
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os,pathlib,datetime,urllib.parse,urllib.request,json,re,time,collections
+          key=os.environ.get('KMA_AUTH','').strip()
+          report={'station':'47122','period':'2025-07-01 through 2025-07-31','api':'https://apihub.kma.go.kr/api/typ01/url/kma_upp.php','credential_configured':bool(key),'daily':[],'profile_times_utc':[],'warnings':[]}
+          output=pathlib.Path('output');output.mkdir(exist_ok=True)
+          if not key:
+            report['warnings'].append('No KMA credential found in KMA_API_KEY, KMA_AUTH_KEY, KMA_APIHUB_KEY. No request attempted.')
+          else:
+            profiles=collections.Counter()
+            for day in range(1,32):
+              date=datetime.date(2025,7,day)
+              start=date.strftime('%Y%m%d')+'0000'
+              end=date.strftime('%Y%m%d')+'2359'
+              params={'tm1':start,'tm2':end,'stn':'47122','help':'0','authKey':key}
+              url=report['api']+'?'+urllib.parse.urlencode(params)
+              item={'date':date.isoformat(),'profile_times_utc':[]}
+              try:
+                req=urllib.request.Request(url,headers={'User-Agent':'weather-platform-cptp-research/1.0'})
+                with urllib.request.urlopen(req,timeout=20) as resp:
+                  raw=resp.read(8_000_000);item['http_status']=resp.status;item['response_bytes']=len(raw)
+                s=raw.decode('utf-8-sig',errors='replace')
+                rows=[]
+                for line in s.splitlines():
+                  x=line.split()
+                  if len(x)==9 and re.fullmatch(r'\d{12}',x[0]) and x[1]=='47122':
+                    try:
+                      tm=datetime.datetime.strptime(x[0],'%Y%m%d%H%M')
+                      if tm.date()!=date:continue
+                      rows.append(line);profiles[x[0]]+=1
+                    except ValueError:pass
+                item['valid_vertical_level_rows']=len(rows)
+                item['profile_times_utc']=sorted({line.split()[0] for line in rows})
+                if rows:(output/(date.strftime('%Y%m%d')+'.txt')).write_text('\n'.join(rows)+'\n')
+                elif raw:
+                  item['response_excerpt']=re.sub(r'(?i)(authkey|servicekey)\s*[=:]\s*[^\s&]+',r'\1=[REDACTED]',s[:160])
+              except Exception as e:item['error']=str(e)[:240]
+              report['daily'].append(item)
+              time.sleep(0.25)
+            report['profile_times_utc']=sorted(profiles)
+            report['profile_level_counts']=dict(sorted(profiles.items()))
+            report['unique_profile_count']=len(profiles)
+            report['days_with_profiles']=sum(bool(x.get('profile_times_utc')) for x in report['daily'])
+          (output/'july-upperair-backfill-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k not in ('daily','profile_level_counts')},ensure_ascii=False,indent=2))
+          print('DAILY SUMMARY',json.dumps([{k:v for k,v in x.items() if k not in ('response_excerpt',)} for x in report['daily']],ensure_ascii=False)[:16000])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experiment-cptp-july-upperair-backfill
+          path: output/
+          retention-days: 14
