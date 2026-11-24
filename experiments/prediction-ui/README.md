@@ -38,8 +38,8 @@ ASOS 원본 도움말의 IR3 무강수 표기가 명확할 때만 음수 강수�
 
 ## 활성화에 남은 항목
 1. 저장소 Secret KMA_API_KEY는 기존 것을 사용합니다. Google Drive 자동 인증용 GOOGLE_DRIVE_CREDENTIALS_JSON은 아직 없습니다. 허용된 전용 폴더에 접근할 사용자 OAuth 또는 공유드라이브 서비스계정 인증을 GitHub Secrets로 설정해야 합니다. 키 값은 채팅·코드에 넣지 마세요.
-2. .github/workflows/weather-hourly-plan1.yml의 예약은 기본 브랜치에 그 파일이 있어야 실행됩니다. main을 수정하지 말라는 지시를 유지하고 있으므로 현재 시험 브랜치에만 준비했으며 시간별 작업은 아직 활성화하지 않았습니다. 승인 시 예약 파일1개만 별도 PR로 main에 추가하고 실제 실행 코드는 시험 브랜치를 checkout하도록 할 수 있습니다. GitHub 예약은 지연될 수 있어 정확한 정각 실행을 보장하지 않습니다.
-3. 실제 홈페이지는 해당 Render 서비스에 이 통합 브랜치를 배포하고 WEATHER_GITHUB_TOKEN(해당 저장소 Contents읽기/쓰기·Actions읽기)을 서버에 설정해야 합니다. 현재 계정에는 기상 서비스가 보이지 않아 Render 변경은 하지 않았습니다.
+2. .github/workflows/weather-hourly-plan1.yml의 예약은 기본 브랜치에 그 파일이 있어야 실행됩니다. main 반영 시 예약 작업이 활성화되고 main 소스를 사용합니다. Drive 인증 Secret이 없으면 원인과 함께 실패를 보고합니다. GitHub 예약은 지연될 수 있어 정확한 정각 실행을 보장하지 않습니다.
+3. 실제 홈페이지는 해당 Render 서비스에 main을 배포하고 WEATHER_GITHUB_TOKEN(해당 저장소 Contents읽기/쓰기·Actions읽기)을 서버에 설정해야 합니다. 현재 계정에는 기상 서비스가 보이지 않아 Render 변경은 하지 않았습니다.
 
 원본API 활용신청이 없는 경우 HTTP403을 보고하고 중단합니다. 재시도는 통신 오류와 일부5xx만 제한적으로 합니다. 모인 자료가 없는데 재학습 성공으로 표시하지 않습니다.
 

@@ -1,6 +1,6 @@
 # BEGIN: jeraldinekr-max hourly plan1 data collection and guarded learning
 # GitHub schedules run only when this workflow exists on the default branch.
-# No main change is made by adding this file to the integration test branch.
+# The hourly worker uses the deployed main source.
 name: Hourly weather plan1 collection and learning
 on:
   schedule:
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: codex/lightning-homepage-integration-20261124
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

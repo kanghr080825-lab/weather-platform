@@ -28,7 +28,7 @@ class LightningPageTests(TestCase):
         links = [item for mode in MODES.values() for _, _, items in mode['menu'] for item in items]
         lightning = [link for link in links if link[0] == '낙뢰예측모델']
         self.assertEqual(lightning, [('낙뢰예측모델', 'core:planned', ('lightning',))])
-        response = self.client.get(reverse('core:planned', args=['analog-chart']))
+        response = self.client.get(reverse('core:planned', args=['ai-model']))
         self.assertContains(response, '화면 준비 중')
 
     def test_homepage_menu_and_same_origin_frame(self):
