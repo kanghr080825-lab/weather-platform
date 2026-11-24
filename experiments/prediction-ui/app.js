@@ -1,46 +1,97 @@
-// BEGIN: jeraldinekr-max prediction frontend
+// BEGIN: jeraldinekr-max lightning prediction frontend
 'use strict';
-// Illustrative fixtures only. Replace through a validated backend response before deployment.
-const fixtures = {
-  seoul: { name: '서울 · 108', rain: 78, lightning: 64, trend: [[52,28],[68,46],[78,64],[65,48],[43,23]], brief: '우산과 함께,<br>낙뢰도 살펴보세요.' },
-  suwon: { name: '수원 · 119', rain: 62, lightning: 38, trend: [[35,14],[48,25],[62,38],[72,44],[58,31]], brief: '비가 올 가능성,<br>미리 살펴보세요.' },
-  daejeon: { name: '대전 · 133', rain: 34, lightning: 16, trend: [[20,7],[25,10],[34,16],[42,22],[30,14]], brief: '변하는 하늘을,<br>꾸준히 확인하세요.' },
-  busan: { name: '부산 · 159', rain: 86, lightning: 72, trend: [[65,40],[76,58],[86,72],[80,61],[67,42]], brief: '비와 낙뢰 가능성,<br>함께 확인하세요.' }
-};
-let currentLayer = 'rain';
+let horizon = 30;
+let activeForecasts = forecastData;
+let latestMetadata = null;
+function clock(value){return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(value));}
+function dateTime(value){return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(value))+' KST';}
+const names = {'108':'서울','119':'수원','133':'대전','159':'부산'};
+const ranges = [ ['0–30km','0_30km',['78.9% / 43.6%','71.9% / 39.5%']], ['30–50km','30_50km',['83.8% / 47.4%','77.5% / 43.8%']], ['50km 이내 전체','within50km',['82.1% / 36.3%','75.8% / 37.1%']] ];
+function percent(value) { if(value === undefined || value === null || value === '' || !Number.isFinite(Number(value))) return '자료 없음'; const n=Number(value)*100; return n>0 && n<0.1 ? '0.1% 미만' : n.toFixed(1)+'%'; }
 function render() {
-  const data = fixtures[document.querySelector('#station').value];
-  for (const key of ['rain', 'lightning']) {
-    document.querySelector(`#${key}-value`).textContent = data[key];
-    document.querySelector(`#${key}-meter`).style.width = `${data[key]}%`;
-    document.querySelector(`#${key}-level`).textContent = data[key] >= 60 ? '높음' : data[key] >= 30 ? '보통' : '낮음';
-  }
-  document.querySelector('#brief-title').innerHTML = data.brief;
-  document.querySelector('#brief').textContent = `${data.name.split(' · ')[0]} 지점의 화면 설계용 예시입니다. 실제 행동 판단에는 기상청 특보와 최신 관측을 확인하세요.`;
-  document.querySelector('#map-station').textContent = data.name;
-  document.querySelector('#map-title').textContent = `${data.name} ${currentLayer === 'rain' ? '강수' : '낙뢰'} 시연 개략도. 실제 좌표 지도 아님.`;
-  document.querySelector('#weather-blobs').style.opacity = String(data[currentLayer] / 100);
-  document.querySelector('#hourly-chart').innerHTML = data.trend.map((pair, index) => `<div class="chart-column"><div class="bar-pair" role="img" aria-label="${13 + index}시 시연 강수 ${pair[0]}%, 낙뢰 ${pair[1]}%"><i style="height:${pair[0]}%"><b>${pair[0]}</b></i><i style="height:${pair[1]}%"><b>${pair[1]}</b></i></div><small>${13 + index}:00</small></div>`).join('');
+ const station=document.querySelector('#station').value;
+ const data=activeForecasts[station];
+ // Only explicit backend decisions suppress probabilities. Never infer non-occurrence from missing data or rounded zero.
+ const value=(minutes,key)=>{
+  const probability=data?.['probability_'+minutes+'m_'+key];
+  const display=percent(probability);
+  if(display==='자료 없음') return display;
+  const overall=data?.['occurrence_'+minutes+'m_within50km'];
+  const local=data?.['occurrence_'+minutes+'m_'+key];
+  return overall===false || local===false ? '-' : display;
+ };
+ document.querySelector('#location').textContent=names[station]+' 주변';
+ document.querySelector('#diagram-station').textContent=names[station];
+ const latitude=Number(data?.latitude),longitude=Number(data?.longitude);
+ const hasCoordinates=Number.isFinite(latitude)&&Number.isFinite(longitude)&&Math.abs(latitude)<=90&&Math.abs(longitude)<=180;
+ const marker=document.querySelector('#station-marker');
+ marker.setAttribute('visibility',hasCoordinates?'visible':'hidden');
+ document.querySelector('#map-unavailable').hidden=hasCoordinates;
+ if(hasCoordinates){
+  marker.setAttribute('transform','translate('+((longitude-123)*48)+','+((43.5-latitude)*60)+')');
+  document.querySelector('#marker-label').textContent=names[station];
+ }
+
+ const reference=latestMetadata?.prediction_time || '2025-08-13T03:00:00+09:00';
+ document.querySelector('#window').textContent=clock(reference)+'–'+clock(new Date(new Date(reference).getTime()+horizon*60000))+' 동안';
+ document.querySelector('#prediction-time').textContent=dateTime(reference);
+ document.querySelector('#data-mode').textContent=latestMetadata?'현시점 요청 · 시험 예측':'과거 예측 시연';
+ document.querySelector('#radar-time').textContent=latestMetadata?'사용 레이더 '+clock(latestMetadata.radar_time)+' 관측 · '+clock(latestMetadata.calculated_at)+' 계산':'과거 시험 자료';
+ const occurrence=data?.['occurrence_'+horizon+'m_within50km'];
+ const totalProbability=percent(data?.['probability_'+horizon+'m_within50km']);
+ const verdict=totalProbability==='자료 없음'?'예측 정보 없음':occurrence===true?'낙뢰발생':occurrence===false?'낙뢰미발생':'판정 대기';
+ document.querySelector('#total-verdict').textContent=verdict;
+ document.querySelector('#total').textContent=totalProbability==='자료 없음'?'':'('+totalProbability+')';
+ document.querySelector('#inner').textContent=value(horizon,'0_30km');
+ document.querySelector('#outer').textContent=value(horizon,'30_50km');
+ const show=document.querySelector('#show-performance').checked;
+ document.querySelector('#probability-rows').innerHTML=ranges.map(([label,key,metrics])=>'<tr><th scope="row">'+label+'</th><td class="probability">'+value(30,key)+'</td><td class="performance" '+(show?'':'hidden')+'>'+metrics[0]+'</td><td class="probability">'+value(60,key)+'</td><td class="performance" '+(show?'':'hidden')+'>'+metrics[1]+'</td></tr>').join('');
+ document.querySelectorAll('thead .performance').forEach(el=>el.hidden=!show);
+ document.querySelector('#performance-note').hidden=!show;
+ document.querySelectorAll('[data-horizon]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.horizon)===horizon)));
 }
-document.querySelector('#station').addEventListener('change', render);
-document.querySelectorAll('[data-layer]').forEach(button => button.addEventListener('click', () => {
-  currentLayer = button.dataset.layer;
-  document.querySelectorAll('[data-layer]').forEach(item => {
-    item.classList.toggle('selected', item === button);
-    item.setAttribute('aria-pressed', String(item === button));
-  });
-  document.querySelector('#map-lightning').setAttribute('visibility', currentLayer === 'lightning' ? 'visible' : 'hidden');
-  document.querySelector('#legend-title').textContent = currentLayer === 'rain' ? '강수 가능성' : '낙뢰 가능성';
-  render();
-}));
-let toastTimer;
-document.querySelector('#refresh').addEventListener('click', () => {
-  render();
-  const toast = document.querySelector('#toast');
-  toast.textContent = '시연 자료를 다시 표시했습니다. 실제 자료를 조회하지 않았습니다.';
-  toast.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('show'), 3500);
+document.querySelector('#station').addEventListener('change',render);
+document.querySelector('#show-performance').addEventListener('change',render);
+document.querySelectorAll('[data-horizon]').forEach(button=>button.addEventListener('click',()=>{horizon=Number(button.dataset.horizon);render();}));
+document.querySelector('#explain').addEventListener('click',()=>document.querySelector('#help').showModal());
+document.querySelector('#close-help').addEventListener('click',()=>document.querySelector('#help').close());
+const currentButton=document.querySelector('#current-button');
+currentButton.addEventListener('click',async()=>{
+ const status=document.querySelector('#current-status');
+ if(location.protocol==='file:'){
+  status.textContent='현시점 예측은 로컬 연결 화면(http://127.0.0.1:8765)에서 실행해 주세요. 파일 화면에서는 API 키 없이 과거 자료만 볼 수 있습니다.';
+  return;
+ }
+ currentButton.disabled=true;
+ status.textContent='최신 자료를 요청합니다. GitHub 작업 준비를 포함해 수 분 걸릴 수 있습니다.';
+ try{
+  const apiBase=document.querySelector('meta[name="current-api"]')?.content||'/api/current';
+  const csrf=document.querySelector('meta[name="current-csrf"]')?.content;
+  const headers={'Content-Type':'application/json'};
+  if(csrf)headers['X-CSRFToken']=csrf;
+  const response=await fetch(apiBase,{method:'POST',headers,body:'{}'});
+  const request=await response.json();
+  if(!response.ok)throw new Error(request.message||'최신 예측 요청에 실패했습니다.');
+  const deadline=Date.now()+13*60*1000;
+  let complete=false;
+  while(Date.now()<deadline){
+   await new Promise(resolve=>setTimeout(resolve,4000));
+   const polled=await fetch(apiBase+'/'+encodeURIComponent(request.id),{cache:'no-store'});
+   if(!polled.ok)throw new Error('작업 상태를 확인할 수 없습니다.');
+   const job=await polled.json();
+   status.textContent=job.message||'계산 중입니다.';
+   if(job.status==='error')throw new Error(job.message);
+   if(job.status==='success'){
+    const result=job.result;
+    if(!result?.forecasts||!Number.isFinite(Date.parse(result.prediction_time))||!Number.isFinite(Date.parse(result.radar_time))||!Number.isFinite(Date.parse(result.calculated_at)))throw new Error('예측 응답 형식이 올바르지 않습니다.');
+    activeForecasts=result.forecasts;latestMetadata=result;render();
+    status.textContent='최신 시험 예측 완료 · 요청 '+clock(result.requested_at)+' / 예측 기준 '+clock(result.prediction_time)+' / 레이더 관측 '+clock(result.radar_time)+'. 발생 여부는 과거 검증 기준값을 사용한 시험 판정입니다.';
+    complete=true;break;
+   }
+  }
+  if(!complete)throw new Error('작업 대기 시간이 초과되었습니다. 잠시 후 다시 확인해 주세요.');
+ }catch(error){status.textContent=(error.message||'최신 예측에 실패했습니다.')+' 기존 표시 자료를 유지합니다.';}
+ finally{currentButton.disabled=false;}
 });
 render();
-// END: jeraldinekr-max prediction frontend
+// END: jeraldinekr-max lightning prediction frontend

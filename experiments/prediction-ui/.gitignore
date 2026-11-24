@@ -1,0 +1,5 @@
+# BEGIN: jeraldinekr-max temporary prediction storage
+.live-cache/
+live/request.json
+__pycache__/
+# END: jeraldinekr-max temporary prediction storage

@@ -1,0 +1,210 @@
+# BEGIN: jeraldinekr-max latest radar and lightning test prediction
+"""Runs only in Actions: provider key stays in GitHub Secrets, raw stays in artifacts."""
+import datetime as dt
+import gzip
+import hashlib
+import json
+import os
+import pathlib
+import struct
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+import joblib
+import numpy as np
+import pandas as pd
+from threadpoolctl import threadpool_limits
+from inference import predict_bundle
+
+HERE = pathlib.Path(__file__).resolve().parent
+OUT = pathlib.Path('live-output')
+KST = dt.timezone(dt.timedelta(hours=9))
+KEY = os.environ.get('KMA_API_KEY', '').strip()
+LEDGER = []
+
+
+class ProviderError(Exception):
+    pass
+
+
+def fetch(kind, endpoint, params, limit):
+    if not KEY:
+        raise ProviderError('GitHub Secret KMA_API_KEY is missing')
+    url = endpoint + '?' + urllib.parse.urlencode({**params, 'authKey': KEY})
+    started = time.monotonic()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'weather-platform-live-test/1.0'}), timeout=45) as response:
+            raw = response.read(limit + 1)
+    except urllib.error.HTTPError as exc:
+        # Never include exception strings: urllib exceptions may contain the key-bearing URL.
+        raise ProviderError(f'{kind}: HTTP {exc.code}; check permission/quota') from None
+    except (urllib.error.URLError, TimeoutError):
+        raise ProviderError(f'{kind}: network timeout or connection failure') from None
+    if len(raw) > limit:
+        raise ProviderError(f'{kind}: response exceeded configured size cap')
+    LEDGER.append({'kind': kind, 'params': params, 'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(), 'seconds': round(time.monotonic()-started, 3), 'received_kst': dt.datetime.now(KST).isoformat()})
+    time.sleep(1.5)
+    return raw
+
+
+def radar_frame(observed, cutoff, cache):
+    stamp = observed.strftime('%Y%m%d%H%M')
+    if stamp in cache:
+        return cache[stamp]
+    payload = fetch('radar', 'https://apihub.kma.go.kr/api/typ04/url/rdr_cmp_file.php', {'tm': stamp, 'data': 'bin', 'cmp': 'hsr'}, 4*1024**2)
+    if not payload.startswith(b'\x1f\x8b'):
+        return None
+    raw = gzip.decompress(payload)
+    if len(raw) != 1024 + 2305*2881*2 or raw[0] != 1 or struct.unpack_from('<h', raw, 1)[0] != 5 or struct.unpack_from('<4h', raw, 20) != (2305, 2881, 1, 500) or raw[18] != 1 or raw[33] != 1:
+        raise ProviderError('radar: unsupported native grid/product header')
+    actual = dt.datetime(*struct.unpack_from('<h5B', raw, 3), tzinfo=KST)
+    created = dt.datetime(*struct.unpack_from('<h5B', raw, 10), tzinfo=KST)
+    if actual != observed:
+        raise ProviderError('radar: observation timestamp mismatch')
+    path = OUT/'raw'/f'{stamp}.hsr.native.bin.gz'
+    path.write_bytes(payload)
+    cache[stamp] = (np.frombuffer(raw, dtype='<i2', offset=1024), created)
+    if created > cutoff:
+        return None
+    return cache[stamp]
+
+
+def echo_features(values, indices):
+    v = values[indices]
+    numeric = v > -20000
+    count = int(numeric.sum())
+    result = {'max_dbz': float(v[numeric].max()/100) if count else np.nan,
+              'numeric_fraction': count/len(v), 'null_fraction': float(np.mean(v == -25000)),
+              'outside_fraction': float(np.mean(v == -30000)), 'floor_fraction': float(np.mean(v == -20000)),
+              'other_below_floor_fraction': float(np.mean((v < -20000) & (v != -25000) & (v != -30000)))}
+    for threshold in [35, 45]:
+        strong = int((v >= threshold*100).sum())
+        result[f'fraction_ge{threshold}'] = strong/count if count else np.nan
+        result[f'nominal_km2_ge{threshold}'] = strong*.25 if count else np.nan
+    return result
+
+
+def lightning_events(raw, start, end):
+    text = raw.decode('euc-kr', errors='strict')
+    if '#START7777' not in text or '#END7777' not in text:
+        raise ProviderError('lightning: incomplete/unsupported response; missing data is not zero events')
+    events = {}
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith('#'):
+            continue
+        parts = line.split()
+        if len(parts) < 8 or not parts[0].isdigit():
+            raise ProviderError('lightning: unrecognized event schema')
+        try:
+            when = dt.datetime.fromisoformat(parts[1]+'T'+parts[2])
+            if when.tzinfo is None:
+                raise ValueError('timezone missing')
+            lon, lat = float(parts[5]), float(parts[6])
+            if not (-180 <= lon <= 180 and -90 <= lat <= 90):
+                raise ValueError('invalid coordinates')
+        except (ValueError, IndexError):
+            raise ProviderError('lightning: invalid timestamp/coordinates') from None
+        if start < when <= end:
+            record = (when, lon, lat)
+            if parts[0] in events and events[parts[0]] != record:
+                raise ProviderError('lightning: inconsistent duplicate event id')
+            events[parts[0]] = record
+    return list(events.values())
+
+
+def run(request):
+    clicked = dt.datetime.fromisoformat(request['requested_at']).astimezone(KST)
+    now = dt.datetime.now(KST)
+    if abs((now-clicked).total_seconds()) > 15*60:
+        raise ProviderError('Request expired; click latest again')
+    aligned = clicked.replace(minute=clicked.minute//10*10, second=0, microsecond=0)
+    cache = {}
+    frames = None
+    # Native ten-minute alignment, no silent substitution of a different lag.
+    for fallback in [0, 10, 20]:
+        anchor = aligned-dt.timedelta(minutes=fallback)
+        candidate = {}
+        for minutes, lag in [(10, 0), (20, 10), (40, 30), (70, 60)]:
+            frame = radar_frame(anchor-dt.timedelta(minutes=minutes), anchor, cache)
+            if frame is None or frame[1] > anchor:
+                break
+            candidate[lag] = frame[0]
+        if len(candidate) == 4:
+            frames = candidate
+            break
+    if frames is None:
+        raise ProviderError('Latest radar set is not yet available; existing historical result was preserved')
+    start = anchor-dt.timedelta(hours=6)
+    raw = fetch('lightning', 'https://apihub.kma.go.kr/api/typ01/url/lgt_kma_nx1.php', {'tm1': start.strftime('%Y%m%d%H%M'), 'tm2': anchor.strftime('%Y%m%d%H%M'), 'help': '0'}, 32*1024**2)
+    (OUT/'raw'/'lightning-last6h.txt').write_bytes(raw)
+    events = lightning_events(raw, start, anchor)
+    sites = json.loads((HERE/'stations.json').read_text())
+    rings = np.load(HERE/'rings.npz')
+    rows = []
+    for station, coord in sites.items():
+        row = {'STN': int(station), **coord}
+        for lag, values in frames.items():
+            for radius in [10, 30, 50]:
+                row.update({f'echo{radius}_{k}_lag{lag}': v for k, v in echo_features(values, rings[f'{station}_{radius}']).items()})
+        for radius in [10, 30, 50]:
+            for variable in ['max_dbz', 'fraction_ge35', 'fraction_ge45', 'nominal_km2_ge35']:
+                for lag in [10, 30, 60]:
+                    key = f'echo{radius}_{variable}'
+                    row[f'{key}_change{lag}'] = row[key+'_lag0']-row[f'{key}_lag{lag}']
+        counts = {(r, lag): 0 for r in [10, 30, 50] for lag in range(6)}
+        for when, lon, lat in events:
+            age = (anchor-when).total_seconds()/3600
+            lag = int(age)  # (t-lag-1h,t-lag] as in hourly training.
+            if not 0 <= lag < 6:
+                continue
+            a, b = np.deg2rad([lat, coord['latitude']])
+            distance = 2*6371.0088*np.arcsin(np.sqrt(min(1, np.sin((a-b)/2)**2+np.cos(a)*np.cos(b)*np.sin(np.deg2rad(lon-coord['longitude'])/2)**2)))
+            for radius in [10, 30, 50]:
+                if distance <= radius:
+                    counts[radius, lag] += 1
+        row.update({f'lgt{r}_lag{lag}': float(np.log1p(n)) for (r, lag), n in counts.items()})
+        rows.append(row)
+    bundle = joblib.load(HERE/'model.joblib')
+    frame = pd.DataFrame(rows)
+    if set(bundle['features'])-set(frame.columns):
+        raise ProviderError('Model feature schema mismatch')
+    with threadpool_limits(limits=2):
+        probabilities = predict_bundle(bundle, frame)
+    forecasts = {}
+    for row, probabilities_row in zip(rows, probabilities):
+        forecast = {'STN': row['STN'], 'time': anchor.isoformat(), 'longitude': row['longitude'], 'latitude': row['latitude']}
+        for target, probability in zip(bundle['target_order'], probabilities_row):
+            forecast['probability_'+target] = float(probability)
+        # Thresholds were selected on the historical validation split, not approved warning criteria.
+        for minutes in [30, 60]:
+            key = f'{minutes}m_within50km'
+            index = bundle['target_order'].index(key)
+            forecast['occurrence_'+key] = bool(probabilities_row[index] >= bundle['thresholds'][index])
+        forecasts[str(row['STN'])] = forecast
+    return {'status': 'success', 'request_id': request['id'], 'requested_at': clicked.isoformat(),
+            'prediction_time': anchor.isoformat(), 'calculated_at': dt.datetime.now(KST).isoformat(),
+            'radar_time': (anchor-dt.timedelta(minutes=10)).isoformat(), 'forecasts': forecasts,
+            'experimental': True, 'operational_probability_approved': False,
+            'threshold_policy': 'Historical validation-F1 thresholds for overall50km only; experimental, not official alerts',
+            'limitations': ['Model trained on selected summer2025 cases, not validated for all seasons or arbitrary ten-minute origins.', 'Fixed August2025 reference station coordinates.', 'Actual latest input availability can lag the button click.']}
+
+
+def main():
+    OUT.mkdir(exist_ok=True)
+    (OUT/'raw').mkdir(exist_ok=True)
+    request = json.loads((HERE/'request.json').read_text())
+    try:
+        result = run(request)
+    except Exception as exc:
+        # ProviderError strings are authored above; unexpected exception messages are never emitted.
+        result = {'status': 'error', 'request_id': request.get('id'), 'message': str(exc) if isinstance(exc, ProviderError) else f'Processing failed: {type(exc).__name__}'}
+    (OUT/'result.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
+    (OUT/'manifest.json').write_text(json.dumps(LEDGER, ensure_ascii=False, indent=2), encoding='utf-8')
+    print(json.dumps({k: v for k, v in result.items() if k in ['status', 'request_id', 'message', 'prediction_time']}, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()
+# END: jeraldinekr-max latest radar and lightning test prediction
