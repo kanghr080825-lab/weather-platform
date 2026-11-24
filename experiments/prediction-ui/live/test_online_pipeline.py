@@ -1,19 +1,47 @@
 # BEGIN: jeraldinekr-max online label and storage safety tests
 import datetime as dt
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 import numpy as np
 import pandas as pd
 from sklearn.isotonic import isotonic_regression
 from online_learning import complete_labels, train_candidates
 from plan1_runtime import coherent
-from drive_store import DriveStore
+from drive_store import DriveStore, DriveConfigurationError, parse_credentials
 
 KST = dt.timezone(dt.timedelta(hours=9))
 TARGETS = [f'{m}m_{band}' for m in [30, 60] for band in ['0_30km', '30_50km', 'within50km']]
 
 
 class OnlineSafety(unittest.TestCase):
+    def test_daily_training_requires_explicit_action(self):
+        from pipeline import retraining_due
+        for action in ['predict', None, '']:
+            self.assertFalse(retraining_due({'action': action}))
+        self.assertTrue(retraining_due({'action': 'retrain'}))
+
+    def test_password_and_client_config_are_not_drive_credentials(self):
+        for raw in ['', 'test-only-password', '{}', '{"installed":{}}', '[]']:
+            with self.assertRaises(DriveConfigurationError):
+                parse_credentials(raw)
+
+    def test_prediction_works_without_drive_and_never_claims_saved(self):
+        import tempfile
+        import pipeline
+        result = {'status': 'success', 'forecasts': {'108': {}}}
+        with tempfile.TemporaryDirectory() as out, patch.dict('os.environ', {'GOOGLE_DRIVE_CREDENTIALS_JSON': ''}), patch('pipeline.collector.run', return_value=result) as collect:
+            answer = pipeline.execute({'action': 'predict'}, out=out)
+        collect.assert_called_once()
+        self.assertEqual(answer['storage'], 'not_saved')
+        self.assertEqual(answer['training']['status'], 'scheduled_daily')
+
+    def test_daily_training_stops_without_drive_auth(self):
+        import pipeline
+        with patch.dict('os.environ', {'GOOGLE_DRIVE_CREDENTIALS_JSON': ''}), patch('pipeline.collector.run') as collect:
+            with self.assertRaises(DriveConfigurationError):
+                pipeline.execute({'action': 'retrain'})
+        collect.assert_not_called()
+
     def sample(self):
         return pd.DataFrame([{'STN': 108, 'time': pd.Timestamp('2025-08-13'), 'latitude': 37., 'longitude': 127.}])
 

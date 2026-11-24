@@ -8,17 +8,34 @@ import re
 import uuid
 
 
+class DriveConfigurationError(RuntimeError):
+    pass
+
+
+def parse_credentials(raw):
+    if not raw:
+        raise DriveConfigurationError('GitHub Secret GOOGLE_DRIVE_CREDENTIALS_JSON 설정이 필요합니다.')
+    try:
+        info = json.loads(raw)
+    except (ValueError, TypeError):
+        raise DriveConfigurationError('Drive 인증값은 비밀번호가 아닌 인증 JSON이어야 합니다.') from None
+    if not isinstance(info, dict):
+        raise DriveConfigurationError('Drive 인증 JSON은 객체 형식이어야 합니다.')
+    fields = {'authorized_user': ['client_id', 'client_secret', 'refresh_token'],
+              'service_account': ['client_email', 'private_key', 'token_uri']}
+    required = fields.get(info.get('type'))
+    if required is None or any(not isinstance(info.get(k), str) or not info[k].strip() for k in required):
+        raise DriveConfigurationError('Drive 자동접속용 최종 인증 JSON이 필요합니다. 이메일·비밀번호·클라이언트 설정 파일은 사용할 수 없습니다.')
+    return info
+
+
 class DriveStore:
     def __init__(self, config, credentials=None):
         raw = os.environ.get('GOOGLE_DRIVE_CREDENTIALS_JSON', '').strip()
-        if credentials is None and not raw:
-            raise RuntimeError('GitHub Secret GOOGLE_DRIVE_CREDENTIALS_JSON is not configured')
+        info = parse_credentials(raw) if credentials is None else None
         from google.auth.transport.requests import AuthorizedSession
         if credentials is None:
             import google.auth
-            info = json.loads(raw)
-            if info.get('type') not in ['authorized_user', 'service_account']:
-                raise ValueError('Only approved user OAuth or service account credentials are supported')
             credentials, _ = google.auth.load_credentials_from_dict(info, scopes=['https://www.googleapis.com/auth/drive'])
         self.http = AuthorizedSession(credentials)
         self.config = config

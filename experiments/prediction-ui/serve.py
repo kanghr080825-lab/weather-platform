@@ -72,7 +72,7 @@ def github(path, token, data=None, binary=False, method=None):
             raise BridgeError(f'GitHub HTTP {exc.code}') from None
     if len(content) > 64*1024**2:
         raise BridgeError('아티팩트가 테스트 다운로드 한도를 초과했습니다.')
-    return content if binary else json.loads(content)
+    return content if binary else (json.loads(content) if content else None)
 
 
 def update(job_id, **fields):
@@ -98,7 +98,7 @@ def get_job(job_id):
 def execute(job_id):
     try:
         token = github_token()
-        request = {'id': job_id, 'requested_at': dt.datetime.now(dt.timezone.utc).isoformat(), 'action': 'predict_retrain', 'trigger': 'manual'}
+        request = {'id': job_id, 'requested_at': dt.datetime.now(dt.timezone.utc).isoformat(), 'action': 'predict', 'trigger': 'manual'}
         path = 'contents/'+REQUEST_PATH
         payload = {'message': 'test: current lightning request '+job_id, 'branch': BRANCH, 'content': base64.b64encode(json.dumps(request).encode()).decode()}
         try:
