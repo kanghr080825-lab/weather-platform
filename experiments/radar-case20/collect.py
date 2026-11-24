@@ -9,12 +9,14 @@ dates=[d["date"].replace("-","") for d in selection["dates"]]
 full_plan=[date+f"{h:02d}{m:02d}" for h in range(24) for m in range(0,60,10) for date in dates]
 plan=[tm for tm in full_plan if int(tm[8:10])//6==segment]
 assert len(full_plan)==2880 and len(plan)==720
+today=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()
 prior_done=set();prior_bytes=0;blocked=None
 for path in pathlib.Path("previous").rglob("report.json"):
     r=json.loads(path.read_text())
     prior_done.update(r.get("cumulative_success_times",[]))
-    prior_bytes+=r.get("batch_received_bytes",0)
-    if r.get("provider_stop"):blocked=r["provider_stop"]
+    if r.get("budget_day_kst")==today:prior_bytes+=r.get("batch_received_bytes",0)
+    if r.get("provider_stop") and str(r.get("run_attempt","1"))==attempt:blocked=r["provider_stop"]
+assert prior_done.issubset(set(full_plan))
 session_cap=4*1024**3;batch_cap=1024**3;max_response=4*1024**2
 rows=[];received=0;start=time.monotonic();reason="segment_complete"
 if blocked:reason="previous_segment_provider_stop"
@@ -73,7 +75,7 @@ for tm in plan:
     if len(rows)%20==0:print(json.dumps({"segment":segment,"processed":len(rows),"downloaded":sum(r["status"]=="downloaded" for r in rows),"received_bytes":received}),flush=True)
 success={r["time_kst"] for r in rows if r["status"]=="downloaded"}
 done=prior_done|success
-report={"run_id":run,"run_attempt":attempt,"segment":segment,"dates_kst":dates,"interval_minutes":10,
+report={"budget_day_kst":today,"run_id":run,"run_attempt":attempt,"segment":segment,"dates_kst":dates,"interval_minutes":10,
         "global_expected":2880,"segment_expected":720,"new_success":len(success),
         "cumulative_success":len(done),"cumulative_success_times":sorted(done),
         "batch_received_bytes":received,"prior_reported_received_bytes":prior_bytes,
