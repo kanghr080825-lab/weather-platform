@@ -1,0 +1,45 @@
+name: "[실험] 레이더 CPTP 융합 v3 결측구분 및 7월 확대"
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/radar-cptp-fusion-v1-20261124]
+    paths: [.github/workflows/experiment-radar-cptp-fusion-v3-month-20261124.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  month:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: experiment-osan-sixday-radar-cptp-benchmark
+          run-id: 45349220739
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/benchmark
+      - uses: actions/download-artifact@v4
+        with:
+          name: experiment-osan-cptp-score-recovery
+          run-id: 45348794076
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/cptp
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 pyproj==3.7.2
+      - run: python -m unittest discover -s experiments/radar_cptp_fusion_v3 -p 'test_*.py' -v
+      - name: Recollect monthly lightning and evaluate eligible common dates
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+        run: python experiments/radar_cptp_fusion_v3/evaluate.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: radar-cptp-fusion-v3-month-${{ github.run_id }}-${{ github.run_attempt }}
+          path: fusion-output/
+          retention-days: 90
+          overwrite: false
