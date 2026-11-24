@@ -179,3 +179,10 @@ class EndToEndTests(TestCase):
                      "forecasts:warnings", "imagery:radar", "operations:impact", "operations:sun", "operations:pirep",
                      "knowledge:search", "knowledge:board", "review:list", "assistant:history"]:
             self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
+
+    def test_lightning_model_is_under_model_menu(self):
+        self.client.force_login(self.user)
+        r = self.client.get(reverse("core:planned", args=["lightning"]))
+        self.assertEqual(r.status_code, 200)
+        groups = {g["title"]: [link["label"] for link in g["links"]] for g in r.context["MENU"]}
+        self.assertIn("낙뢰예측모델", groups["기상모델"])
