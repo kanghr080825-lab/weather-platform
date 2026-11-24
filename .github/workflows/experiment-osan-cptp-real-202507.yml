@@ -1,0 +1,136 @@
+name: "[실험] 오산 2025-07 CPTP 실제 계산 및 낙뢰 검증"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/experiment-osan-cptp-real-202507.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  calculate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: experiment-cptp-july-upperair-verified-backfill
+          run-id: 45345122379
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/soundings
+      - uses: actions/download-artifact@v4
+        with:
+          name: kma-lightning-2025-07
+          run-id: 44887319871
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/lightning
+      - name: Install MetPy
+        run: pip install 'metpy>=1.6,<2' numpy scipy
+      - name: Calculate actual CPTP from 31 Osan soundings
+        shell: bash
+        run: |
+          mkdir -p output
+          cat > /tmp/cptp.py <<'PY'
+          import pathlib,datetime,math,gzip,json,csv,warnings
+          import numpy as np
+          import metpy.calc as mp
+          from metpy.units import units
+          from zoneinfo import ZoneInfo
+          warnings.filterwarnings('ignore')
+          def dist(lat,lon):
+            a,b=map(math.radians,(37.0906,lat));dy=math.radians(lat-37.0906);dx=math.radians(lon-127.0297)
+            v=math.sin(dy/2)**2+math.cos(a)*math.cos(b)*math.sin(dx/2)**2
+            return 12742*math.asin(min(1,math.sqrt(v)))
+          events={}
+          for f in pathlib.Path('input/lightning').rglob('*.gz'):
+            with gzip.open(f,'rt',errors='replace') as h:
+              for line in h:
+                x=line.split()
+                if len(x)<7 or not x[0].isdigit():continue
+                try:
+                  t=datetime.datetime.fromisoformat(x[1]+'T'+x[2])
+                  lon,lat=float(x[5]),float(x[6])
+                  if dist(lat,lon)<=50:events[x[0]]=(t,lat,lon)
+                except (ValueError,IndexError):pass
+          records=[]
+          for f in sorted(pathlib.Path('input/soundings').glob('*.txt')):
+            date=f.name[:8]
+            obs=datetime.datetime.strptime(date+'0900','%Y%m%d%H%M').replace(tzinfo=ZoneInfo('Asia/Seoul'))
+            levels={}
+            for line in f.read_text().splitlines():
+              x=line.split()
+              if len(x)<7:continue
+              try:p,t,td=float(x[2]),float(x[4]),float(x[5])
+              except ValueError:continue
+              if 50<=p<=1050 and -120<t<55 and -130<td<=t+0.2:levels[p]=(t,td)
+            out={'date':date,'levels':len(levels),'CPTP':None,'CAPE_0_to_minus20_Jkg':None,'EL_temperature_C':None,'LCL_temperature_C':None,'MUCAPE_Jkg':None,'predicted':None,'observed_lightning_09_to_15':None,'error':None}
+            try:
+              if len(levels)<15:raise ValueError('Insufficient complete pressure/temperature/dewpoint levels')
+              vals=sorted(levels.items(),reverse=True)
+              p=np.array([a for a,b in vals])*units.hPa
+              T=np.array([b[0] for a,b in vals])*units.degC
+              Td=np.array([b[1] for a,b in vals])*units.degC
+              # Most unstable parcel: select highest equivalent potential temperature within lowest 300 hPa
+              theta=mp.equivalent_potential_temperature(p,T,Td).to('kelvin').magnitude
+              eligible=np.where(p.magnitude>=p.magnitude[0]-300)[0]
+              k=int(eligible[np.nanargmax(theta[eligible])])
+              pp,tt,dd=p[k:],T[k:],Td[k:]
+              prof=mp.parcel_profile(pp,tt[0],dd[0])
+              lcl_p,lcl_t=mp.lcl(pp[0],tt[0],dd[0])
+              el_p,el_t=mp.el(pp,tt,dd,prof)
+              cape,cin=mp.cape_cin(pp,tt,dd,prof)
+              out['MUCAPE_Jkg']=round(float(cape.to('joule/kilogram').magnitude),2)
+              out['LCL_temperature_C']=round(float(lcl_t.to('degC').magnitude),2)
+              if not np.isfinite(el_p.magnitude):raise ValueError('No equilibrium level')
+              out['EL_temperature_C']=round(float(el_t.to('degC').magnitude),2)
+              # Integrate positive buoyancy energy in environmental 0 to -20 degC layer using pressure log spacing
+              ppn=pp.to('pascal').magnitude;env=tt.to('kelvin').magnitude;par=prof.to('kelvin').magnitude
+              total=0.
+              for j in range(len(ppn)-1):
+                if ppn[j]<=ppn[j+1]:continue
+                a,b=env[j]-273.15,env[j+1]-273.15
+                # Clip each segment to the environment temperature band
+                cuts=[0.,1.]
+                for boundary in (0.,-20.):
+                  if a!=b:
+                    q=(boundary-a)/(b-a)
+                    if 0<q<1:cuts.append(q)
+                cuts.sort()
+                for lo,hi in zip(cuts[:-1],cuts[1:]):
+                  mid=(lo+hi)/2
+                  if not -20<=a+(b-a)*mid<=0:continue
+                  def integrand(frac):
+                    tv=env[j]+(env[j+1]-env[j])*frac
+                    pv=par[j]+(par[j+1]-par[j])*frac
+                    return max(0.,pv/tv-1)
+                  # R_d * integral((Tparcel-Tenv)/Tenv) d(ln pressure)
+                  total+=287.05*(integrand(lo)+integrand(hi))/2*(hi-lo)*math.log(ppn[j]/ppn[j+1])*(env[j]+env[j+1])/2
+              out['CAPE_0_to_minus20_Jkg']=round(total,2)
+              out['CPTP']=round(max(0.,(-19.-out['EL_temperature_C'])*(total-100.)/100.) if out['LCL_temperature_C']>-10 and out['EL_temperature_C']<=-20 else 0.,3)
+              out['predicted']=out['CPTP']>=1
+            except Exception as e:out['error']=str(e)[:250]
+            # Only days with an actual hourly archive coverage 09-15 can be scored.
+            hours={int(q.name[17:19]) for q in pathlib.Path('input/lightning').rglob('lightning_2025*.txt.gz') if q.name.startswith('lightning_'+date)}
+            if set(range(9,15)).issubset(hours):
+              out['observed_lightning_09_to_15']=any(obs<=v[0]<obs+datetime.timedelta(hours=6) for v in events.values())
+            records.append(out)
+          valid=[r for r in records if r['predicted'] is not None and r['observed_lightning_09_to_15'] is not None]
+          counts={k:0 for k in ('TP','FP','FN','TN')}
+          for r in valid:
+            a=r['predicted'];b=r['observed_lightning_09_to_15']
+            counts['TP' if a and b else 'FP' if a else 'FN' if b else 'TN']+=1
+          tp,fp,fn=counts['TP'],counts['FP'],counts['FN']
+          summary={'soundings':len(records),'computed_CPTP':sum(r['CPTP'] is not None for r in records),'scored_days':len(valid),'counts':counts,'POD':tp/(tp+fn) if tp+fn else None,'FAR':fp/(tp+fp) if tp+fp else None,'CSI':tp/(tp+fp+fn) if tp+fp+fn else None,'warning':'CPTP is 09KST daily sounding, validated against 09-15KST 50km lightning where all 6 hourly files present. Radar experiment uses 5min observations and is NOT comparable without matching same day/6h temporal horizon. Numerical integration approximates most-unstable CAPE in 0 to -20 C layer.'}
+          pathlib.Path('output/cptp-summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
+          with open('output/cptp-daily.csv','w',newline='') as f:
+            w=csv.DictWriter(f,fieldnames=records[0].keys());w.writeheader();w.writerows(records)
+          print('RESULT',json.dumps(summary,ensure_ascii=False))
+          print('DAILY',json.dumps(records[:8],ensure_ascii=False))
+          PY
+          python /tmp/cptp.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: experiment-osan-cptp-real-202507
+          path: output/
+          retention-days: 30
