@@ -1,0 +1,49 @@
+name: "[실험] 오산 CMX 이진자료 구조·dBZ 변환 검증"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/experiment-osan-cmx-binary-audit.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: experiment-osan-cmx-20250701
+          run-id: 45345993444
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs/cmx
+      - name: Inspect gzip and KMA composite binary headers without assuming reflectivity scaling
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib,gzip,json,collections,struct,re,statistics
+          root=pathlib.Path('inputs/cmx')
+          files=sorted(root.rglob('*.bin'))
+          out=pathlib.Path('output');out.mkdir(exist_ok=True)
+          samples=[];sizes=[];errors=[];prefixes=collections.Counter()
+          for i,p in enumerate(files):
+            try:
+              blob=p.read_bytes()
+              if blob[:2]!=b'\x1f\x8b':raise ValueError('not gzip')
+              raw=gzip.decompress(blob)
+              sizes.append(len(raw));prefixes[raw[:8].hex()]+=1
+              if i in (0,len(files)//2,len(files)-1) or p.stem=='202507010900':
+                samples.append({'file':p.name,'compressed_bytes':len(blob),'uncompressed_bytes':len(raw),'header_hex_128':raw[:128].hex(),'header_ascii_128':''.join(chr(x) if 32<=x<=126 else '.' for x in raw[:128]),'first_16_uint16_le':list(struct.unpack('<16H',raw[:32])) if len(raw)>=32 else [],'first_16_uint16_be':list(struct.unpack('>16H',raw[:32])) if len(raw)>=32 else [],'first_16_int32_le':list(struct.unpack('<16i',raw[:64])) if len(raw)>=64 else []})
+            except Exception as e:errors.append({'file':p.name,'error':str(e)[:150]})
+          report={'input_files':len(files),'gzip_decoded':len(sizes),'gzip_errors':errors[:20],'uncompressed_min_bytes':min(sizes) if sizes else None,'uncompressed_max_bytes':max(sizes) if sizes else None,'uncompressed_size_frequencies':collections.Counter(sizes).most_common(12),'header_prefix_frequencies':prefixes.most_common(12),'samples':samples,'dbz_conversion_verified':False,'grid_geolocation_verified':False,'model_inference_performed':False,'next_required':'Verify official KMA binary header specification, grid projection, no-data codes, scale/offset and timestamps before extracting Osan reflectivity or running ThresholdDetector.'}
+          (out/'cmx-binary-audit.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          if not files or errors:raise SystemExit('Missing or invalid gzip files')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: experiment-osan-cmx-binary-audit
+          path: output/
+          retention-days: 14
