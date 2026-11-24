@@ -1,0 +1,54 @@
+name: "[실험·CPTP] 낙뢰·연직관측 형식 및 시공간 확인"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/experiment-cptp-observation-format-check.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kma-lightning-2025-07
+          run-id: 44887319871
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: observations/lightning-july
+      - uses: actions/download-artifact@v4
+        with:
+          name: radiosonde-diagnosis
+          run-id: 44443964819
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: observations/radiosonde
+      - name: Inspect real records without exposing API credentials
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib,json,re,csv,collections
+          root=pathlib.Path('observations'); report={'files':[]}
+          for p in sorted(root.rglob('*')):
+              if not p.is_file():continue
+              b=p.read_bytes(); s=b.decode('utf-8-sig',errors='replace')
+              if s.count('\ufffd')>20:s=b.decode('euc-kr',errors='replace')
+              lines=[line for line in s.splitlines() if line.strip()]
+              samples=[]
+              for line in lines[:8]:
+                  line=re.sub(r'(?i)(authkey|servicekey)\s*[=:]\s*[^\s&]+',r'\1=[REDACTED]',line)
+                  samples.append(line[:240])
+              entry={'file':str(p),'bytes':len(b),'line_count':len(lines),'sample_lines':samples}
+              if p.suffix.lower()=='.csv':
+                  try:
+                      rows=list(csv.reader(lines[:3]));entry['csv_first_rows']=rows
+                  except Exception:pass
+              report['files'].append(entry)
+          pathlib.Path('cptp-observation-format-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experiment-cptp-observation-format-report
+          path: cptp-observation-format-report.json
+          retention-days: 14
