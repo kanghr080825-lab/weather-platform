@@ -1,6 +1,7 @@
 // BEGIN: jeraldinekr-max lightning prediction frontend
 'use strict';
 let horizon = 30;
+let selectedStation = '108';
 let activeForecasts = forecastData;
 let latestMetadata = null;
 function clock(value){return new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(value));}
@@ -33,6 +34,19 @@ function renderMap(latitude,longitude,known){
    const at=points[km===50?0:36];rings.appendChild(svgElement('text',{x:at[0]-12,y:at[1]+(km===50?-4:12),class:'radius-label'},km+'km'));
   }
  }
+ const choices=document.querySelector('#station-choices');choices.replaceChildren();
+ for(const [id,name]of Object.entries(names)){
+  const point=activeForecasts[id]||(typeof stationLocations!=='undefined'?stationLocations[id]:null);
+  if(!Number.isFinite(Number(point?.latitude))||!Number.isFinite(Number(point?.longitude)))continue;
+  const x=(Number(point.longitude)-123)*48,y=(43.5-Number(point.latitude))*60;
+  const item=svgElement('g',{role:'button',tabindex:'0','aria-label':name+' '+id+' 관측지점 선택','aria-pressed':String(id===selectedStation),class:'station-choice','data-station':id});
+  item.appendChild(svgElement('circle',{cx:x,cy:y,r:10,class:'station-hit'}));
+  item.appendChild(svgElement('circle',{cx:x,cy:y,r:4,class:'station-dot'}));
+  item.appendChild(svgElement('text',{x:x+9,y:y+(id==='119'?12:-8),class:'station-name'},name));
+  const choose=()=>{selectedStation=id;render();};item.addEventListener('click',choose);
+  item.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();choose();document.querySelector('[data-station="'+id+'"]').focus();}});
+  choices.appendChild(item);
+ }
  const data=latestMetadata?latestMetadata.map_observations:(typeof historicalMapObservations!=='undefined'?historicalMapObservations:null);
  if(!data){document.querySelector('#map-observation-time').textContent='위치 관측자료 없음';return;}
  const add=(item,symbol,description)=>{
@@ -48,7 +62,7 @@ function renderMap(latitude,longitude,known){
  document.querySelector('#map-observation-time').textContent='관측 '+clock(data.window_start)+'–'+clock(data.reference_time)+missing+sampled;
 }
 function render() {
- const station=document.querySelector('#station').value;
+ const station=selectedStation;
  const data=activeForecasts[station];
  // Only explicit backend decisions suppress probabilities. Never infer non-occurrence from missing data or rounded zero.
  const value=(minutes,key)=>{
@@ -104,7 +118,7 @@ function render() {
  document.querySelector('#performance-note').hidden=!show;
  document.querySelectorAll('[data-horizon]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.horizon)===horizon)));
 }
-document.querySelector('#station').addEventListener('change',render);
+
 document.querySelector('#show-performance').addEventListener('change',render);
 document.querySelectorAll('[data-horizon]').forEach(button=>button.addEventListener('click',()=>{horizon=Number(button.dataset.horizon);render();}));
 document.querySelector('#explain').addEventListener('click',()=>document.querySelector('#help').showModal());
