@@ -187,9 +187,10 @@ class EndToEndTests(TestCase):
         groups = {g["title"]: [link["label"] for link in g["links"]] for g in r.context["MENU"]}
         self.assertIn("낙뢰예측모델", groups["기상모델"])
 
-    def test_analog_chart_is_under_ai_assistant_menu(self):
+    def test_analog_chart_model_is_under_model_menu(self):
         self.client.force_login(self.user)
         r = self.client.get(reverse("core:planned", args=["analog-chart"]))
         self.assertEqual(r.status_code, 200)
         groups = {g["title"]: [link["label"] for link in g["links"]] for g in r.context["MENU"]}
-        self.assertIn("유사일기도", groups["AI기상비서"])
+        self.assertIn("유사일기도모델", groups["기상모델"])
+        self.assertNotIn("유사사례검색", groups["AI기상비서"])
