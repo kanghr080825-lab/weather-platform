@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import re
 from datetime import date, datetime, timedelta, timezone as dt_timezone
@@ -12,12 +13,15 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_safe
 
+from . import analog_drive
+
 UTC = dt_timezone.utc
 KST = dt_timezone(timedelta(hours=9))
 
 
 STAMP = re.compile(r"(?:kim_)?sfc3_anlden_pa4_(\d{10})\.(gif|png|jpe?g)$", re.I)
 MIME = {"gif": "image/gif", "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg"}
+logger = logging.getLogger(__name__)
 
 
 def original_root():
@@ -67,8 +71,14 @@ def chart(stamp):
 
 @require_safe
 def page(request):
-    index = chart_index()
-    available = originals(original_root())
+    try:
+        if analog_drive.configured():
+            available, index = analog_drive.catalog()
+        else:
+            available, index = originals(original_root()), chart_index()
+    except analog_drive.DriveError:
+        logger.exception("Could not load the analog chart catalog")
+        return render(request, "imagery/analog.html", {"source_unavailable": True}, status=503)
     times = sorted(available)
     days = {}
     for stamp in times:
@@ -105,6 +115,16 @@ def page(request):
 
 @require_safe
 def image(request, stamp):
+    if analog_drive.configured():
+        try:
+            available, _ = analog_drive.catalog()
+            if stamp not in available:
+                raise Http404
+            return chart_image(analog_drive.read_original(stamp), "image/gif")
+        except analog_drive.DriveError:
+            logger.exception("Could not load an original analog chart")
+            return HttpResponse(status=503)
+
     item = originals(original_root()).get(stamp)
     if not item:
         raise Http404
@@ -114,6 +134,10 @@ def image(request, stamp):
             payload = archive.read(member)
     else:
         payload = path.read_bytes()
+    return chart_image(payload, mime)
+
+
+def chart_image(payload, mime):
     response = HttpResponse(payload, content_type=mime)
     response["Cache-Control"] = "private, max-age=3600"
     return response

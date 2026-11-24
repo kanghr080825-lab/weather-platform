@@ -4,7 +4,9 @@
 {% block sub %}기상청 3시간 지상일기도 · 시각은 한국표준시(KST) 기준{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'css/analog-chart.css' %}">{% endblock %}
 {% block content %}
-{% if min_day %}
+{% if source_unavailable %}
+<div class="card"><p>지상일기도 자료를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p></div>
+{% elif min_day %}
 <form class="card analog-toolbar" method="get">
   <div class="analog-fields">
     <label for="analog-date">날짜</label>
