@@ -1,0 +1,17 @@
+{
+  "question": "Does adding CPTP as secondary verification or adjustment improve the existing learned ensemble?",
+  "baseline": "Exact frozen existing six-head ensemble, sigmoid calibration, coherence projection and existing validation-F1 thresholds; no refitting",
+  "targets": ["30m_within50km", "60m_within50km"],
+  "center": [37.0906, 127.0297],
+  "origins_kst": [12, 13, 14],
+  "CPTP_availability": "09KST sounding assumed available after 3h at12KST; actual release latency unverified",
+  "secondary_verification": "Keep baseline alert only if CPTP proxy>=1",
+  "probability_adjustment": "Multiply baseline probability odds by0.5 if CPTP<1,1 if1<=CPTP<100,2 ifCPTP>=100; compare at SAME frozen baseline threshold",
+  "adjustment_rationale": "Prespecified exploratory rule, not official CPTP severity categories or learned calibration. No adjustment parameters selected using evaluation labels.",
+  "data": "HSR t-10,t-20,t-40,t-70 min using original feature schema and official native HSR coordinate rings; past6h lightning. CMX threshold detector is not a comparison model.",
+  "truth": "Actual lightning within50km in(t,t+30min] or(t,t+60min], identical across all variants",
+  "split": "Exclude ALL original training and calibration dates. Preserve thresholds and weights. July evaluation dates are unseen by the existing model but this is retrospective, not a strictly chronological future deployment simulation.",
+  "missing": "Incomplete raw radar/lightning windows excluded identically across variants, never set to negative. Native radar NULL features are handled by the frozen model's own already-fitted imputer, not by inventing observations.",
+  "report": "Original six-day reference subset separately from all eligible July dates; TP FP FN TN POD FAR CSI Brier AP and paired alert changes, sample dates and excluded cases",
+  "limits": ["Official CPTP formula unverified; proxy only", "Prespecified adjustment may harm calibration; report Brier as well as alert skill", "Tiny selected retrospective sample; no operational superiority claim", "No model fitting, threshold fitting, weight fitting or test-based variant selection", "Existing native HSR geolocation is retained, not chosen using performance. Prior CMX A/B experiment is separate."]
+}
