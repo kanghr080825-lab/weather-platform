@@ -1,0 +1,153 @@
+{
+  "timezone": "Asia/Seoul",
+  "interval_minutes": 10,
+  "product": "HSR",
+  "expected_frames": 2880,
+  "selection_note": "No-near10 means no event records within10km of the monthly ASOS sites for that calendar day AND no positive target labels at02-23KST. National source nonempty; not a claim of no lightning anywhere in Korea. Strong echo status still unknown before radar acquisition.",
+  "source_lightning_sha256": {
+    "2023": "1c47ec7d1c3b50052e4cb664c3322f1464c12116fb5057870847adbfac68da25",
+    "2024": "c76a296b1cf1e57f764e12deb47cb3bf89bf3168e7285f2536aafe3469d9f48a"
+  },
+  "dates": [
+    {
+      "date": "2023-06-11",
+      "kind": "lightning_present",
+      "planned_role": "training_candidate",
+      "near10_unique_event_records": 801,
+      "affected_station_count": 37
+    },
+    {
+      "date": "2023-06-14",
+      "kind": "lightning_present",
+      "planned_role": "training_candidate",
+      "near10_unique_event_records": 659,
+      "affected_station_count": 49
+    },
+    {
+      "date": "2023-06-17",
+      "kind": "no_near10_lightning",
+      "planned_role": "training_candidate",
+      "near10_unique_event_records": 0,
+      "affected_station_count": 0
+    },
+    {
+      "date": "2023-06-27",
+      "kind": "lightning_present",
+      "planned_role": "training_candidate",
+      "near10_unique_event_records": 1469,
+      "affected_station_count": 58
+    },
+    {
+      "date": "2023-07-06",
+      "kind": "no_near10_lightning",
+      "planned_role": "training_candidate",
+      "near10_unique_event_records": 0,
+      "affected_station_count": 0
+    },
+    {
+      "date": "2023-07-11",
+      "kind": "lightning_present",
+      "planned_role": "training_candidate",
+      "near10_unique_event_records": 2184,
+      "affected_station_count": 70
+    },
+    {
+      "date": "2023-07-18",
+      "kind": "lightning_present",
+      "planned_role": "training_candidate",
+      "near10_unique_event_records": 206,
+      "affected_station_count": 15
+    },
+    {
+      "date": "2023-07-26",
+      "kind": "lightning_present",
+      "planned_role": "training_candidate",
+      "near10_unique_event_records": 2354,
+      "affected_station_count": 68
+    },
+    {
+      "date": "2023-08-01",
+      "kind": "no_near10_lightning",
+      "planned_role": "training_candidate",
+      "near10_unique_event_records": 0,
+      "affected_station_count": 0
+    },
+    {
+      "date": "2023-08-11",
+      "kind": "no_near10_lightning",
+      "planned_role": "training_candidate",
+      "near10_unique_event_records": 0,
+      "affected_station_count": 0
+    },
+    {
+      "date": "2023-08-20",
+      "kind": "lightning_present",
+      "planned_role": "training_candidate",
+      "near10_unique_event_records": 603,
+      "affected_station_count": 24
+    },
+    {
+      "date": "2023-08-23",
+      "kind": "lightning_present",
+      "planned_role": "training_candidate",
+      "near10_unique_event_records": 696,
+      "affected_station_count": 48
+    },
+    {
+      "date": "2024-06-05",
+      "kind": "no_near10_lightning",
+      "planned_role": "validation_candidate",
+      "near10_unique_event_records": 0,
+      "affected_station_count": 0
+    },
+    {
+      "date": "2024-06-15",
+      "kind": "lightning_present",
+      "planned_role": "validation_candidate",
+      "near10_unique_event_records": 646,
+      "affected_station_count": 43
+    },
+    {
+      "date": "2024-06-23",
+      "kind": "lightning_present",
+      "planned_role": "validation_candidate",
+      "near10_unique_event_records": 190,
+      "affected_station_count": 13
+    },
+    {
+      "date": "2024-07-16",
+      "kind": "lightning_present",
+      "planned_role": "validation_candidate",
+      "near10_unique_event_records": 4734,
+      "affected_station_count": 53
+    },
+    {
+      "date": "2024-07-24",
+      "kind": "lightning_present",
+      "planned_role": "validation_candidate",
+      "near10_unique_event_records": 2517,
+      "affected_station_count": 51
+    },
+    {
+      "date": "2024-08-05",
+      "kind": "lightning_present",
+      "planned_role": "validation_candidate",
+      "near10_unique_event_records": 10645,
+      "affected_station_count": 65
+    },
+    {
+      "date": "2024-08-10",
+      "kind": "no_near10_lightning",
+      "planned_role": "validation_candidate",
+      "near10_unique_event_records": 0,
+      "affected_station_count": 0
+    },
+    {
+      "date": "2024-08-21",
+      "kind": "lightning_present",
+      "planned_role": "validation_candidate",
+      "near10_unique_event_records": 1945,
+      "affected_station_count": 65
+    }
+  ]
+}
