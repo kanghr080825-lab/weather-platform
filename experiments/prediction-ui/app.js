@@ -127,7 +127,7 @@ const currentButton=document.querySelector('#current-button');
 currentButton.addEventListener('click',async()=>{
  const status=document.querySelector('#current-status');
  if(location.protocol==='file:'){
-  status.textContent='현재는 과거자료 시안입니다. 실제 자동 수집·실시간 업데이트는 Drive 인증과 예약 작업을 연결한 홈페이지에서 동작합니다.';
+  status.textContent='현재는 과거자료 시안입니다. 실제 자동 수집·실시간 업데이트는 GitHub 작업을 연결한 홈페이지에서 동작합니다.';
   return;
  }
  currentButton.disabled=true;
@@ -153,7 +153,7 @@ currentButton.addEventListener('click',async()=>{
     const result=job.result;
     if(!result?.forecasts||!Number.isFinite(Date.parse(result.prediction_time))||!Number.isFinite(Date.parse(result.radar_time))||!Number.isFinite(Date.parse(result.calculated_at)))throw new Error('예측 응답 형식이 올바르지 않습니다.');
     activeForecasts=result.forecasts;latestMetadata=result;render();
-    status.textContent='두 모델 예측 갱신 완료 · 기준 '+clock(result.prediction_time)+' / 레이더 '+clock(result.radar_time)+' · '+trainingLabel(result.training)+(result.storage==='not_saved'?' · Drive 저장 미연결: '+result.storage_message:'');
+    status.textContent='두 모델 예측 갱신 완료 · 기준 '+clock(result.prediction_time)+' / 레이더 '+clock(result.radar_time)+' · '+trainingLabel(result.training)+(result.storage==='not_saved'?' · 자료 저장 미연결: '+result.storage_message:'');
     complete=true;break;
    }
   }
@@ -175,7 +175,7 @@ async function loadLatest(){
   if(result.status!=='success'||result.model_plan!=='plan1'||!result.forecasts||!Number.isFinite(Date.parse(result.prediction_time)))return;
   if(!latestMetadata||Date.parse(result.calculated_at)>Date.parse(latestMetadata.calculated_at)){
    activeForecasts=result.forecasts;latestMetadata=result;render();
-   document.querySelector('#current-status').textContent='최근 자동/수동 실행 결과 · '+dateTime(result.prediction_time)+' · '+trainingLabel(result.training)+(result.storage==='not_saved'?' · Drive 저장 미연결: '+result.storage_message:'');
+   document.querySelector('#current-status').textContent='최근 자동/수동 실행 결과 · '+dateTime(result.prediction_time)+' · '+trainingLabel(result.training)+(result.storage==='not_saved'?' · 자료 저장 미연결: '+result.storage_message:'');
   }
  }catch(error){/* Keep the last explicitly dated prediction when latest-result transport fails. */}
 }
