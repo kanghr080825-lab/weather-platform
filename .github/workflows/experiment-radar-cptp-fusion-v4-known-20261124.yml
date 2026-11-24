@@ -1,0 +1,41 @@
+name: "[실험] 레이더 CPTP 융합 v4 결측 안전 공통 표본"
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/radar-cptp-fusion-v1-20261124]
+    paths: [.github/workflows/experiment-radar-cptp-fusion-v4-known-20261124.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: radar-cptp-fusion-v3-month-45364706956-1
+          run-id: 45364706956
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/v3
+      - uses: actions/download-artifact@v4
+        with:
+          name: experiment-osan-sixday-radar-cptp-benchmark
+          run-id: 45349220739
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/benchmark
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s experiments/radar_cptp_fusion_v4 -p 'test_*.py' -v
+      - run: python experiments/radar_cptp_fusion_v4/evaluate.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: radar-cptp-fusion-v4-${{ github.run_id }}-${{ github.run_attempt }}
+          path: fusion-v4-output/
+          retention-days: 90
+          overwrite: false
