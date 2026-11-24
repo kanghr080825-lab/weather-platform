@@ -1,0 +1,77 @@
+name: "[실험] 오산 CMX 실제 dBZ 45 임계값 분석"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/experiment-osan-cmx-real-dbz-20250701.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: experiment-osan-cmx-20250701
+          run-id: 45345993444
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input
+      - name: Install coordinate transform
+        run: python -m pip install --quiet numpy pyproj
+      - name: Decode official KMA format and measure 45 dBZ near Osan
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib,gzip,numpy as np,json,collections,datetime
+          from pyproj import CRS,Transformer
+          files=sorted(pathlib.Path('input').rglob('*.bin'))
+          nx,ny=2305,2881
+          expected=1024+nx*ny*2
+          # Official 500m LCC grid: reference lat/lon 38N 126E at grid point 1121,1681.
+          # Standard parallels are not stated in the short PDF; use Korean LCC conventional
+          # 30/60 degrees as a provisional coordinate transform and label results accordingly.
+          crs=CRS.from_proj4('+proj=lcc +lat_1=30 +lat_2=60 +lat_0=38 +lon_0=126 +datum=WGS84 +units=m +no_defs')
+          transform=Transformer.from_crs('EPSG:4326',crs,always_xy=True)
+          osan_lat,osan_lon=37.0906,127.0297
+          ox,oy=transform.transform(osan_lon,osan_lat)
+          # Header grid reference coordinate convention not verified; evaluate both vertical orientations.
+          ref_x,ref_y=1121,1681
+          col=int(round(ref_x+ox/500))
+          row_a=int(round(ref_y-oy/500))
+          row_b=int(round(ref_y+oy/500))
+          # A 50km physical circle centered on candidate Osan index, clipped to grid.
+          def roi(row):
+            ys,xs=np.ogrid[:ny,:nx]
+            return ((xs-col)**2+(ys-row)**2)<=(100**2)
+          masks={'north_up':roi(row_a),'south_up':roi(row_b)}
+          results=[]
+          for p in files:
+            raw=gzip.decompress(p.read_bytes())
+            if len(raw)!=expected:raise ValueError(f'Wrong decompressed length: {p.name}: {len(raw)}')
+            # Official signed int16 and dBZ * 100, no-data -20000/-25000/-30000.
+            arr=np.frombuffer(raw,dtype='<i2',offset=1024).reshape(ny,nx)
+            valid=arr>-20000
+            row={'timestamp_kst':p.stem,'valid_grid_cells':int(np.count_nonzero(valid)),'national_ge45_cells':int(np.count_nonzero(valid & (arr>=4500))),'national_ge20_cells':int(np.count_nonzero(valid & (arr>=2000)))}
+            for name,mask in masks.items():
+              v=valid & mask
+              row[name+'_valid_cells']=int(np.count_nonzero(v))
+              row[name+'_ge45_cells']=int(np.count_nonzero(v & (arr>=4500)))
+              row[name+'_ge20_cells']=int(np.count_nonzero(v & (arr>=2000)))
+              row[name+'_max_dbz']=round(float(arr[v].max())/100,2) if np.any(v) else None
+            results.append(row)
+          out=pathlib.Path('output');out.mkdir(exist_ok=True)
+          import csv
+          with (out/'osan-cmx-5min-thresholds.csv').open('w',newline='') as f:
+            writer=csv.DictWriter(f,fieldnames=list(results[0]));writer.writeheader();writer.writerows(results)
+          summary={'date_kst':'2025-07-01','frames':len(results),'grid':[nx,ny],'header_bytes':1024,'grid_spacing_m':500,'int16_endianness':'little','reflectivity_scale':'raw / 100 dBZ','invalid_codes':[-20000,-25000,-30000],'osan_center_approx':[osan_lat,osan_lon],'candidate_center_indices':{'col':col,'north_up_row':row_a,'south_up_row':row_b},'projection_standard_parallels':'ASSUMED 30N/60N; requires official grid latlon confirmation','national_frames_ge45':sum(r['national_ge45_cells']>0 for r in results),'candidate_roi':{name:{'frames_ge45':sum(r[name+'_ge45_cells']>0 for r in results),'max_dbz':max((r[name+'_max_dbz'] for r in results if r[name+'_max_dbz'] is not None),default=None),'frames_with_valid_data':sum(r[name+'_valid_cells']>0 for r in results)} for name in masks},'verified_model_performance':False,'verified_lightning_alignment':False,'note':'Threshold counts only, NOT model evaluation. Need official CMX latlon/grid orientation and event-level lightning data for POD/FAR/CSI.'}
+          (out/'summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
+          print('RESULT',json.dumps(summary,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: experiment-osan-cmx-real-dbz-20250701
+          path: output/
+          retention-days: 14
