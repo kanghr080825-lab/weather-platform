@@ -1,0 +1,26 @@
+[
+  {
+    "inputs": "RadarLightning",
+    "rows": 6572,
+    "saved_model_replay": true,
+    "same_evaluation_origins": true
+  },
+  {
+    "inputs": "ASOS",
+    "rows": 6572,
+    "saved_model_replay": true,
+    "same_evaluation_origins": true
+  },
+  {
+    "inputs": "ASOSUpper",
+    "rows": 6572,
+    "saved_model_replay": true,
+    "same_evaluation_origins": true
+  },
+  {
+    "inputs": "ASOSUpperGFS",
+    "rows": 6572,
+    "saved_model_replay": true,
+    "same_evaluation_origins": true
+  }
+]

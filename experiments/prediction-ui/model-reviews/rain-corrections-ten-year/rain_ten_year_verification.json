@@ -1,0 +1,24 @@
+{
+  "heldout_year": 2025,
+  "full_metric_recheck_rows": 200234,
+  "saved_model_replay_rows": 2000,
+  "reproduced_without_targets": true,
+  "cumulative_constraints": true,
+  "heavy_rain_errors": {
+    "1": {
+      "at_least10mm_cases": 1057,
+      "MAE_mm": 12.053927518066779,
+      "bias_mm": -11.915530082732023
+    },
+    "2": {
+      "at_least10mm_cases": 2642,
+      "MAE_mm": 13.108940212566653,
+      "bias_mm": -12.591111738069067
+    },
+    "4": {
+      "at_least10mm_cases": 5126,
+      "MAE_mm": 16.66062085094544,
+      "bias_mm": -15.475322890667973
+    }
+  }
+}
