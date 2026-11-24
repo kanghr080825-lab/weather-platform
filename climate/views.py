@@ -80,7 +80,7 @@ def conditional(request):
     table_rows = [_conditional_row(r) for r in res["hit"][:stats.TABLE_LIMIT]]
     year_range = range(sy, ey + 1)
     chart = bar_line_chart([str(y) for y in year_range], [res["year_counts"].get(y, 0) for y in year_range],
-                           bar_name="해당 일수", width=900) if conds else ""
+                           bar_name="해당 일수") if conds else ""
     station_table = _table(["지점", "해당 일수", "기간 내 일수", "비율(%)"],
                            [[s.name, hit, base, num(100 * hit / base) if base else None]
                             for s, hit, base in res["station_rows"]])
@@ -149,9 +149,9 @@ def temperature(request):
         "first": first, "last": last, "years": _year_options(first, last), "units": stats.UNITS,
         "station": station, "unit": unit, "unit_name": stats.UNIT_NAMES[unit],
         "sy": sy, "ey": ey, "sd": sd, "ed": ed, "notes": notes, "tiles": tiles,
-        "chart": multi_line_chart(labels, series, width=900, end_labels=False) if rows else "",
+        "chart": multi_line_chart(labels, series, end_labels=False) if rows else "",
         "hist_chart": bar_line_chart([c for c, _ in rep["hist"]], [n for _, n in rep["hist"]],
-                                     bar_name="일수", width=600),
+                                     bar_name="일수"),
         "table": _table(headers, table_rows),
         "csv_url": "?" + _csv_query(params),
     })
@@ -177,12 +177,12 @@ def precipitation(request):
     if unit == "day":
         headers = ["일시", "일강수량(mm)", "1시간최다강수량(mm)"]
         table_rows = [[r["label"], num(r["p_sum"]), num(r["p_hr"])] for r in rows]
-        chart = bar_line_chart(labels, [num(r["p_sum"]) for r in rows], bar_name="일강수량(mm)", width=900)
+        chart = bar_line_chart(labels, [num(r["p_sum"]) for r in rows], bar_name="일강수량(mm)")
     else:
         headers = ["기간", "강수량 합계(mm)", "강수일수(일)", "일최다강수량(mm)", "1시간최다강수량(mm)"]
         table_rows = [[r["label"], num(r["p_sum"]), r["p_days"], num(r["p_max"]), num(r["p_hr"])] for r in rows]
         chart = bar_line_chart(labels, [num(r["p_sum"]) for r in rows], line=[r["p_days"] for r in rows],
-                               bar_name="강수량(mm)", line_name="강수일수(일)", width=900)
+                               bar_name="강수량(mm)", line_name="강수일수(일)")
     if request.GET.get("format") == "csv":
         return _csv("climate_precipitation", headers, table_rows)
 
@@ -202,7 +202,7 @@ def precipitation(request):
         "station": station, "unit": unit, "unit_name": stats.UNIT_NAMES[unit],
         "sy": sy, "ey": ey, "sd": sd, "ed": ed, "notes": notes, "tiles": tiles,
         "chart": chart if rows else "",
-        "clim_chart": bar_line_chart([f"{m}월" for m in range(1, 13)], clim, bar_name="월 평균 강수량(mm)", width=900)
+        "clim_chart": bar_line_chart([f"{m}월" for m in range(1, 13)], clim, bar_name="월 평균 강수량(mm)")
         if clim and any(v is not None for v in clim) else "",
         "top_table": _table(["순위", "일시", "일강수량(mm)"],
                             [[i + 1, _date_text(t), num(t["rn_day"])] for i, t in enumerate(top)]),
@@ -239,7 +239,7 @@ def multi(request):
         "sy": sy, "ey": ey, "element": element,
         "element_options": [(k, v[0]) for k, v in stats.MULTI_ELEMENTS.items()],
         "notes": notes, "report": report,
-        "chart": multi_line_chart(report["years"], report["series"], width=900) if report else "",
+        "chart": multi_line_chart(report["years"], report["series"]) if report else "",
         "table": _table(headers, table_rows, total_last=bool(report)),
         "csv_url": "?" + _csv_query(params),
     })

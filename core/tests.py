@@ -1,5 +1,8 @@
 """핵심 규칙 단위·통합 테스트: python manage.py test"""
+import json
+import re
 from datetime import timedelta
+from html import unescape
 
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -9,6 +12,7 @@ from django.utils import timezone
 
 from assistant.agents.parser import parse
 from assistant.llm import ungrounded_numbers
+from core import charts
 from core.models import Classification, Role, Station, UserProfile
 from forecasts.models import ForecastPoint
 from knowledge.indexer import index_document
@@ -208,3 +212,61 @@ class EndToEndTests(TestCase):
         r = self.client.get(reverse("core:home"))
         groups = {g["title"]: [link["label"] for link in g["links"]] for g in r.context["MENU"]}
         self.assertEqual(groups["AI기상비서"], ["기상지식", "브리핑도우미"])
+
+
+def chart_spec(html):
+    """차트 자리(<div class="rchart">)의 data-spec 을 풀어 dict 로 돌려준다."""
+    m = re.search(r'data-spec="([^"]*)"', str(html))
+    return json.loads(unescape(m.group(1)))
+
+
+class ChartSpecTests(TestCase):
+    """반응형 차트: 서버는 데이터 스펙만 내보내고, 그리기는 static/js/rchart.js 가 한다."""
+
+    def test_bar_line_spec(self):
+        html = str(charts.bar_line_chart(["a", "b"], [1, None], [2.0, 3.5], bar_name="막대", line_name="선"))
+        self.assertIn('data-rchart="bar"', html)
+        spec = chart_spec(html)
+        self.assertEqual(spec["labels"], ["a", "b"])
+        self.assertEqual(spec["bars"], [1.0, None])
+        self.assertEqual(spec["line"], [2.0, 3.5])
+        self.assertEqual((spec["barName"], spec["lineName"]), ("막대", "선"))
+
+    def test_nan_and_markup_are_made_safe(self):
+        html = str(charts.bar_line_chart(['<b>x</b>"', "y"], [float("nan"), 2]))
+        self.assertNotIn("<b>", html)  # 라벨은 속성 안에서 이스케이프된다
+        spec = chart_spec(html)
+        self.assertEqual(spec["bars"], [None, 2.0])
+        self.assertEqual(spec["labels"][0], '<b>x</b>"')
+
+    def test_insufficient_data_renders_nothing(self):
+        self.assertEqual(charts.bar_line_chart([], []), "")
+        self.assertEqual(charts.multi_line_chart(["a"], [("s", "#000", [1.0])]), "")
+        self.assertEqual(charts.line_chart([(timezone.now(), 1.0)]), "")
+
+    def test_multi_line_spec_keeps_band_and_end_labels(self):
+        labels = ["1", "2", "3"]
+        series = [("서울", "#d0533f", [1.0, None, 3.0])]
+        spec = chart_spec(charts.multi_line_chart(labels, series, band=(0, 2, "위험", "#e2574c"), end_labels=False))
+        self.assertEqual(spec["series"][0]["values"], [1.0, None, 3.0])
+        self.assertEqual(spec["band"], [0.0, 2.0, "위험", "#e2574c"])
+        self.assertFalse(spec["endLabels"])
+
+    def test_line_chart_spec_has_title_and_time_range(self):
+        now = timezone.now()
+        pts = [(now - timedelta(hours=1), 10.0), (now, 12.5)]
+        spec = chart_spec(charts.line_chart(pts, title="기온", unit="℃"))
+        self.assertEqual(spec["title"], "기온 (℃)")
+        self.assertEqual(spec["values"], [10.0, 12.5])
+        self.assertTrue(spec["t0"].endswith("시") and spec["t1"].endswith("시"))
+
+    def test_home_dashboard_renders_charts_with_observations(self):
+        # 관측이 있어야 상황판 차트 경로(viz·opsviz 포함)가 실행된다. 빈 DB 테스트로는 잡히지 않던 회귀를 막는다.
+        st = make_station()
+        Observation.objects.create(station=st, obs_time=timezone.now(), wind_dir=60, wind_speed_kt=8,
+                                   visibility_m=4000, ceiling_ft=2500, temperature_c=12.0, dewpoint_c=8.0,
+                                   humidity=70, precip_mm=0.0)
+        self.client.force_login(make_user("obs-viewer", Role.OPERATOR))
+        r = self.client.get(reverse("core:home"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'data-rchart="bar"')

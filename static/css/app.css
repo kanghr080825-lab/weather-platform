@@ -308,6 +308,7 @@ textarea { width: 100%; }
 
 .dash-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .dchart { width: 100%; height: auto; display: block; }
+.rchart { width: 100%; display: block; min-width: 0; }  /* 반응형 차트 칸: static/js/rchart.js 가 실제 너비에 맞춰 그린다 */
 .dchart .gl { stroke: var(--line); stroke-dasharray: 3 3; }
 .dchart .tk { font-size: 10px; fill: var(--muted); }
 .dchart .vl { font-size: 10px; fill: var(--ink); } .dchart .vl.strong { font-weight: 700; font-size: 11px; }
