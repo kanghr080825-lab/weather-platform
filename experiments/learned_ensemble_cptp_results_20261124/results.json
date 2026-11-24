@@ -1,0 +1,609 @@
+{
+  "protocol": {
+    "question": "Does adding CPTP as secondary verification or adjustment improve the existing learned ensemble?",
+    "baseline": "Exact frozen existing six-head ensemble, sigmoid calibration, coherence projection and existing validation-F1 thresholds; no refitting",
+    "targets": [
+      "30m_within50km",
+      "60m_within50km"
+    ],
+    "center": [
+      37.0906,
+      127.0297
+    ],
+    "origins_kst": [
+      12,
+      13,
+      14
+    ],
+    "CPTP_availability": "09KST sounding assumed available after 3h at12KST; actual release latency unverified",
+    "secondary_verification": "Keep baseline alert only if CPTP proxy>=1",
+    "probability_adjustment": "Multiply baseline probability odds by0.5 if CPTP<1,1 if1<=CPTP<100,2 ifCPTP>=100; compare at SAME frozen baseline threshold",
+    "adjustment_rationale": "Prespecified exploratory rule, not official CPTP severity categories or learned calibration. No adjustment parameters selected using evaluation labels.",
+    "data": "HSR t-10,t-20,t-40,t-70 min using original feature schema and official native HSR coordinate rings; past6h lightning. CMX threshold detector is not a comparison model.",
+    "truth": "Actual lightning within50km in(t,t+30min] or(t,t+60min], identical across all variants",
+    "split": "Exclude ALL original training and calibration dates. Preserve thresholds and weights. July evaluation dates are unseen by the existing model but this is retrospective, not a strictly chronological future deployment simulation.",
+    "missing": "Incomplete raw radar/lightning windows excluded identically across variants, never set to negative. Native radar NULL features are handled by the frozen model's own already-fitted imputer, not by inventing observations.",
+    "report": "Original six-day reference subset separately from all eligible July dates; TP FP FN TN POD FAR CSI Brier AP and paired alert changes, sample dates and excluded cases",
+    "limits": [
+      "Official CPTP formula unverified; proxy only",
+      "Prespecified adjustment may harm calibration; report Brier as well as alert skill",
+      "Tiny selected retrospective sample; no operational superiority claim",
+      "No model fitting, threshold fitting, weight fitting or test-based variant selection",
+      "Existing native HSR geolocation is retained, not chosen using performance. Prior CMX A/B experiment is separate."
+    ]
+  },
+  "snapshot": {
+    "model_sha256": "ce7773e5ce11eb341d4a45bbd1ed28be52b5a94dc620d35feefbeccb3f9bb23e",
+    "inference_sha256": "601fbe7a94affbd3e0032e8178bb3b403d472caee0f460581cdb25f85ae61d5f",
+    "official_HSR_coordinate_sha256": "35f2418c496c9017029c9a1894bb7e8209dd0d6ac1b049c4b90ece8385df894c",
+    "source_record_sha256": "a0222ca263eac7021b3bf597a74e427fc376d9fa074b82f37d0d217334b474f4",
+    "center": {
+      "lat": 37.0906,
+      "lon": 127.0297
+    },
+    "HSR_native_orientation": "south-to-north verified with existing official HSR_latlon.nc",
+    "ring_counts": {
+      "10": 1197,
+      "30": 10778,
+      "50": 29957
+    },
+    "features": [
+      "echo10_max_dbz_lag0",
+      "echo10_numeric_fraction_lag0",
+      "echo10_null_fraction_lag0",
+      "echo10_outside_fraction_lag0",
+      "echo10_floor_fraction_lag0",
+      "echo10_other_below_floor_fraction_lag0",
+      "echo10_fraction_ge35_lag0",
+      "echo10_nominal_km2_ge35_lag0",
+      "echo10_fraction_ge45_lag0",
+      "echo10_nominal_km2_ge45_lag0",
+      "echo30_max_dbz_lag0",
+      "echo30_numeric_fraction_lag0",
+      "echo30_null_fraction_lag0",
+      "echo30_outside_fraction_lag0",
+      "echo30_floor_fraction_lag0",
+      "echo30_other_below_floor_fraction_lag0",
+      "echo30_fraction_ge35_lag0",
+      "echo30_nominal_km2_ge35_lag0",
+      "echo30_fraction_ge45_lag0",
+      "echo30_nominal_km2_ge45_lag0",
+      "echo50_max_dbz_lag0",
+      "echo50_numeric_fraction_lag0",
+      "echo50_null_fraction_lag0",
+      "echo50_outside_fraction_lag0",
+      "echo50_floor_fraction_lag0",
+      "echo50_other_below_floor_fraction_lag0",
+      "echo50_fraction_ge35_lag0",
+      "echo50_nominal_km2_ge35_lag0",
+      "echo50_fraction_ge45_lag0",
+      "echo50_nominal_km2_ge45_lag0",
+      "echo10_max_dbz_lag10",
+      "echo10_numeric_fraction_lag10",
+      "echo10_null_fraction_lag10",
+      "echo10_outside_fraction_lag10",
+      "echo10_floor_fraction_lag10",
+      "echo10_other_below_floor_fraction_lag10",
+      "echo10_fraction_ge35_lag10",
+      "echo10_nominal_km2_ge35_lag10",
+      "echo10_fraction_ge45_lag10",
+      "echo10_nominal_km2_ge45_lag10",
+      "echo30_max_dbz_lag10",
+      "echo30_numeric_fraction_lag10",
+      "echo30_null_fraction_lag10",
+      "echo30_outside_fraction_lag10",
+      "echo30_floor_fraction_lag10",
+      "echo30_other_below_floor_fraction_lag10",
+      "echo30_fraction_ge35_lag10",
+      "echo30_nominal_km2_ge35_lag10",
+      "echo30_fraction_ge45_lag10",
+      "echo30_nominal_km2_ge45_lag10",
+      "echo50_max_dbz_lag10",
+      "echo50_numeric_fraction_lag10",
+      "echo50_null_fraction_lag10",
+      "echo50_outside_fraction_lag10",
+      "echo50_floor_fraction_lag10",
+      "echo50_other_below_floor_fraction_lag10",
+      "echo50_fraction_ge35_lag10",
+      "echo50_nominal_km2_ge35_lag10",
+      "echo50_fraction_ge45_lag10",
+      "echo50_nominal_km2_ge45_lag10",
+      "echo10_max_dbz_lag30",
+      "echo10_numeric_fraction_lag30",
+      "echo10_null_fraction_lag30",
+      "echo10_outside_fraction_lag30",
+      "echo10_floor_fraction_lag30",
+      "echo10_other_below_floor_fraction_lag30",
+      "echo10_fraction_ge35_lag30",
+      "echo10_nominal_km2_ge35_lag30",
+      "echo10_fraction_ge45_lag30",
+      "echo10_nominal_km2_ge45_lag30",
+      "echo30_max_dbz_lag30",
+      "echo30_numeric_fraction_lag30",
+      "echo30_null_fraction_lag30",
+      "echo30_outside_fraction_lag30",
+      "echo30_floor_fraction_lag30",
+      "echo30_other_below_floor_fraction_lag30",
+      "echo30_fraction_ge35_lag30",
+      "echo30_nominal_km2_ge35_lag30",
+      "echo30_fraction_ge45_lag30",
+      "echo30_nominal_km2_ge45_lag30",
+      "echo50_max_dbz_lag30",
+      "echo50_numeric_fraction_lag30",
+      "echo50_null_fraction_lag30",
+      "echo50_outside_fraction_lag30",
+      "echo50_floor_fraction_lag30",
+      "echo50_other_below_floor_fraction_lag30",
+      "echo50_fraction_ge35_lag30",
+      "echo50_nominal_km2_ge35_lag30",
+      "echo50_fraction_ge45_lag30",
+      "echo50_nominal_km2_ge45_lag30",
+      "echo10_max_dbz_lag60",
+      "echo10_numeric_fraction_lag60",
+      "echo10_null_fraction_lag60",
+      "echo10_outside_fraction_lag60",
+      "echo10_floor_fraction_lag60",
+      "echo10_other_below_floor_fraction_lag60",
+      "echo10_fraction_ge35_lag60",
+      "echo10_nominal_km2_ge35_lag60",
+      "echo10_fraction_ge45_lag60",
+      "echo10_nominal_km2_ge45_lag60",
+      "echo30_max_dbz_lag60",
+      "echo30_numeric_fraction_lag60",
+      "echo30_null_fraction_lag60",
+      "echo30_outside_fraction_lag60",
+      "echo30_floor_fraction_lag60",
+      "echo30_other_below_floor_fraction_lag60",
+      "echo30_fraction_ge35_lag60",
+      "echo30_nominal_km2_ge35_lag60",
+      "echo30_fraction_ge45_lag60",
+      "echo30_nominal_km2_ge45_lag60",
+      "echo50_max_dbz_lag60",
+      "echo50_numeric_fraction_lag60",
+      "echo50_null_fraction_lag60",
+      "echo50_outside_fraction_lag60",
+      "echo50_floor_fraction_lag60",
+      "echo50_other_below_floor_fraction_lag60",
+      "echo50_fraction_ge35_lag60",
+      "echo50_nominal_km2_ge35_lag60",
+      "echo50_fraction_ge45_lag60",
+      "echo50_nominal_km2_ge45_lag60",
+      "echo10_max_dbz_change10",
+      "echo10_max_dbz_change30",
+      "echo10_max_dbz_change60",
+      "echo10_fraction_ge35_change10",
+      "echo10_fraction_ge35_change30",
+      "echo10_fraction_ge35_change60",
+      "echo10_fraction_ge45_change10",
+      "echo10_fraction_ge45_change30",
+      "echo10_fraction_ge45_change60",
+      "echo10_nominal_km2_ge35_change10",
+      "echo10_nominal_km2_ge35_change30",
+      "echo10_nominal_km2_ge35_change60",
+      "echo30_max_dbz_change10",
+      "echo30_max_dbz_change30",
+      "echo30_max_dbz_change60",
+      "echo30_fraction_ge35_change10",
+      "echo30_fraction_ge35_change30",
+      "echo30_fraction_ge35_change60",
+      "echo30_fraction_ge45_change10",
+      "echo30_fraction_ge45_change30",
+      "echo30_fraction_ge45_change60",
+      "echo30_nominal_km2_ge35_change10",
+      "echo30_nominal_km2_ge35_change30",
+      "echo30_nominal_km2_ge35_change60",
+      "echo50_max_dbz_change10",
+      "echo50_max_dbz_change30",
+      "echo50_max_dbz_change60",
+      "echo50_fraction_ge35_change10",
+      "echo50_fraction_ge35_change30",
+      "echo50_fraction_ge35_change60",
+      "echo50_fraction_ge45_change10",
+      "echo50_fraction_ge45_change30",
+      "echo50_fraction_ge45_change60",
+      "echo50_nominal_km2_ge35_change10",
+      "echo50_nominal_km2_ge35_change30",
+      "echo50_nominal_km2_ge35_change60",
+      "lgt10_lag0",
+      "lgt10_lag1",
+      "lgt10_lag2",
+      "lgt10_lag3",
+      "lgt10_lag4",
+      "lgt10_lag5",
+      "lgt30_lag0",
+      "lgt30_lag1",
+      "lgt30_lag2",
+      "lgt30_lag3",
+      "lgt30_lag4",
+      "lgt30_lag5",
+      "lgt50_lag0",
+      "lgt50_lag1",
+      "lgt50_lag2",
+      "lgt50_lag3",
+      "lgt50_lag4",
+      "lgt50_lag5"
+    ],
+    "thresholds": [
+      0.29010509693406117,
+      0.32410530387394826,
+      0.4577904017641044,
+      0.42337487677074337,
+      0.39605015465499416,
+      0.5000553325799582
+    ],
+    "target_order": [
+      "30m_0_30km",
+      "30m_30_50km",
+      "30m_within50km",
+      "60m_0_30km",
+      "60m_30_50km",
+      "60m_within50km"
+    ],
+    "train_dates": [
+      "2025-06-05",
+      "2025-06-21",
+      "2025-07-06",
+      "2025-07-17",
+      "2025-07-19",
+      "2025-07-24",
+      "2025-07-25",
+      "2025-07-26"
+    ],
+    "validation_dates": [
+      "2025-07-29",
+      "2025-08-03"
+    ],
+    "prior_test_dates": [
+      "2025-08-13",
+      "2025-08-25",
+      "2025-08-26",
+      "2025-08-31"
+    ]
+  },
+  "results": {
+    "30": {
+      "reference_six_days_unseen_subset": {
+        "days": [
+          "20250701",
+          "20250702",
+          "20250704",
+          "20250705",
+          "20250707"
+        ],
+        "n_origins": 14,
+        "ExistingEnsemble": {
+          "n": 14,
+          "positive": 3,
+          "TP": 3,
+          "FP": 0,
+          "FN": 0,
+          "TN": 11,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0,
+          "Brier": 0.02613144449582669,
+          "AP": 1.0
+        },
+        "ExistingEnsemble_CPTPVerification": {
+          "n": 14,
+          "positive": 3,
+          "TP": 3,
+          "FP": 0,
+          "FN": 0,
+          "TN": 11,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0
+        },
+        "ExistingEnsemble_CPTPAdjustment": {
+          "n": 14,
+          "positive": 3,
+          "TP": 3,
+          "FP": 0,
+          "FN": 0,
+          "TN": 11,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0,
+          "Brier": 0.010664548226912438,
+          "AP": 1.0
+        },
+        "CPTPVerification_paired_changes": {
+          "false_alarms_removed": 0,
+          "false_alarms_added": 0,
+          "hits_lost": 0,
+          "hits_added": 0
+        },
+        "CPTPAdjustment_paired_changes": {
+          "false_alarms_removed": 0,
+          "false_alarms_added": 0,
+          "hits_lost": 0,
+          "hits_added": 0
+        }
+      },
+      "july_unseen_common": {
+        "days": [
+          "20250701",
+          "20250702",
+          "20250704",
+          "20250705",
+          "20250707",
+          "20250708",
+          "20250709",
+          "20250714",
+          "20250715",
+          "20250718",
+          "20250720",
+          "20250721",
+          "20250722",
+          "20250723",
+          "20250727"
+        ],
+        "n_origins": 42,
+        "ExistingEnsemble": {
+          "n": 42,
+          "positive": 7,
+          "TP": 7,
+          "FP": 0,
+          "FN": 0,
+          "TN": 35,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0,
+          "Brier": 0.021403958241820988,
+          "AP": 0.9999999999999998
+        },
+        "ExistingEnsemble_CPTPVerification": {
+          "n": 42,
+          "positive": 7,
+          "TP": 7,
+          "FP": 0,
+          "FN": 0,
+          "TN": 35,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0
+        },
+        "ExistingEnsemble_CPTPAdjustment": {
+          "n": 42,
+          "positive": 7,
+          "TP": 7,
+          "FP": 2,
+          "FN": 0,
+          "TN": 33,
+          "POD": 1.0,
+          "FAR": 0.2222222222222222,
+          "CSI": 0.7777777777777778,
+          "Brier": 0.021995380703229102,
+          "AP": 1.0
+        },
+        "CPTPVerification_paired_changes": {
+          "false_alarms_removed": 0,
+          "false_alarms_added": 0,
+          "hits_lost": 0,
+          "hits_added": 0
+        },
+        "CPTPAdjustment_paired_changes": {
+          "false_alarms_removed": 0,
+          "false_alarms_added": 2,
+          "hits_lost": 0,
+          "hits_added": 0
+        }
+      }
+    },
+    "60": {
+      "reference_six_days_unseen_subset": {
+        "days": [
+          "20250701",
+          "20250702",
+          "20250704",
+          "20250705",
+          "20250707"
+        ],
+        "n_origins": 14,
+        "ExistingEnsemble": {
+          "n": 14,
+          "positive": 3,
+          "TP": 3,
+          "FP": 0,
+          "FN": 0,
+          "TN": 11,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0,
+          "Brier": 0.004307175608330893,
+          "AP": 1.0
+        },
+        "ExistingEnsemble_CPTPVerification": {
+          "n": 14,
+          "positive": 3,
+          "TP": 3,
+          "FP": 0,
+          "FN": 0,
+          "TN": 11,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0
+        },
+        "ExistingEnsemble_CPTPAdjustment": {
+          "n": 14,
+          "positive": 3,
+          "TP": 3,
+          "FP": 0,
+          "FN": 0,
+          "TN": 11,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0,
+          "Brier": 0.0014443283419341751,
+          "AP": 1.0
+        },
+        "CPTPVerification_paired_changes": {
+          "false_alarms_removed": 0,
+          "false_alarms_added": 0,
+          "hits_lost": 0,
+          "hits_added": 0
+        },
+        "CPTPAdjustment_paired_changes": {
+          "false_alarms_removed": 0,
+          "false_alarms_added": 0,
+          "hits_lost": 0,
+          "hits_added": 0
+        }
+      },
+      "july_unseen_common": {
+        "days": [
+          "20250701",
+          "20250702",
+          "20250704",
+          "20250705",
+          "20250707",
+          "20250708",
+          "20250709",
+          "20250714",
+          "20250715",
+          "20250718",
+          "20250720",
+          "20250721",
+          "20250722",
+          "20250723",
+          "20250727"
+        ],
+        "n_origins": 42,
+        "ExistingEnsemble": {
+          "n": 42,
+          "positive": 8,
+          "TP": 8,
+          "FP": 1,
+          "FN": 0,
+          "TN": 33,
+          "POD": 1.0,
+          "FAR": 0.1111111111111111,
+          "CSI": 0.8888888888888888,
+          "Brier": 0.02263937525651229,
+          "AP": 1.0
+        },
+        "ExistingEnsemble_CPTPVerification": {
+          "n": 42,
+          "positive": 8,
+          "TP": 8,
+          "FP": 0,
+          "FN": 0,
+          "TN": 34,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0
+        },
+        "ExistingEnsemble_CPTPAdjustment": {
+          "n": 42,
+          "positive": 8,
+          "TP": 8,
+          "FP": 2,
+          "FN": 0,
+          "TN": 32,
+          "POD": 1.0,
+          "FAR": 0.2,
+          "CSI": 0.8,
+          "Brier": 0.024906982924245445,
+          "AP": 1.0
+        },
+        "CPTPVerification_paired_changes": {
+          "false_alarms_removed": 1,
+          "false_alarms_added": 0,
+          "hits_lost": 0,
+          "hits_added": 0
+        },
+        "CPTPAdjustment_paired_changes": {
+          "false_alarms_removed": 1,
+          "false_alarms_added": 2,
+          "hits_lost": 0,
+          "hits_added": 0
+        }
+      }
+    }
+  },
+  "excluded": [
+    {
+      "date": "20250703",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "date": "20250706",
+      "reason": "original_model_training_or_calibration_date"
+    },
+    {
+      "date": "20250710",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "date": "20250711",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "date": "20250712",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "date": "20250713",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "date": "20250716",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "date": "20250717",
+      "reason": "original_model_training_or_calibration_date"
+    },
+    {
+      "date": "20250719",
+      "reason": "original_model_training_or_calibration_date"
+    },
+    {
+      "date": "20250724",
+      "reason": "original_model_training_or_calibration_date"
+    },
+    {
+      "date": "20250725",
+      "reason": "original_model_training_or_calibration_date"
+    },
+    {
+      "date": "20250726",
+      "reason": "original_model_training_or_calibration_date"
+    },
+    {
+      "date": "20250728",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "date": "20250729",
+      "reason": "original_model_training_or_calibration_date"
+    },
+    {
+      "date": "20250730",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "date": "20250731",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "origin": "2025-07-07T12:00:00+09:00",
+      "reason": "radar_created_after_origin"
+    },
+    {
+      "origin": "2025-07-20T13:00:00+09:00",
+      "reason": "radar_created_after_origin"
+    },
+    {
+      "origin": "2025-07-23T12:00:00+09:00",
+      "reason": "radar_created_after_origin"
+    }
+  ],
+  "actual_origins": 42,
+  "requested_origins": 45,
+  "HSR_frames": 150,
+  "source_run": 45364706956,
+  "model_refitted": false,
+  "thresholds_refitted": false
+}

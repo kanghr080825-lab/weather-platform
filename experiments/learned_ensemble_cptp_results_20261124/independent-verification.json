@@ -1,0 +1,347 @@
+{
+  "passed": true,
+  "actual_origins": 42,
+  "requested_origins": 45,
+  "no_training_or_calibration_date_overlap": true,
+  "model_sha256": "ce7773e5ce11eb341d4a45bbd1ed28be52b5a94dc620d35feefbeccb3f9bb23e",
+  "results": {
+    "30": {
+      "reference_six_days_unseen_subset": {
+        "days": [
+          "20250701",
+          "20250702",
+          "20250704",
+          "20250705",
+          "20250707"
+        ],
+        "n_origins": 14,
+        "ExistingEnsemble": {
+          "n": 14,
+          "positive": 3,
+          "TP": 3,
+          "FP": 0,
+          "FN": 0,
+          "TN": 11,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0,
+          "Brier": 0.02613144449582669,
+          "AP": 1.0
+        },
+        "ExistingEnsemble_CPTPVerification": {
+          "n": 14,
+          "positive": 3,
+          "TP": 3,
+          "FP": 0,
+          "FN": 0,
+          "TN": 11,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0
+        },
+        "ExistingEnsemble_CPTPAdjustment": {
+          "n": 14,
+          "positive": 3,
+          "TP": 3,
+          "FP": 0,
+          "FN": 0,
+          "TN": 11,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0,
+          "Brier": 0.010664548226912438,
+          "AP": 1.0
+        },
+        "CPTPVerification_paired_changes": {
+          "false_alarms_removed": 0,
+          "false_alarms_added": 0,
+          "hits_lost": 0,
+          "hits_added": 0
+        },
+        "CPTPAdjustment_paired_changes": {
+          "false_alarms_removed": 0,
+          "false_alarms_added": 0,
+          "hits_lost": 0,
+          "hits_added": 0
+        }
+      },
+      "july_unseen_common": {
+        "days": [
+          "20250701",
+          "20250702",
+          "20250704",
+          "20250705",
+          "20250707",
+          "20250708",
+          "20250709",
+          "20250714",
+          "20250715",
+          "20250718",
+          "20250720",
+          "20250721",
+          "20250722",
+          "20250723",
+          "20250727"
+        ],
+        "n_origins": 42,
+        "ExistingEnsemble": {
+          "n": 42,
+          "positive": 7,
+          "TP": 7,
+          "FP": 0,
+          "FN": 0,
+          "TN": 35,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0,
+          "Brier": 0.021403958241820988,
+          "AP": 0.9999999999999998
+        },
+        "ExistingEnsemble_CPTPVerification": {
+          "n": 42,
+          "positive": 7,
+          "TP": 7,
+          "FP": 0,
+          "FN": 0,
+          "TN": 35,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0
+        },
+        "ExistingEnsemble_CPTPAdjustment": {
+          "n": 42,
+          "positive": 7,
+          "TP": 7,
+          "FP": 2,
+          "FN": 0,
+          "TN": 33,
+          "POD": 1.0,
+          "FAR": 0.2222222222222222,
+          "CSI": 0.7777777777777778,
+          "Brier": 0.021995380703229102,
+          "AP": 1.0
+        },
+        "CPTPVerification_paired_changes": {
+          "false_alarms_removed": 0,
+          "false_alarms_added": 0,
+          "hits_lost": 0,
+          "hits_added": 0
+        },
+        "CPTPAdjustment_paired_changes": {
+          "false_alarms_removed": 0,
+          "false_alarms_added": 2,
+          "hits_lost": 0,
+          "hits_added": 0
+        }
+      }
+    },
+    "60": {
+      "reference_six_days_unseen_subset": {
+        "days": [
+          "20250701",
+          "20250702",
+          "20250704",
+          "20250705",
+          "20250707"
+        ],
+        "n_origins": 14,
+        "ExistingEnsemble": {
+          "n": 14,
+          "positive": 3,
+          "TP": 3,
+          "FP": 0,
+          "FN": 0,
+          "TN": 11,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0,
+          "Brier": 0.004307175608330893,
+          "AP": 1.0
+        },
+        "ExistingEnsemble_CPTPVerification": {
+          "n": 14,
+          "positive": 3,
+          "TP": 3,
+          "FP": 0,
+          "FN": 0,
+          "TN": 11,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0
+        },
+        "ExistingEnsemble_CPTPAdjustment": {
+          "n": 14,
+          "positive": 3,
+          "TP": 3,
+          "FP": 0,
+          "FN": 0,
+          "TN": 11,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0,
+          "Brier": 0.0014443283419341751,
+          "AP": 1.0
+        },
+        "CPTPVerification_paired_changes": {
+          "false_alarms_removed": 0,
+          "false_alarms_added": 0,
+          "hits_lost": 0,
+          "hits_added": 0
+        },
+        "CPTPAdjustment_paired_changes": {
+          "false_alarms_removed": 0,
+          "false_alarms_added": 0,
+          "hits_lost": 0,
+          "hits_added": 0
+        }
+      },
+      "july_unseen_common": {
+        "days": [
+          "20250701",
+          "20250702",
+          "20250704",
+          "20250705",
+          "20250707",
+          "20250708",
+          "20250709",
+          "20250714",
+          "20250715",
+          "20250718",
+          "20250720",
+          "20250721",
+          "20250722",
+          "20250723",
+          "20250727"
+        ],
+        "n_origins": 42,
+        "ExistingEnsemble": {
+          "n": 42,
+          "positive": 8,
+          "TP": 8,
+          "FP": 1,
+          "FN": 0,
+          "TN": 33,
+          "POD": 1.0,
+          "FAR": 0.1111111111111111,
+          "CSI": 0.8888888888888888,
+          "Brier": 0.02263937525651229,
+          "AP": 1.0
+        },
+        "ExistingEnsemble_CPTPVerification": {
+          "n": 42,
+          "positive": 8,
+          "TP": 8,
+          "FP": 0,
+          "FN": 0,
+          "TN": 34,
+          "POD": 1.0,
+          "FAR": 0.0,
+          "CSI": 1.0
+        },
+        "ExistingEnsemble_CPTPAdjustment": {
+          "n": 42,
+          "positive": 8,
+          "TP": 8,
+          "FP": 2,
+          "FN": 0,
+          "TN": 32,
+          "POD": 1.0,
+          "FAR": 0.2,
+          "CSI": 0.8,
+          "Brier": 0.024906982924245445,
+          "AP": 1.0
+        },
+        "CPTPVerification_paired_changes": {
+          "false_alarms_removed": 1,
+          "false_alarms_added": 0,
+          "hits_lost": 0,
+          "hits_added": 0
+        },
+        "CPTPAdjustment_paired_changes": {
+          "false_alarms_removed": 1,
+          "false_alarms_added": 2,
+          "hits_lost": 0,
+          "hits_added": 0
+        }
+      }
+    }
+  },
+  "excluded": [
+    {
+      "date": "20250703",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "date": "20250706",
+      "reason": "original_model_training_or_calibration_date"
+    },
+    {
+      "date": "20250710",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "date": "20250711",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "date": "20250712",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "date": "20250713",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "date": "20250716",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "date": "20250717",
+      "reason": "original_model_training_or_calibration_date"
+    },
+    {
+      "date": "20250719",
+      "reason": "original_model_training_or_calibration_date"
+    },
+    {
+      "date": "20250724",
+      "reason": "original_model_training_or_calibration_date"
+    },
+    {
+      "date": "20250725",
+      "reason": "original_model_training_or_calibration_date"
+    },
+    {
+      "date": "20250726",
+      "reason": "original_model_training_or_calibration_date"
+    },
+    {
+      "date": "20250728",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "date": "20250729",
+      "reason": "original_model_training_or_calibration_date"
+    },
+    {
+      "date": "20250730",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "date": "20250731",
+      "reason": "CPTP_unavailable"
+    },
+    {
+      "origin": "2025-07-07T12:00:00+09:00",
+      "reason": "radar_created_after_origin"
+    },
+    {
+      "origin": "2025-07-20T13:00:00+09:00",
+      "reason": "radar_created_after_origin"
+    },
+    {
+      "origin": "2025-07-23T12:00:00+09:00",
+      "reason": "radar_created_after_origin"
+    }
+  ]
+}
