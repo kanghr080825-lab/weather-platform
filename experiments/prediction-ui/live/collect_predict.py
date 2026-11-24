@@ -29,7 +29,7 @@ class ProviderError(Exception):
     pass
 
 
-def fetch(kind, endpoint, params, limit):
+def fetch_once(kind, endpoint, params, limit):
     if not KEY:
         raise ProviderError('GitHub Secret KMA_API_KEY is missing')
     url = endpoint + '?' + urllib.parse.urlencode({**params, 'authKey': KEY})
@@ -47,6 +47,17 @@ def fetch(kind, endpoint, params, limit):
     LEDGER.append({'kind': kind, 'params': params, 'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(), 'seconds': round(time.monotonic()-started, 3), 'received_kst': dt.datetime.now(KST).isoformat()})
     time.sleep(1.5)
     return raw
+
+
+def fetch(kind, endpoint, params, limit):
+    for attempt in range(2):
+        try:
+            return fetch_once(kind, endpoint, params, limit)
+        except ProviderError as exc:
+            retryable = 'network timeout' in str(exc) or any(f'HTTP {code}' in str(exc) for code in [500, 502, 503, 504])
+            if not retryable or attempt:
+                raise
+            time.sleep(3)
 
 
 def radar_frame(observed, cutoff, cache):
@@ -137,9 +148,14 @@ def run(request):
     if frames is None:
         raise ProviderError('Latest radar set is not yet available; existing historical result was preserved')
     start = anchor-dt.timedelta(hours=6)
-    raw = fetch('lightning', 'https://apihub.kma.go.kr/api/typ01/url/lgt_kma_nx1.php', {'tm1': start.strftime('%Y%m%d%H%M'), 'tm2': anchor.strftime('%Y%m%d%H%M'), 'help': '0'}, 32*1024**2)
-    (OUT/'raw'/'lightning-last6h.txt').write_bytes(raw)
-    events = lightning_events(raw, start, anchor)
+    events = []
+    # Smaller requests avoid a slow six-hour query; windows are disjoint (left-open, right-closed).
+    for hour in range(6):
+        begin = start+dt.timedelta(hours=hour)
+        end = begin+dt.timedelta(hours=1)
+        raw = fetch('lightning', 'https://apihub.kma.go.kr/api/typ01/url/lgt_kma_nx1.php', {'tm1': begin.strftime('%Y%m%d%H%M'), 'tm2': end.strftime('%Y%m%d%H%M'), 'help': '0'}, 8*1024**2)
+        (OUT/'raw'/f'lightning-{begin:%Y%m%d%H%M}.txt').write_bytes(raw)
+        events.extend(lightning_events(raw, begin, end))
     sites = json.loads((HERE/'stations.json').read_text())
     rings = np.load(HERE/'rings.npz')
     rows = []
