@@ -13,7 +13,7 @@ import pandas as pd
 import numpy as np
 from threadpoolctl import threadpool_limits
 import collect_predict as collector
-from drive_store import DriveStore
+from drive_store import DriveStore, DriveConfigurationError
 from online_learning import complete_labels, train_candidates
 from plan1_runtime import load_models, rain_predict
 from inference import predict_bundle
@@ -65,9 +65,26 @@ def store_raw(store, config, out, request):
     return store.write(config['raw_folder_id'], 'raw-'+request['id']+'-'+uuid.uuid4().hex[:8]+'.zip', raw_zip.getvalue(), 'application/zip', kind='raw24h')
 
 
+def retraining_due(request):
+    return request.get('action') in ('retrain', 'predict_retrain')
+
+
 def execute(request, store=None, out=None):
     config = json.loads((HERE/'drive-config.json').read_text())
-    store = store or DriveStore(config)  # Fail before API downloads if Drive authorization is missing.
+    try:
+        store = store or DriveStore(config)
+    except DriveConfigurationError as exc:
+        if retraining_due(request):
+            raise
+        # Prediction needs only the bundled trained models and fresh observations.
+        # Missing Drive credentials must not prevent web inference or claim a saved upload.
+        out = pathlib.Path(out) if out is not None else pathlib.Path('live-output')
+        out.mkdir(exist_ok=True); (out/'raw').mkdir(exist_ok=True)
+        collector.OUT = out; collector.LEDGER.clear()
+        result = collector.run(request)
+        result.update(training={'status': 'scheduled_daily', 'message': '재학습은 매일03:00 KST에 수행합니다.'},
+                      storage='not_saved', storage_message=str(exc), model_version='bundled-plan1')
+        return result
     out = pathlib.Path(out) if out is not None else pathlib.Path('live-output')
     out.mkdir(exist_ok=True); (out/'raw').mkdir(exist_ok=True)
     collector.OUT = out
@@ -103,31 +120,33 @@ def execute(request, store=None, out=None):
         state = complete_labels(previous, features, surface, events, result['prediction_time'])
         stream = io.BytesIO(); state.to_parquet(stream, index=False)
         store.write(config['review_folder_id'], 'online-observations.parquet', stream.getvalue(), replace=True, kind='derived-training-state')
-        training = {'status': 'waiting_for_validation', 'message': '성숙 정답과 독립 검증 사례를 누적 중입니다.'}
-        try:
-            # Do not download large historical seeds until there is enough new holdout data.
-            label_names = [f'mm_{h}h' for h in [1, 2, 4]]+['y6_'+target for target in lightning['target_order']]
-            known = state.dropna(subset=[c for c in label_names if c in state])
-            if all(c in state for c in label_names) and len(known) >= 224 and pd.to_datetime(known.time).dt.normalize().nunique() >= 4:
-                seed_rain = store.read(config['seed_folder_id'], 'rain_horizons_learning.parquet')
-                seed_lightning = store.read(config['seed_folder_id'], 'lightning_ranges6_learning.parquet')
-                if seed_rain is None or seed_lightning is None:
-                    raise RuntimeError('Historical training seeds are missing')
-                training, candidates = train_candidates(base, rain, lightning, state, pd.read_parquet(io.BytesIO(seed_rain)), pd.read_parquet(io.BytesIO(seed_lightning)), result['prediction_time'])
-                if candidates is not None:
-                    candidate_rain, candidate_lightning = candidates
-                    if training['status'] == 'candidate_accepted':
-                        content = model_archive(base, candidate_rain, candidate_lightning)
-                        name = 'plan1-'+request['id']+'.zip'
-                        store.write(config['models_folder_id'], name, content, 'application/zip', kind='accepted-model')
-                        pointer = {'archive_name': name, 'version': request['id'], 'sha256': hashlib.sha256(content).hexdigest()}
-                        # Update one pointer only after both candidate models passed and the immutable ZIP exists.
-                        store.write(config['models_folder_id'], 'current-models.json', json.dumps(pointer).encode(), 'application/json', replace=True, kind='active-pointer')
-                        apply_forecasts(result, features, base, candidate_rain, candidate_lightning)
-            else:
-                training.update(known_rows=len(known), required='at least224 mature rows across4dates; then class-diverse holdout checks')
-        except Exception as exc:
-            training = {'status': 'training_failed_existing_models_kept', 'message': '재학습 실패로 기존 모델을 유지합니다.', 'error_type': type(exc).__name__}
+        training = {'status': 'scheduled_daily', 'message': '재학습은 매일03:00 KST에 수행합니다.'}
+        if retraining_due(request):
+            training = {'status': 'waiting_for_validation', 'message': '성숙 정답과 독립 검증 사례를 누적 중입니다.'}
+            try:
+                # Do not download large historical seeds until there is enough new holdout data.
+                label_names = [f'mm_{h}h' for h in [1, 2, 4]]+['y6_'+target for target in lightning['target_order']]
+                known = state.dropna(subset=[c for c in label_names if c in state])
+                if all(c in state for c in label_names) and len(known) >= 224 and pd.to_datetime(known.time).dt.normalize().nunique() >= 4:
+                    seed_rain = store.read(config['seed_folder_id'], 'rain_horizons_learning.parquet')
+                    seed_lightning = store.read(config['seed_folder_id'], 'lightning_ranges6_learning.parquet')
+                    if seed_rain is None or seed_lightning is None:
+                        raise RuntimeError('Historical training seeds are missing')
+                    training, candidates = train_candidates(base, rain, lightning, state, pd.read_parquet(io.BytesIO(seed_rain)), pd.read_parquet(io.BytesIO(seed_lightning)), result['prediction_time'])
+                    if candidates is not None:
+                        candidate_rain, candidate_lightning = candidates
+                        if training['status'] == 'candidate_accepted':
+                            content = model_archive(base, candidate_rain, candidate_lightning)
+                            name = 'plan1-'+request['id']+'.zip'
+                            store.write(config['models_folder_id'], name, content, 'application/zip', kind='accepted-model')
+                            pointer = {'archive_name': name, 'version': request['id'], 'sha256': hashlib.sha256(content).hexdigest()}
+                            # Update one pointer only after both candidate models passed and the immutable ZIP exists.
+                            store.write(config['models_folder_id'], 'current-models.json', json.dumps(pointer).encode(), 'application/json', replace=True, kind='active-pointer')
+                            apply_forecasts(result, features, base, candidate_rain, candidate_lightning)
+                else:
+                    training.update(known_rows=len(known), required='at least224 mature rows across4dates; then class-diverse holdout checks')
+            except Exception as exc:
+                training = {'status': 'training_failed_existing_models_kept', 'message': '재학습 실패로 기존 모델을 유지합니다.', 'error_type': type(exc).__name__}
         result['training'] = training; result['model_version'] = pointer['version']; result['storage'] = 'Google Drive'; result['raw_retention_hours'] = 24
         result['calculated_at'] = dt.datetime.now(collector.KST).isoformat()
         store.write(config['review_folder_id'], 'report-'+request['id']+'-'+uuid.uuid4().hex[:8]+'.json', json.dumps(result, ensure_ascii=False).encode(), 'application/json', kind='training-report')
@@ -140,14 +159,16 @@ def main():
     if path.exists() and os.environ.get('WEATHER_TRIGGER') != 'hourly':
         request = json.loads(path.read_text())
     else:
-        request = {'id': uuid.uuid4().hex, 'requested_at': dt.datetime.now(dt.timezone.utc).isoformat(), 'action': 'predict_retrain', 'trigger': 'hourly'}
+        request = {'id': uuid.uuid4().hex, 'requested_at': dt.datetime.now(dt.timezone.utc).isoformat(), 'action': 'predict', 'trigger': 'hourly'}
+    if os.environ.get('WEATHER_ACTION'):
+        request['action'] = os.environ['WEATHER_ACTION']
     out = pathlib.Path(os.environ.get('WEATHER_OUTPUT_ROOT', 'live-output')); out.mkdir(parents=True, exist_ok=True)
     try:
         result = execute(request, out=out)
     except Exception as exc:
         message = str(exc) if isinstance(exc, collector.ProviderError) else '처리 실패: '+type(exc).__name__
-        if isinstance(exc, RuntimeError) and str(exc).startswith('GitHub Secret GOOGLE_DRIVE_CREDENTIALS_JSON'):
-            message = 'GitHub Secret GOOGLE_DRIVE_CREDENTIALS_JSON 설정이 필요합니다.'
+        if isinstance(exc, DriveConfigurationError):
+            message = str(exc)
         result = {'status': 'error', 'request_id': request.get('id'), 'message': message}
     (out/'result.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
     (out/'manifest.json').write_text(json.dumps(collector.LEDGER, indent=2), encoding='utf-8')

@@ -1,3 +1,13 @@
+<!-- BEGIN: jeraldinekr-max hourly prediction and daily training policy -->
+## 실행 주기 (2026-11-24 변경)
+- 매시간 정시: 최신 관측 수집 → 기존 학습 모델로 강수·낙뢰 예측 갱신. 재학습하지 않음.
+- 실시간 업데이트: 버튼 요청 시 새 관측 수집과 예측만 수행. 재학습하지 않음.
+- 매일03:00 KST(18:00 UTC): 관측 수집·예측 후 성숙한 과거 정답으로 두 모델 재학습·검증. 기존 조건을 통과해야 모델 쌍을 교체.
+- Drive 인증 JSON이 없거나 형식이 잘못된 경우: 번들 모델로 예측만 가능하며 Drive 미저장을 명시. 자료 누적과 하루 재학습은 올바른 인증을 설정한 뒤 가능.
+- GitHub Actions 예약은 지연될 수 있음. 표본 부족 시 하루 작업은 학습 대기를 보고하며 성공으로 꾸미지 않음.
+- 아래 기존 설명의 시간별 재학습/수동 재학습 문구는 위 정책으로 대체.
+<!-- END: jeraldinekr-max hourly prediction and daily training policy -->
+
 # 1안 강수·낙뢰 수집·자동 재학습
 
 작업 브랜치: codex/lightning-homepage-integration-20261124. 기존 /planned/lightning/ 페이지만 사용하고 다른 메뉴는 추가하지 않습니다. main과 Render 서비스는 아직 변경하지 않았습니다.

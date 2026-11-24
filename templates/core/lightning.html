@@ -5,7 +5,7 @@
 {% block sub %}강수·낙뢰 시험 예측과 관측지점 주변 기상정보{% endblock %}
 {% block content %}
 <iframe src="{% url 'core:lightning_frame' %}" title="낙뢰예측모델과 관측지점 지도" style="width:100%;height:1650px;border:1px solid #dce5f0;border-radius:16px;background:#f4f7fb" loading="eager"></iframe>
-<p>실시간 업데이트는 최신 관측자료로 두 모델을 계산하고 정답이 확보된 과거 자료의 재학습을 요청합니다. Drive 연결 설정이 필요하며, 수집 원본은 24시간 보관합니다. 발생 여부와 확률은 검증 중인 시험값입니다.</p>
+<p>매시간 및 실시간 업데이트 요청 시 최신 관측자료로 두 모델의 예측을 갱신합니다. 재학습은 매일03:00 KST에 정답이 확보된 과거 자료로 수행합니다. Drive 인증 없이 예측은 가능하지만 자료 저장과 재학습에는 인증 설정이 필요합니다. 수집 원본은 Drive에 24시간 보관합니다. 발생 여부와 확률은 검증 중인 시험값입니다.</p>
 {% endblock %}
 {% block footer_notice %}<p>기상청 관측자료 기반 시험 모델 · 현재 표시 자료의 기준 시각을 확인하세요.<br>확률 보정·발생 판정은 검증 중이며 공식 기상특보가 아닙니다.</p>{% endblock %}
 {# END: jeraldinekr-max lightning model homepage integration #}

@@ -131,7 +131,7 @@ currentButton.addEventListener('click',async()=>{
   return;
  }
  currentButton.disabled=true;
- status.textContent='강수·낙뢰 자료를 새로 수집해 예측하고, 성숙 정답의 재학습·검증을 진행합니다. 수 분 걸릴 수 있습니다.';
+ status.textContent='강수·낙뢰 자료를 새로 수집해 두 모델의 예측을 갱신합니다. 재학습은 매일03:00에 실행합니다.';
  try{
   const apiBase=document.querySelector('meta[name="current-api"]')?.content||'/api/current';
   const csrf=document.querySelector('meta[name="current-csrf"]')?.content;
@@ -153,7 +153,7 @@ currentButton.addEventListener('click',async()=>{
     const result=job.result;
     if(!result?.forecasts||!Number.isFinite(Date.parse(result.prediction_time))||!Number.isFinite(Date.parse(result.radar_time))||!Number.isFinite(Date.parse(result.calculated_at)))throw new Error('예측 응답 형식이 올바르지 않습니다.');
     activeForecasts=result.forecasts;latestMetadata=result;render();
-    status.textContent='두 모델 예측 완료 · 기준 '+clock(result.prediction_time)+' / 레이더 '+clock(result.radar_time)+' · '+trainingLabel(result.training);
+    status.textContent='두 모델 예측 갱신 완료 · 기준 '+clock(result.prediction_time)+' / 레이더 '+clock(result.radar_time)+' · '+trainingLabel(result.training)+(result.storage==='not_saved'?' · Drive 저장 미연결: '+result.storage_message:'');
     complete=true;break;
    }
   }
@@ -162,7 +162,7 @@ currentButton.addEventListener('click',async()=>{
  finally{currentButton.disabled=false;}
 });
 function trainingLabel(training){
- const labels={candidate_accepted:'두 모델 재학습·검증 통과, 함께 교체',candidate_rejected:'두 모델 재학습 후 검증 미달, 기존 모델 유지',waiting_for_labels:'미래 정답 누적 중',waiting_for_validation:'학습·검증 표본 누적 중',waiting_for_validation_classes:'발생·미발생 검증 사례 누적 중',training_failed_existing_models_kept:'재학습 실패, 기존 모델 유지'};
+ const labels={scheduled_daily:'재학습 매일03:00 KST',candidate_accepted:'두 모델 재학습·검증 통과, 함께 교체',candidate_rejected:'두 모델 재학습 후 검증 미달, 기존 모델 유지',waiting_for_labels:'미래 정답 누적 중',waiting_for_validation:'학습·검증 표본 누적 중',waiting_for_validation_classes:'발생·미발생 검증 사례 누적 중',training_failed_existing_models_kept:'재학습 실패, 기존 모델 유지'};
  return training?.message||labels[training?.status]||'재학습 상태 확인 중';
 }
 async function loadLatest(){
@@ -175,7 +175,7 @@ async function loadLatest(){
   if(result.status!=='success'||result.model_plan!=='plan1'||!result.forecasts||!Number.isFinite(Date.parse(result.prediction_time)))return;
   if(!latestMetadata||Date.parse(result.calculated_at)>Date.parse(latestMetadata.calculated_at)){
    activeForecasts=result.forecasts;latestMetadata=result;render();
-   document.querySelector('#current-status').textContent='최근 자동/수동 실행 결과 · '+dateTime(result.prediction_time)+' · '+trainingLabel(result.training);
+   document.querySelector('#current-status').textContent='최근 자동/수동 실행 결과 · '+dateTime(result.prediction_time)+' · '+trainingLabel(result.training)+(result.storage==='not_saved'?' · Drive 저장 미연결: '+result.storage_message:'');
   }
  }catch(error){/* Keep the last explicitly dated prediction when latest-result transport fails. */}
 }
