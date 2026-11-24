@@ -1,0 +1,15 @@
+{
+  "root_folder_id": "1yYbdH3E2v3tOe9RNC60TxvtbYEJRpjk2",
+  "raw_folder_id": "1hY1FgdZFapkP4BkMZgf1-gtySQ_U15h1",
+  "models_folder_id": "1XtJn_gCHo5bY25C0X0pBTA-4tDsALsM-",
+  "review_folder_id": "1PHGkln077OhvLG0UwUaHKMsKoy4eXJpu",
+  "colab_folder_id": "1_5ZLhj7MBnnrzNqfwSKSvG_fmLTW6V0p",
+  "seed_folder_id": "1JcKdHlhKLcP2veBLl-c-hT_Eqgzy8d-0",
+  "raw_retention_hours": 24,
+  "plan": "plan1",
+  "compute": "cpu",
+  "retrain_both": true,
+  "auto_promote_only_if_validated": true,
+  "initial_models_file_id": "13b8Nv4D1Sc2u64M4iuHeSrOU00eInZZw",
+  "initial_models_sha256": "f9283650eab71b0c370e2e950b5083a346773572ad46f165d7fa54997c3afa94"
+}

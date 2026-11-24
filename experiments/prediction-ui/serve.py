@@ -24,6 +24,7 @@ REQUEST_PATH = 'experiments/prediction-ui/live/request.json'
 JOBS = {}
 LOCK = threading.Lock()
 CACHE = HERE/'.live-cache'
+LATEST_CHECK = 0
 
 
 class BridgeError(Exception):
@@ -97,7 +98,7 @@ def get_job(job_id):
 def execute(job_id):
     try:
         token = github_token()
-        request = {'id': job_id, 'requested_at': dt.datetime.now(dt.timezone.utc).isoformat()}
+        request = {'id': job_id, 'requested_at': dt.datetime.now(dt.timezone.utc).isoformat(), 'action': 'predict_retrain', 'trigger': 'manual'}
         path = 'contents/'+REQUEST_PATH
         payload = {'message': 'test: current lightning request '+job_id, 'branch': BRANCH, 'content': base64.b64encode(json.dumps(request).encode()).decode()}
         try:
@@ -108,7 +109,7 @@ def execute(job_id):
                 raise
         commit = github(path, token, payload, method='PUT')['commit']['sha']
         update(job_id, message='GitHub 시험 작업 대기 중입니다.')
-        deadline = time.monotonic()+12*60
+        deadline = time.monotonic()+30*60
         run = None
         while time.monotonic() < deadline:
             runs = github('actions/runs?head_sha='+commit+'&event=push&per_page=20', token)['workflow_runs']
@@ -141,9 +142,46 @@ def execute(job_id):
             raise BridgeError('요청과 예측 결과의 식별자가 다릅니다.')
         if result.get('status') != 'success':
             raise BridgeError(result.get('message', '자료 수집에 실패했습니다.'))
-        update(job_id, status='success', result=result, message='최신 예측이 완료되었습니다.')
+        message = '강수·낙뢰 최신 예측 완료 · '+result.get('training', {}).get('message', result.get('training', {}).get('status', ''))
+        update(job_id, status='success', result=result, message=message)
+        CACHE.mkdir(exist_ok=True)
+        temporary = CACHE/('latest-'+uuid.uuid4().hex+'.tmp')
+        temporary.write_text(json.dumps(result, ensure_ascii=False), encoding='utf-8')
+        temporary.replace(CACHE/'latest-result.json')
     except Exception as exc:
         update(job_id, status='error', message=str(exc) if isinstance(exc, BridgeError) else f'연결 처리 실패: {type(exc).__name__}')
+
+
+def latest_result():
+    global LATEST_CHECK
+    path = CACHE/'latest-result.json'
+    if time.time()-LATEST_CHECK < 120:
+        return json.loads(path.read_text(encoding='utf-8')) if path.exists() else {'status': 'unavailable'}
+    LATEST_CHECK = time.time()
+    try:
+        token = github_token()
+        runs = github('actions/runs?status=completed&per_page=20', token)['workflow_runs']
+        allowed = ['.github/workflows/lightning-current-test.yml', '.github/workflows/weather-hourly-plan1.yml']
+        for run in [r for r in runs if r['path'] in allowed][:5]:
+            artifacts = github(f"actions/runs/{run['id']}/artifacts", token)['artifacts']
+            artifact = next((a for a in artifacts if not a['expired'] and a['name'].startswith(('current-lightning-', 'weather-hourly-plan1-'))), None)
+            if artifact is None:
+                continue
+            raw = github(f"actions/artifacts/{artifact['id']}/zip", token, binary=True)
+            with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                info = archive.getinfo('result.json')
+                if info.file_size > 1024**2:
+                    continue
+                result = json.loads(archive.read(info))
+            if result.get('status') == 'success' and result.get('model_plan') == 'plan1':
+                CACHE.mkdir(exist_ok=True)
+                temporary = CACHE/('latest-'+uuid.uuid4().hex+'.tmp')
+                temporary.write_text(json.dumps(result, ensure_ascii=False), encoding='utf-8')
+                temporary.replace(path)
+                return result
+    except Exception:
+        pass
+    return json.loads(path.read_text(encoding='utf-8')) if path.exists() else {'status': 'unavailable', 'message': '자동 수집 결과가 아직 없거나 서버 연결 설정이 필요합니다.'}
 
 
 def clean_expired():
@@ -196,6 +234,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if not self.valid_host():
             return self.json_response(403, {'message': 'Invalid host'})
+        if self.path == '/api/latest':
+            return self.json_response(200, latest_result())
         if self.path.startswith('/api/current/'):
             job = get_job(self.path.split('/')[-1])
             return self.json_response(200 if job else 404, job)

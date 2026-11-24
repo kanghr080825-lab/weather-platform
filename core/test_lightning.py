@@ -38,7 +38,7 @@ class LightningPageTests(TestCase):
         with patch('core.lightning_views.bridge', return_value=self.bridge):
             response = self.client.get(reverse('core:lightning_frame'))
         self.assertEqual(response['X-Frame-Options'], 'SAMEORIGIN')
-        self.assertContains(response, '현시점 기준')
+        self.assertContains(response, '실시간 업데이트')
         self.assertContains(response, 'name="current-csrf"')
 
     def test_csrf_and_existing_job_reuse(self):

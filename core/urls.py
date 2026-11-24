@@ -10,6 +10,7 @@ urlpatterns = [
     # BEGIN: jeraldinekr-max existing lightning page endpoints
     path("planned/lightning/frame/", lightning_views.frame, name="lightning_frame"),
     path("planned/lightning/api/current", lightning_views.current, name="lightning_current"),
+    path("planned/lightning/api/latest", lightning_views.latest, name="lightning_latest"),
     path("planned/lightning/api/current/<str:job_id>", lightning_views.progress, name="lightning_progress"),
     # END: jeraldinekr-max existing lightning page endpoints
     path("", views.home, name="home"),

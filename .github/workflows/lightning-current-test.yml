@@ -7,12 +7,12 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: current-lightning-test
+  group: weather-plan1-operations
   cancel-in-progress: false
 jobs:
   predict:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,18 +21,21 @@ jobs:
           cache: pip
           cache-dependency-path: experiments/prediction-ui/live/requirements.txt
       - run: python -m pip install -r experiments/prediction-ui/live/requirements.txt
-      - name: Collect latest inputs and infer
+      - name: Download fresh inputs, infer both models, retrain mature labels
         env:
           KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+          GOOGLE_DRIVE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_DRIVE_CREDENTIALS_JSON }}
           OMP_NUM_THREADS: '2'
           OPENBLAS_NUM_THREADS: '2'
-        run: python experiments/prediction-ui/live/collect_predict.py
-      - name: Temporary raw inputs and prediction results
+        run: python experiments/prediction-ui/live/pipeline.py
+      - name: Prediction and training status only; raw observations are in Drive
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: current-lightning-${{ github.sha }}
-          path: live-output/
+          path: |
+            live-output/result.json
+            live-output/manifest.json
           retention-days: 1
           if-no-files-found: error
 # END: jeraldinekr-max on-demand current lightning test

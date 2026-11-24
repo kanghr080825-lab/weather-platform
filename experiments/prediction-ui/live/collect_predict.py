@@ -17,6 +17,9 @@ import numpy as np
 import pandas as pd
 from threadpoolctl import threadpool_limits
 from inference import predict_bundle, predict_rain_bundle
+from plan1_runtime import rain_predict
+from observation_features import surface_table, clean_surface, sounding_features, build_features
+from map_observations import coordinates as map_coordinates, layer as observation_layer
 
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = pathlib.Path('live-output')
@@ -44,6 +47,8 @@ def fetch_once(kind, endpoint, params, limit):
         raise ProviderError(f'{kind}: network timeout or connection failure') from None
     if len(raw) > limit:
         raise ProviderError(f'{kind}: response exceeded configured size cap')
+    if KEY.encode() in raw:
+        raise ProviderError(f'{kind}: provider echoed credential; response will not be stored')
     LEDGER.append({'kind': kind, 'params': params, 'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(), 'seconds': round(time.monotonic()-started, 3), 'received_kst': dt.datetime.now(KST).isoformat()})
     time.sleep(1.5)
     return raw
@@ -130,11 +135,11 @@ def run(request, now=None):
     now = now or dt.datetime.now(KST)
     if abs((now-clicked).total_seconds()) > 15*60:
         raise ProviderError('Request expired; click latest again')
-    aligned = clicked.replace(minute=clicked.minute//10*10, second=0, microsecond=0)
+    aligned = clicked.replace(minute=0, second=0, microsecond=0)
     cache = {}
     frames = None
     # Native ten-minute alignment, no silent substitution of a different lag.
-    for fallback in [0, 10, 20]:
+    for fallback in [0]:
         anchor = aligned-dt.timedelta(minutes=fallback)
         candidate = {}
         for minutes, lag in [(10, 0), (20, 10), (40, 30), (70, 60)]:
@@ -186,15 +191,45 @@ def run(request, now=None):
     frame = pd.DataFrame(rows)
     if set(bundle['features'])-set(frame.columns):
         raise ProviderError('Model feature schema mismatch')
+    sfc_raw = fetch('ASOS', 'https://apihub.kma.go.kr/api/typ01/url/kma_sfctm3.php',
+        {'tm1': (anchor-dt.timedelta(hours=10)).strftime('%Y%m%d%H%M'), 'tm2': anchor.strftime('%Y%m%d%H%M'), 'stn': '0', 'help': '1'}, 16*1024**2)
+    (OUT/'raw'/'asos-last10h.txt').write_bytes(sfc_raw)
+    surface = clean_surface(surface_table(sfc_raw))
+    utc_cutoff = (anchor-dt.timedelta(hours=3)).astimezone(dt.timezone.utc)
+    upper_utc = utc_cutoff.replace(hour=utc_cutoff.hour//12*12, minute=0, second=0, microsecond=0)
+    upper_raw = fetch('radiosonde', 'https://apihub.kma.go.kr/api/typ01/url/upp_temp.php',
+        {'tm': upper_utc.strftime('%Y%m%d%H%M'), 'stn': '0', 'pa': '0', 'help': '1'}, 16*1024**2)
+    (OUT/'raw'/'radiosonde-latest.txt').write_bytes(upper_raw)
+    upper = sounding_features(upper_raw, upper_utc.astimezone(KST), anchor)
+    frame = build_features(frame, surface, upper, anchor)
+    frame['time'] = pd.Timestamp(anchor).tz_localize(None)
+    frame.to_parquet(OUT/'features.parquet', index=False)
+    surface.to_parquet(OUT/'surface-window.parquet', index=False)
+    pd.DataFrame(events, columns=['time', 'longitude', 'latitude']).to_parquet(OUT/'lightning-window.parquet', index=False)
+    rain_base_bundle = joblib.load(HERE/'rain-observations.joblib')
+    rain_correction = joblib.load(HERE/'rain-radar-correction.joblib')
+    if set(rain_base_bundle['features'])-set(frame.columns):
+        raise ProviderError('Plan1 observation feature schema mismatch')
     with threadpool_limits(limits=2):
+        rain_probabilities, rain_amounts = rain_predict(rain_base_bundle, rain_correction, frame)
         probabilities = predict_bundle(bundle, frame)
-        rain_bundle = joblib.load(HERE/'rain-model.joblib')
-        rain_probabilities = predict_rain_bundle(rain_bundle, frame)
+    metadata, rain_map_status = {}, 'available'
+    try:
+        station_raw = fetch('station_coordinates', 'https://apihub.kma.go.kr/api/typ01/url/stn_inf.php',
+            {'inf': 'SFC', 'stn': '0', 'tm': anchor.strftime('%Y%m%d%H%M'), 'help': '1'}, 4*1024**2)
+        (OUT/'raw'/'station-coordinates.txt').write_bytes(station_raw)
+        metadata = map_coordinates(station_raw)
+    except (ProviderError, ValueError):
+        rain_map_status = 'coordinates_unavailable'
+    map_data = observation_layer(events, surface, metadata, anchor, rain_map_status)
+    rain_thresholds = {r['horizon_hours']: r['threshold'] for r in rain_correction['scope']['rows'] if r['model'] == 'TenYearPlusRadarCorrection'}
     forecasts = {}
-    for row, probabilities_row, rain_probability in zip(rows, probabilities, rain_probabilities):
+    for row, probabilities_row, rain_probability, rain_amount in zip(rows, probabilities, rain_probabilities, rain_amounts):
         forecast = {'STN': row['STN'], 'time': anchor.isoformat(), 'longitude': row['longitude'], 'latitude': row['latitude']}
-        forecast['rain_probability_60m'] = float(rain_probability)
-        forecast['rain_occurrence_60m'] = bool(rain_probability >= rain_bundle['threshold'])
+        for j, hours in enumerate([1, 2, 4]):
+            forecast[f'rain_probability_{hours*60}m'] = float(rain_probability[j])
+            forecast[f'rain_occurrence_{hours*60}m'] = bool(rain_probability[j] >= rain_thresholds[hours])
+            forecast[f'rain_amount_mm_{hours*60}m'] = float(rain_amount[j])
         for target, probability in zip(bundle['target_order'], probabilities_row):
             forecast['probability_'+target] = float(probability)
         # Thresholds were selected on the historical validation split, not approved warning criteria.
@@ -207,7 +242,9 @@ def run(request, now=None):
             'prediction_time': anchor.isoformat(), 'calculated_at': dt.datetime.now(KST).isoformat(),
             'radar_time': (anchor-dt.timedelta(minutes=10)).isoformat(), 'forecasts': forecasts,
             'experimental': True, 'operational_probability_approved': False,
-            'rain_target': 'Existing next-hour ASOS rain observation classifier; not a new cumulative-window or rainfall-amount model. No30min rain model.',
+            'rain_target': 'Plan1: ten-summer observation base plus radar correction; cumulative1/2/4h rain>=0.1mm and expected totalmm; no30min rain model',
+            'model_plan': 'plan1', 'compute': 'cpu',
+            'map_observations': map_data,
             'threshold_policy': 'Historical validation-F1 thresholds for overall50km only; experimental, not official alerts',
             'limitations': ['Model trained on selected summer2025 cases, not validated for all seasons or arbitrary ten-minute origins.', 'Fixed August2025 reference station coordinates.', 'Actual latest input availability can lag the button click.']}
 
@@ -215,7 +252,8 @@ def run(request, now=None):
 def main():
     OUT.mkdir(exist_ok=True)
     (OUT/'raw').mkdir(exist_ok=True)
-    request = json.loads((HERE/'request.json').read_text())
+    request_path = pathlib.Path(os.environ.get('WEATHER_REQUEST_FILE', str(HERE/'request.json')))
+    request = json.loads(request_path.read_text())
     try:
         result = run(request)
     except Exception as exc:

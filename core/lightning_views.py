@@ -34,7 +34,7 @@ def page(request):
 def frame(request):
     html = (bridge().HERE/'preview.html').read_text(encoding='utf-8')
     # Meta values are generated internally, not taken from user input.
-    meta = '<meta name="current-api" content="/planned/lightning/api/current"><meta name="current-csrf" content="'+get_token(request)+'">'
+    meta = '<meta name="current-api" content="/planned/lightning/api/current"><meta name="latest-api" content="/planned/lightning/api/latest"><meta name="current-csrf" content="'+get_token(request)+'">'
     response = HttpResponse(html.replace('<head>', '<head>'+meta, 1))
     response['Cache-Control'] = 'no-store'
     return response
@@ -61,6 +61,13 @@ def progress(request, job_id):
     module = bridge()
     job = module.get_job(job_id)
     response = JsonResponse(job if job else {'message': '요청을 찾을 수 없습니다.'}, status=200 if job else 404)
+    response['Cache-Control'] = 'no-store'
+    return response
+
+
+@require_GET
+def latest(request):
+    response = JsonResponse(bridge().latest_result())
     response['Cache-Control'] = 'no-store'
     return response
 # END: jeraldinekr-max lightning model homepage integration
