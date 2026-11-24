@@ -1,8 +1,8 @@
 """관측 상황판 시각화 카탈로그 — 사용자가 카드마다 골라 보는 차트 16종.
 
 자료: 플랫폼에 수집된 지상관측(기상청 ASOS · 공군 AMOS · 민간공항 METAR 형식, 시연은 합성 데이터).
-외부 라이브러리 없이 서버에서 SVG 로 그린다(폐쇄망). 지도형 차트는 통계청 시도 경계를
-<symbol id="kr-base"> 로 한 번만 넣고 <use> 로 재사용한다.
+차트는 데이터 스펙만 만들고 그리기는 static/js/rchart.js 가 칸 너비에 맞춰 한다(반응형).
+지도형 차트는 통계청 시도 경계를 <symbol id="kr-base"> 로 한 번만 넣고 <use> 로 재사용한다.
 """
 import json
 import math
@@ -32,16 +32,16 @@ def my(lat):
 
 
 MAP_W, MAP_H = round(mx(ME)), round(my(MS))
-SIDE_W = 170
 
 CAT_COLOR = {"VFR": "#2e9d5b", "MVFR": "#3b6fd8", "IFR": "#d6453d", "LIFR": "#b03fc0"}
 CAT_DESC = {"VFR": "시정 8km↑·운고 3000ft↑", "MVFR": "시정 5~8km 또는 운고 1000~3000ft",
             "IFR": "시정 1.6~5km 또는 운고 500~1000ft", "LIFR": "시정 1.6km↓ 또는 운고 500ft↓"}
+NAMES = "북 북북동 북동 동북동 동 동남동 남동 남남동 남 남남서 남서 서남서 서 서북서 북서 북북서".split()
 
 
 @lru_cache(maxsize=1)
 def base_map_symbol():
-    """통계청 시도 경계 → 재사용 심볼(약간 단순화)."""
+    """통계청 시도 경계 → 재사용 심볼(약간 단순화). 지도 차트가 <use href="#kr-base"> 로 쓴다."""
     path = settings.BASE_DIR / "static" / "data" / "kostat_provinces_2013.json"
     try:
         geo = json.loads(path.read_text(encoding="utf-8"))
@@ -94,28 +94,37 @@ def flight_cat(vis, cig):
     return "VFR"
 
 
-def _side(legend, title, rows):
-    """지도 오른쪽 범례·순위 목록."""
-    x, y, out = MAP_W + 14, 18, []
-    for color, label in legend:
-        out.append(f'<rect x="{x}" y="{y - 9}" width="11" height="11" rx="3" fill="{color}"/>'
-                   f'<text x="{x + 17}" y="{y}" class="vm-lg">{escape(label)}</text>')
-        y += 17
-    y += 10
-    out.append(f'<text x="{x}" y="{y}" class="vm-st">{escape(title)}</text>')
-    y += 6
-    for name, val in rows:
-        y += 18
-        out.append(f'<line x1="{x}" y1="{y + 6}" x2="{MAP_W + SIDE_W - 4}" y2="{y + 6}" class="gl"/>'
-                   f'<text x="{x}" y="{y}" class="vm-row">{escape(name)}</text>'
-                   f'<text x="{MAP_W + SIDE_W - 6}" y="{y}" text-anchor="end" class="vm-val">{escape(val)}</text>')
-    return "".join(out)
+# ── 스펙 조각: 지도 표시 요소 (좌표는 지도 단위) ──
+def pc(x, y, r, fill=None, cls=None, fo=None, stroke=None):
+    return {"k": "c", "x": round(x, 1), "y": round(y, 1), "r": round(r, 1),
+            "fill": fill, "cls": cls, "fo": fo, "stroke": stroke}
 
 
-def _map(marks, side):
-    return mark_safe(f'<svg class="dchart vmap" viewBox="0 0 {MAP_W + SIDE_W} {MAP_H}" role="img">'
-                     f'<rect class="vm-sea" width="{MAP_W}" height="{MAP_H}" rx="6"/>'
-                     f'<use href="#kr-base" width="{MAP_W}" height="{MAP_H}"/>{marks}{side}</svg>')
+def pt(x, y, text, cls=None, anchor=None, fill=None):
+    return {"k": "t", "x": round(x, 1), "y": round(y, 1), "text": text, "cls": cls, "anchor": anchor, "fill": fill}
+
+
+def pl(x1, y1, x2, y2, stroke, sw=2, cap=None):
+    return {"k": "l", "x1": round(x1, 1), "y1": round(y1, 1), "x2": round(x2, 1), "y2": round(y2, 1),
+            "stroke": stroke, "sw": sw, "cap": cap}
+
+
+def pp(points, fill):
+    return {"k": "p", "pts": [[round(x, 1), round(y, 1)] for x, y in points], "fill": fill}
+
+
+def mark(title, *items):
+    return {"title": title, "items": list(items)}
+
+
+def side_spec(legend, title, rows):
+    """지도 오른쪽(또는 아래) 범례·순위 목록."""
+    return {"title": title, "legend": [[c, label] for c, label in legend], "rows": [[n, v] for n, v in rows]}
+
+
+def map_html(marks, side):
+    return charts.chart_html("map", {"W": MAP_W, "H": MAP_H, "marks": marks, "side": side},
+                             side["title"], extra_class="vmap-host")
 
 
 def _xy(s):
@@ -133,13 +142,15 @@ def map_temp(latest, by_id):
                   key=lambda r: -r[1])
     if not rows:
         return ""
-    marks = "".join(f'<g transform="translate({_xy(s)[0]:.1f},{_xy(s)[1]:.1f})"><title>{escape(s.name)} {t:g}℃</title>'
-                    f'<circle r="10" fill="{temp_color(t)}" class="vm-dot"/>'
-                    f'<text y="3.5" text-anchor="middle" class="vm-in">{t:.0f}</text></g>' for s, t in rows)
+    marks = []
+    for s, t in rows:
+        x, y = _xy(s)
+        marks.append(mark(f"{s.name} {t:g}℃", pc(x, y, 10, temp_color(t), "vm-dot"),
+                          pt(x, y + 3.5, f"{t:.0f}", "vm-in", "middle")))
     legend = [(temp_color(v), f"{v}℃") for v in (0, 5, 10, 15, 20)]
-    side = _side(legend, "최고 · 최저", [(_short(s.name), f"{t:g}℃") for s, t in rows[:3]]
-                 + [(_short(s.name), f"{t:g}℃") for s, t in rows[-3:]])
-    return _map(marks, side)
+    side = side_spec(legend, "최고 · 최저", [(_short(s.name), f"{t:g}℃") for s, t in rows[:3]]
+                     + [(_short(s.name), f"{t:g}℃") for s, t in rows[-3:]])
+    return map_html(marks, side)
 
 
 def map_wind(latest, by_id):
@@ -156,15 +167,14 @@ def map_wind(latest, by_id):
         hx1, hy1 = tx - math.sin(th - .45) * 7, ty + math.cos(th - .45) * 7
         hx2, hy2 = tx - math.sin(th + .45) * 7, ty + math.cos(th + .45) * 7
         c = wind_color(max(kt, gust))
-        marks.append(f'<g><title>{escape(s.name)} {o.wind_dir or 0:03d}° {kt:g}kt{f" G{gust:g}" if gust else ""}</title>'
-                     f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{tx:.1f}" y2="{ty:.1f}" stroke="{c}" stroke-width="2.6" stroke-linecap="round"/>'
-                     f'<polygon points="{tx:.1f},{ty:.1f} {hx1:.1f},{hy1:.1f} {hx2:.1f},{hy2:.1f}" fill="{c}"/>'
-                     f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.6" class="vm-base"/></g>')
+        title = f"{s.name} {o.wind_dir or 0:03d}° {kt:g}kt" + (f" G{gust:g}" if gust else "")
+        marks.append(mark(title, pl(x, y, tx, ty, c, 2.6, "round"), pp([(tx, ty), (hx1, hy1), (hx2, hy2)], c),
+                          pc(x, y, 2.6, None, "vm-base")))
     legend = [("#2fa3d6", "10kt 미만"), ("#2fb67a", "10~15kt"), ("#f0a92e", "15~25kt"), ("#e2574c", "25~35kt"), ("#a43fc0", "35kt 이상")]
     top = sorted(rows, key=lambda r: -max(r[1].wind_speed_kt, r[1].gust_kt or 0))[:5]
-    side = _side(legend, "최대 풍속(돌풍)", [(_short(s.name), f"{o.wind_speed_kt:g}" + (f"G{o.gust_kt:g}" if o.gust_kt else "") + "kt")
-                                          for s, o in top])
-    return _map("".join(marks), side)
+    side = side_spec(legend, "최대 풍속(돌풍)", [(_short(s.name), f"{o.wind_speed_kt:g}" + (f"G{o.gust_kt:g}" if o.gust_kt else "") + "kt")
+                                             for s, o in top])
+    return map_html(marks, side)
 
 
 def map_flightcat(latest, by_id):
@@ -172,14 +182,16 @@ def map_flightcat(latest, by_id):
     rows = [r for r in rows if r[1]]
     if not rows:
         return ""
-    marks = "".join(f'<g transform="translate({_xy(s)[0]:.1f},{_xy(s)[1]:.1f})"><title>{escape(s.name)} {c} · 시정 '
-                    f'{o.visibility_m or 0:,.0f}m · 운고 {o.ceiling_ft or "-"}ft</title>'
-                    f'<circle r="7.5" fill="{CAT_COLOR[c]}" class="vm-dot"/></g>' for s, c, o in rows)
+    marks = []
+    for s, c, o in rows:
+        x, y = _xy(s)
+        title = f"{s.name} {c} · 시정 {o.visibility_m or 0:,.0f}m · 운고 {o.ceiling_ft or '-'}ft"
+        marks.append(mark(title, pc(x, y, 7.5, CAT_COLOR[c], "vm-dot")))
     cnt = Counter(c for _, c, _ in rows)
     legend = [(CAT_COLOR[k], f"{k} {cnt.get(k, 0)}개소") for k in CAT_COLOR]
     bad = sorted((r for r in rows if r[1] != "VFR"), key=lambda r: list(CAT_COLOR).index(r[1]), reverse=True)[:5]
-    side = _side(legend, "VFR 미만 지점", [(_short(s.name), c) for s, c, _ in bad] or [("전 지점", "VFR")])
-    return _map(marks, side)
+    side = side_spec(legend, "VFR 미만 지점", [(_short(s.name), c) for s, c, _ in bad] or [("전 지점", "VFR")])
+    return map_html(marks, side)
 
 
 def map_rain(window, by_id):
@@ -190,18 +202,19 @@ def map_rain(window, by_id):
         return ""
     marks = []
     for sid, mm in tot.items():
-        x, y = _xy(by_id[sid])
+        s = by_id[sid]
+        x, y = _xy(s)
         if mm <= 0:
-            marks.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.5" class="vm-base"><title>{escape(by_id[sid].name)} 0mm</title></circle>')
+            marks.append(mark(f"{s.name} 0mm", pc(x, y, 2.5, None, "vm-base")))
             continue
         r = min(5 + math.sqrt(mm) * 3, 24)
-        marks.append(f'<g><title>{escape(by_id[sid].name)} {mm:.1f}mm</title>'
-                     f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="#2f86e0" fill-opacity=".45" stroke="#2f86e0"/>'
-                     f'<text x="{x:.1f}" y="{y + 3.5:.1f}" text-anchor="middle" class="vm-in dark">{mm:.0f}</text></g>')
+        marks.append(mark(f"{s.name} {mm:.1f}mm",
+                          pc(x, y, r, "#2f86e0", None, fo=.45, stroke="#2f86e0"),
+                          pt(x, y + 3.5, f"{mm:.0f}", "vm-in dark", "middle")))
     top = sorted(((by_id[sid], mm) for sid, mm in tot.items() if mm > 0), key=lambda r: -r[1])[:5]
     legend = [("#2f86e0", "원 크기 = 24시간 누적(mm)")]
-    side = _side(legend, "누적 강수 상위", [(_short(s.name), f"{mm:.1f}mm") for s, mm in top] or [("강수 없음", "-")])
-    return _map("".join(marks), side)
+    side = side_spec(legend, "누적 강수 상위", [(_short(s.name), f"{mm:.1f}mm") for s, mm in top] or [("강수 없음", "-")])
+    return map_html(marks, side)
 
 
 # ── 그래프 ──
@@ -220,44 +233,18 @@ def wind_rose(window):
     if not total:
         return ""
     freq = [[100 * c / total for c in s] for s in sectors]
-    fmax = charts._nice(max(sum(s) for s in freq) or 1)
-    cx, cy, R = 120, 118, 98
-    colors = ["#93cdf3", "#3b9be0", "#6c5fd6"]
-    out = []
-    for i in range(1, 5):
-        r = R * i / 4
-        out.append(f'<circle cx="{cx}" cy="{cy}" r="{r:.1f}" class="gl" fill="none"/>'
-                   f'<text x="{cx + 3}" y="{cy - r + 10:.1f}" class="tk">{fmax * i / 4:g}%</text>')
-    for lab, ang in (("N", 0), ("E", 90), ("S", 180), ("W", 270)):
-        a = math.radians(ang)
-        out.append(f'<text x="{cx + math.sin(a) * (R + 10):.1f}" y="{cy - math.cos(a) * (R + 10) + 4:.1f}" '
-                   f'text-anchor="middle" class="vl strong">{lab}</text>')
-
-    def wedge(a_deg, r0, r1, w=9):
-        a0, a1 = math.radians(a_deg - w), math.radians(a_deg + w)
-        p = lambda a, r: f"{cx + math.sin(a) * r:.1f},{cy - math.cos(a) * r:.1f}"  # noqa: E731
-        return (f"M{p(a0, r0)} L{p(a0, r1)} A{r1:.1f},{r1:.1f} 0 0 1 {p(a1, r1)} "
-                f"L{p(a1, r0)} A{r0:.1f},{r0:.1f} 0 0 0 {p(a0, r0)}Z")
-
-    for i, s in enumerate(freq):
-        r0 = 0
-        for k, f in enumerate(s):
-            if f <= 0:
-                continue
-            r1 = r0 + R * f / fmax
-            out.append(f'<path d="{wedge(i * 22.5, max(r0, .5), r1)}" fill="{colors[k]}" stroke="var(--panel)" stroke-width=".6">'
-                       f'<title>{i * 22.5:g}° {["<10kt", "10~20kt", "20kt↑"][k]} {f:.1f}%</title></path>')
-            r0 = r1
-    x = 250
-    for k, lab in enumerate(["10kt 미만", "10~20kt", "20kt 이상"]):
-        out.append(f'<rect x="{x}" y="{40 + k * 20}" width="12" height="12" rx="3" fill="{colors[k]}"/>'
-                   f'<text x="{x + 18}" y="{50 + k * 20}" class="lg">{lab}</text>')
+    fmax = charts.nice_max(max(sum(s) for s in freq) or 1)
     dom = max(range(16), key=lambda i: sum(sectors[i]))
-    names = "북 북북동 북동 동북동 동 동남동 남동 남남동 남 남남서 남서 서남서 서 서북서 북서 북북서".split()
-    out.append(f'<text x="{x}" y="128" class="lg">주풍향</text><text x="{x}" y="148" class="vl strong big">{names[dom]}풍</text>'
-               f'<text x="{x}" y="174" class="lg">무풍(1kt 미만)</text><text x="{x}" y="192" class="vl strong">{100 * calm / total:.1f}%</text>'
-               f'<text x="{x}" y="214" class="tk">관측 {total}건 · 24시간</text>')
-    return mark_safe(f'<svg class="dchart" viewBox="0 0 400 236" role="img">{"".join(out)}</svg>')
+    spec = {
+        "freq": [[round(v, 3) for v in s] for s in freq],
+        "fmax": float(fmax),
+        "legend": [["#93cdf3", "10kt 미만"], ["#3b9be0", "10~20kt"], ["#6c5fd6", "20kt 이상"]],
+        "titles": ["<10kt", "10~20kt", "20kt↑"],
+        "calm": round(100 * calm / total, 1),
+        "total": total,
+        "dom": f"{NAMES[dom]}풍",
+    }
+    return charts.chart_html("rose", spec, "바람장미")
 
 
 def temp_range(window, by_id):
@@ -270,21 +257,8 @@ def temp_range(window, by_id):
     if not rows:
         return ""
     lo, hi = math.floor(min(r[1] for r in rows)) - 1, math.ceil(max(r[2] for r in rows)) + 1
-    left, right, top, rh = 74, 14, 24, 14
-    width, height = 420, top + rh * len(rows) + 22
-    X = lambda v: left + (width - left - right) * (v - lo) / (hi - lo)  # noqa: E731
-    out = [f'<text x="{left}" y="13" class="lg">● 최저 ● 최고 │ 현재 (24시간, 북→남)</text>']
-    for t in range(lo, hi + 1, max(1, (hi - lo) // 5)):
-        out.append(f'<line x1="{X(t):.1f}" y1="{top - 4}" x2="{X(t):.1f}" y2="{height - 20}" class="gl"/>'
-                   f'<text x="{X(t):.1f}" y="{height - 6}" text-anchor="middle" class="tk">{t}°</text>')
-    for i, (s, mn, mxv, cur) in enumerate(rows):
-        y = top + rh * i + 6
-        out.append(f'<text x="{left - 6}" y="{y + 4}" text-anchor="end" class="tk">{escape(_short(s.name))}</text>'
-                   f'<line x1="{X(mn):.1f}" y1="{y}" x2="{X(mxv):.1f}" y2="{y}" stroke="var(--flow-line)" stroke-width="4" stroke-linecap="round"/>'
-                   f'<circle cx="{X(mn):.1f}" cy="{y}" r="4" fill="#3b6fd8"><title>최저 {mn:g}℃</title></circle>'
-                   f'<circle cx="{X(mxv):.1f}" cy="{y}" r="4" fill="#e2574c"><title>최고 {mxv:g}℃</title></circle>'
-                   f'<line x1="{X(cur):.1f}" y1="{y - 5}" x2="{X(cur):.1f}" y2="{y + 5}" stroke="var(--ink)" stroke-width="2"><title>현재 {cur:g}℃</title></line>')
-    return mark_safe(f'<svg class="dchart" viewBox="0 0 {width} {height}" role="img">{"".join(out)}</svg>')
+    spec = {"rows": [[_short(s.name), mn, mxv, cur] for s, mn, mxv, cur in rows], "lo": lo, "hi": hi}
+    return charts.chart_html("range", spec, "지점별 기온 범위")
 
 
 # ── 시계열 ──
@@ -292,27 +266,21 @@ def temp_heatmap(buckets, hours, labels, by_id):
     stations = sorted({o.station_id for h in hours for o in buckets[h]}, key=lambda sid: -by_id[sid].lat)
     if not stations:
         return ""
-    left, top, ch = 70, 8, 12
-    cw = (420 - left - 6) / len(hours)
-    height = top + ch * len(stations) + 40
-    out = []
+    cells = []
     for r, sid in enumerate(stations):
-        y = top + ch * r
-        out.append(f'<text x="{left - 5}" y="{y + 9}" text-anchor="end" class="tk">{escape(_short(by_id[sid].name))}</text>')
         for c, h in enumerate(hours):
             vals = [o.temperature_c for o in buckets[h] if o.station_id == sid and o.temperature_c is not None]
             if vals:
                 t = mean(vals)
-                out.append(f'<rect x="{left + c * cw:.1f}" y="{y}" width="{cw - .6:.1f}" height="{ch - .6}" fill="{temp_color(t)}">'
-                           f'<title>{escape(by_id[sid].name)} {labels[c]} {t:.1f}℃</title></rect>')
-    yb = top + ch * len(stations)
-    for c in range(0, len(hours), 3):
-        out.append(f'<text x="{left + c * cw + cw / 2:.1f}" y="{yb + 12}" text-anchor="middle" class="tk">{labels[c]}</text>')
-    for i, v in enumerate(range(-5, 26, 5)):
-        x = left + i * 50
-        out.append(f'<rect x="{x}" y="{yb + 20}" width="50" height="8" fill="{temp_color(v)}"/>'
-                   f'<text x="{x}" y="{yb + 38}" class="tk">{v}°</text>')
-    return mark_safe(f'<svg class="dchart" viewBox="0 0 420 {height}" role="img">{"".join(out)}</svg>')
+                cells.append([r, c, temp_color(t), f"{by_id[sid].name} {labels[c]} {t:.1f}℃"])
+    spec = {
+        "rows": [_short(by_id[sid].name) for sid in stations],
+        "cols": list(labels),
+        "cells": cells,
+        "bottom": [[temp_color(v), f"{v}°"] for v in range(-5, 26, 5)],
+        "colEvery": 3, "rowLabelW": 70, "ch": 12,
+    }
+    return charts.chart_html("grid", spec, "기온 히트맵")
 
 
 def flightcat_trend(buckets, hours, labels):
@@ -326,27 +294,18 @@ def flightcat_trend(buckets, hours, labels):
         rows.append(cnt)
     if not any(rows):
         return ""
-    width, height, left, right, top, bottom = 420, 210, 34, 10, 34, 26
-    pw, ph = width - left - right, height - top - bottom
-    slot = pw / len(hours)
-    out = [charts._legend([(k, CAT_COLOR[k], "bar") for k in CAT_COLOR], width)]
-    for p in (0, 50, 100):
-        y = top + ph * (1 - p / 100)
-        out.append(f'<line x1="{left}" y1="{y:.1f}" x2="{width - right}" y2="{y:.1f}" class="gl"/>'
-                   f'<text x="{left - 5}" y="{y + 4:.1f}" text-anchor="end" class="tk">{p}%</text>')
+    bars = []
     for i, cnt in enumerate(rows):
         n = sum(cnt.values())
-        y = top + ph
-        for k in CAT_COLOR:
-            if not n or not cnt.get(k):
-                continue
-            hgt = ph * cnt[k] / n
-            y -= hgt
-            out.append(f'<rect x="{left + slot * i + 1:.1f}" y="{y:.1f}" width="{slot - 2:.1f}" height="{hgt:.1f}" fill="{CAT_COLOR[k]}">'
-                       f'<title>{labels[i]} {k} {cnt[k]}/{n}</title></rect>')
-        if i % 3 == 0 or i == len(rows) - 1:
-            out.append(f'<text x="{left + slot * (i + .5):.1f}" y="{height - 8}" text-anchor="middle" class="tk">{labels[i]}</text>')
-    return mark_safe(f'<svg class="dchart" viewBox="0 0 {width} {height}" role="img">{"".join(out)}</svg>')
+        bars.append([{"v": round(100 * cnt[k] / n, 2), "color": CAT_COLOR[k], "title": f"{labels[i]} {k} {cnt[k]}/{n}"}
+                     for k in CAT_COLOR if n and cnt.get(k)])
+    spec = {
+        "labels": list(labels), "bars": bars, "yMax": 100,
+        "yTicks": [[0, "0%"], [50, "50%"], [100, "100%"]],
+        "legend": [[k, CAT_COLOR[k], "bar"] for k in CAT_COLOR],
+        "labelEvery": 3, "lastLabel": True, "left": 34, "h": 210,
+    }
+    return charts.chart_html("stacked", spec, "비행범주 추이")
 
 
 def _group_series(buckets, hours, by_id, groups, fn):

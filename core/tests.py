@@ -3,6 +3,7 @@ import json
 import re
 from datetime import timedelta
 from html import unescape
+from types import SimpleNamespace
 
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -12,7 +13,7 @@ from django.utils import timezone
 
 from assistant.agents.parser import parse
 from assistant.llm import ungrounded_numbers
-from core import charts
+from core import charts, opsviz, viz
 from core.models import Classification, Role, Station, UserProfile
 from forecasts.models import ForecastPoint
 from knowledge.indexer import index_document
@@ -20,6 +21,7 @@ from knowledge.models import Document, DocType, IndexEntry
 from knowledge.search import BM25Store, is_suspicious
 from observations.models import Observation
 from observations.qc import run_qc
+from observations.svg import wind_dial
 from operations import impact
 from operations.astro import sun_table
 from operations.models import Direction, MissionProfile, Threshold
@@ -270,3 +272,37 @@ class ChartSpecTests(TestCase):
         r = self.client.get(reverse("core:home"))
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'data-rchart="bar"')
+
+    def test_custom_charts_are_specs_with_kind_and_responsive_host(self):
+        # 고정 배치 SVG 였던 차트도 스펙으로 나가야 한다 (그리기는 rchart.js 가 칸 너비에 맞춘다)
+        st = SimpleNamespace(id=1, name="청주", lat=36.7, lon=127.5)
+        latest = {1: SimpleNamespace(temperature_c=12.0, wind_speed_kt=8, gust_kt=None, wind_dir=60,
+                                     visibility_m=4000, ceiling_ft=2500, precip_mm=0.0)}
+        by_id = {1: st}
+        html = str(viz.map_temp(latest, by_id))
+        self.assertIn('data-rchart="map"', html)
+        self.assertIn("vmap-host", html)  # 칸 감지(viz.js)용 클래스
+        spec = chart_spec(html)
+        self.assertEqual(spec["side"]["title"], "최고 · 최저")
+        self.assertEqual(spec["marks"][0]["title"], "청주 12℃")
+
+        window = [SimpleNamespace(wind_speed_kt=12, wind_dir=70), SimpleNamespace(wind_speed_kt=0.5, wind_dir=None)]
+        rose = chart_spec(viz.wind_rose(window))
+        self.assertEqual(rose["calm"], 50.0)
+        self.assertEqual(rose["dom"], "동북동풍")
+
+        dial = chart_spec(wind_dial(60, 8, [60, 240]))
+        self.assertEqual((dial["dir"], dial["speed"], dial["runways"]), (60, 8.0, [60]))
+
+    def test_ops_charts_render_through_catalog(self):
+        st = make_station(runways="06,24")
+        MissionProfile.objects.create(name="훈련비행", keywords="비행훈련")
+        ob = Observation.objects.create(station=st, obs_time=timezone.now(), wind_dir=60, wind_speed_kt=8,
+                                        visibility_m=4000, ceiling_ft=2500, temperature_c=12.0)
+        items = {i["id"]: i["html"] for i in opsviz.catalog([st], {st.id: ob}, timezone.now())}
+        self.assertIn('data-rchart="grid"', str(items["ops_matrix"]))
+        self.assertIn('data-rchart="map"', str(items["ops_map"]))
+        self.assertIn('data-rchart="stacked"', str(items["ops_trend"]))
+        self.assertIn('data-rchart="hbars"', str(items["ops_missions"]))
+        self.assertIn('data-rchart="xbars"', str(items["ops_xwind"]))
+        self.assertIn('data-rchart="scatter"', str(items["ops_scatter"]))

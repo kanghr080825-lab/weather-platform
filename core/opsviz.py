@@ -2,13 +2,13 @@
 
 판정은 모두 규칙 엔진(operations.impact, 임무별 임계값)이 하고 LLM 은 관여하지 않는다.
 현재 = 최신 관측, 향후 = 수치예보(KIM) 지점값. 기본 임무는 '훈련비행'.
+차트는 데이터 스펙만 만들고 그리기는 static/js/rchart.js 가 칸 너비에 맞춰 한다(반응형).
 """
 from collections import Counter, defaultdict
 from datetime import timedelta
 
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
 from forecasts.models import forecast_series
@@ -16,19 +16,16 @@ from operations import impact
 from operations.models import MissionProfile
 
 from . import charts
-from .viz import _map, _short, _side, _xy
+from .viz import map_html, mark, pc, pt, side_spec, _short, _xy
 
 G_COLOR = {impact.GO: "#2e9d5b", impact.LIMITED: "#e3a21a", impact.NOGO: "#d6453d", impact.UNKNOWN: "#9aa5b1"}
 ORDER = (impact.GO, impact.LIMITED, impact.NOGO, impact.UNKNOWN)
 HOURS = 24
 
 
-def _svg(w, h, body):
-    return mark_safe(f'<svg class="dchart" viewBox="0 0 {w} {h}" role="img">{body}</svg>')
-
-
-def _legend_grades(width):
-    return charts._legend([(impact.LABEL[g], G_COLOR[g], "bar") for g in ORDER], width)
+def _grade_legend():
+    """범례 항목은 [이름, 색, 종류] (rchart.js 의 legend 순서)."""
+    return [[impact.LABEL[g], G_COLOR[g], "bar"] for g in ORDER]
 
 
 class Ctx:
@@ -80,41 +77,36 @@ def ops_map(c):
             continue
         x, y = _xy(s)
         why = " · ".join(r.reasons) or "기준 이내"
-        marks.append(f'<g transform="translate({x:.1f},{y:.1f})"><title>{escape(s.name)} {impact.LABEL[r.grade]} — {escape(why)}</title>'
-                     f'<circle r="8.5" fill="{G_COLOR[r.grade]}" class="vm-dot"/>'
-                     f'<text y="3.5" text-anchor="middle" class="vm-in">{impact.LABEL[r.grade][0]}</text></g>')
+        marks.append(mark(f"{s.name} {impact.LABEL[r.grade]} — {why}",
+                          pc(x, y, 8.5, G_COLOR[r.grade], "vm-dot"),
+                          pt(x, y + 3.5, impact.LABEL[r.grade][0], "vm-in", "middle")))
     cnt = Counter(r.grade for r in c.now.values())
     legend = [(G_COLOR[g], f"{impact.LABEL[g]} {cnt.get(g, 0)}개소") for g in ORDER]
     bad = sorted(((s, c.now[s.id]) for s in c.bases if s.id in c.now and c.now[s.id].grade in (impact.NOGO, impact.LIMITED)),
                  key=lambda r: -impact.RANK[r[1].grade])[:5]
     rows = [(_short(s.name), (r.items and next((i.label for i in r.items if i.grade == r.grade), "")) or impact.LABEL[r.grade])
             for s, r in bad]
-    return _map("".join(marks), _side(legend, "제한·불가 기지 (요인)", rows or [("전 기지", "가")]))
+    return map_html(marks, side_spec(legend, "제한·불가 기지 (요인)", rows or [("전 기지", "가")]))
 
 
 # 2. 기지×시간 작전가능 매트릭스
 def ops_matrix(c):
     if not c.future:
         return ""
-    left, top, ch = 64, 30, 13
-    cw = (420 - left - 6) / HOURS
-    h = top + ch * len(c.bases) + 22
-    out = [_legend_grades(420)]
+    cells = []
     for i, s in enumerate(c.bases):
-        y = top + ch * i
-        out.append(f'<text x="{left - 5}" y="{y + 10}" text-anchor="end" class="tk">{escape(_short(s.name))}</text>')
         for j, hr in enumerate(c.hours):
             g = c.grade_at(s, hr) or impact.UNKNOWN
-            out.append(f'<rect x="{left + j * cw:.1f}" y="{y}" width="{cw - .8:.1f}" height="{ch - .8}" rx="1.5" fill="{G_COLOR[g]}">'
-                       f'<title>{escape(s.name)} {timezone.localtime(hr):%d일 %H시} {impact.LABEL[g]}</title></rect>')
-    yb = top + ch * len(c.bases) + 14
-    for j, hr in enumerate(c.hours):
-        lt = timezone.localtime(hr)
-        if j % 3 == 0:
-            out.append(f'<text x="{left + j * cw + cw / 2:.1f}" y="{yb}" text-anchor="middle" class="tk">{lt:%H}</text>')
-        if lt.hour == 0:
-            out.append(f'<line x1="{left + j * cw:.1f}" y1="{top - 2}" x2="{left + j * cw:.1f}" y2="{yb - 10}" stroke="var(--ink)" stroke-dasharray="2 2"/>')
-    return _svg(420, h, "".join(out))
+            cells.append([i, j, G_COLOR[g], f"{s.name} {timezone.localtime(hr):%d일 %H시} {impact.LABEL[g]}"])
+    spec = {
+        "rows": [_short(s.name) for s in c.bases],
+        "cols": [f"{timezone.localtime(hr):%H}" for hr in c.hours],
+        "cells": cells,
+        "top": _grade_legend(),
+        "dayLines": [j for j, hr in enumerate(c.hours) if timezone.localtime(hr).hour == 0],
+        "colEvery": 3, "rowLabelW": 64, "ch": 13,
+    }
+    return charts.chart_html("grid", spec, "기지×시간 작전가능")
 
 
 # 3. 임무별 작전가능 기지 수 (현재)
@@ -128,22 +120,17 @@ def ops_missions(c):
         rows.append((m.name, cnt))
     if not rows:
         return ""
-    left, top, rh, width = 70, 34, 34, 420
-    n = len(c.bases) or 1
-    pw = width - left - 14
-    out = [_legend_grades(width)]
-    for i, (name, cnt) in enumerate(rows):
-        y, x = top + rh * i, left
-        out.append(f'<text x="{left - 6}" y="{y + 16}" text-anchor="end" class="vl strong">{escape(name)}</text>')
-        for g in ORDER:
-            if not cnt.get(g):
-                continue
-            w = pw * cnt[g] / n
-            out.append(f'<rect x="{x:.1f}" y="{y + 3}" width="{w:.1f}" height="20" fill="{G_COLOR[g]}"><title>{name} {impact.LABEL[g]} {cnt[g]}개소</title></rect>'
-                       + (f'<text x="{x + w / 2:.1f}" y="{y + 17}" text-anchor="middle" class="vm-in">{cnt[g]}</text>' if w > 14 else ""))
-            x += w
-    h = top + rh * len(rows) + 6
-    return _svg(width, h, "".join(out))
+    top, rh = 34, 34
+    spec_rows = [{"label": name,
+                  "segs": [{"v": cnt[g], "color": G_COLOR[g], "title": f"{name} {impact.LABEL[g]} {cnt[g]}개소",
+                            "text": str(cnt[g])} for g in ORDER if cnt.get(g)],
+                  "end": ""} for name, cnt in rows]
+    spec = {
+        "rows": spec_rows, "scale": "fraction", "labelW": 70, "padR": 14, "top": top, "rh": rh,
+        "bh": 20, "by": 3, "labelDy": 16, "labelCls": "vl strong", "endMode": "bar", "endDy": 0, "endCls": "",
+        "legend": _grade_legend(), "segText": True, "h": top + rh * len(rows) + 6,
+    }
+    return charts.chart_html("hbars", spec, "임무별 작전가능 기지")
 
 
 # 4. 제한 요인 분석 (향후 24시간, 기지·시간 합계)
@@ -157,22 +144,21 @@ def ops_factors(c):
     if not cnt:
         return mark_safe('<div class="planned-box ok"><span>향후 24시간 제한 요인 없음</span></div>')
     items = sorted(cnt.items(), key=lambda kv: -sum(kv[1].values()))
-    width, left, top, rh = 420, 64, 34, 28
-    top_v = charts._nice(max(sum(v.values()) for _, v in items))
-    pw = width - left - 30
-    out = [charts._legend([("제한", G_COLOR[impact.LIMITED], "bar"), ("불가", G_COLOR[impact.NOGO], "bar")], width)]
-    for i, (label, v) in enumerate(items):
-        y, x = top + rh * i, left
-        out.append(f'<text x="{left - 6}" y="{y + 15}" text-anchor="end" class="vl strong">{escape(label)}</text>')
-        for g in (impact.NOGO, impact.LIMITED):
-            if v.get(g):
-                w = pw * v[g] / top_v
-                out.append(f'<rect x="{x:.1f}" y="{y + 3}" width="{w:.1f}" height="17" fill="{G_COLOR[g]}" rx="2"><title>{label} {impact.LABEL[g]} {v[g]}건</title></rect>')
-                x += w
-        out.append(f'<text x="{x + 5:.1f}" y="{y + 15}" class="vl">{sum(v.values())}건</text>')
-    h = top + rh * len(items) + 24
-    out.append(f'<text x="{left}" y="{h - 6}" class="tk">기지×시간 판정 중 해당 요인이 기준을 넘은 횟수 · 향후 {HOURS}시간</text>')
-    return _svg(width, h, "".join(out))
+    top, rh = 34, 28
+    top_v = charts.nice_max(max(sum(v.values()) for _, v in items))
+    spec_rows = [{"label": label,
+                  "segs": [{"v": v[g], "color": G_COLOR[g], "title": f"{label} {impact.LABEL[g]} {v[g]}건"}
+                           for g in (impact.NOGO, impact.LIMITED) if v.get(g)],
+                  "end": f"{sum(v.values())}건"} for label, v in items]
+    spec = {
+        "rows": spec_rows, "scale": "value", "vmax": float(top_v), "labelW": 64, "padR": 30,
+        "top": top, "rh": rh, "bh": 17, "by": 3, "labelDy": 15, "labelCls": "vl strong",
+        "endMode": "bar", "endDy": 15, "endCls": "vl",
+        "legend": [["제한", "#e3a21a", "bar"], ["불가", "#d6453d", "bar"]],
+        "foot": f"기지×시간 판정 중 해당 요인이 기준을 넘은 횟수 · 향후 {HOURS}시간",
+        "h": top + rh * len(items) + 24,
+    }
+    return charts.chart_html("hbars", spec, "제한 요인 분석")
 
 
 # 5. 기지별 측풍 vs 기준
@@ -186,24 +172,21 @@ def ops_crosswind(c):
             rows.append((s, xw, t))
     if not rows:
         return ""
-    width, left, top, rh = 420, 64, 30, 14
-    vmax = charts._nice(max([xw for _, xw, _ in rows] + [t.nogo_value for _, _, t in rows if t]) * 1.05)
-    X = lambda v: left + (width - left - 16) * v / vmax  # noqa: E731
-    out = [charts._legend([("측풍", "#3b9be0", "bar"), ("제한 기준", G_COLOR[impact.LIMITED], "line"), ("불가 기준", G_COLOR[impact.NOGO], "line")], width)]
-    for i, (s, xw, t) in enumerate(rows):
-        y = top + rh * i
+    vmax = charts.nice_max(max([xw for _, xw, _ in rows] + [t.nogo_value for _, _, t in rows if t]) * 1.05)
+    spec_rows = []
+    for s, xw, t in rows:
         g = impact.grade_value(xw, t) if t else impact.UNKNOWN
         color = "#3b9be0" if g == impact.GO else G_COLOR[g]
-        out.append(f'<text x="{left - 5}" y="{y + 10}" text-anchor="end" class="tk">{escape(_short(s.name))}</text>'
-                   f'<rect x="{left}" y="{y + 2}" width="{X(xw) - left:.1f}" height="9" rx="2" fill="{color}"><title>{s.name} 측풍 {xw:g}kt</title></rect>'
-                   f'<text x="{X(xw) + 3:.1f}" y="{y + 10}" class="tk">{xw:g}</text>')
-        if t:
-            out.append(f'<line x1="{X(t.limited_value):.1f}" y1="{y}" x2="{X(t.limited_value):.1f}" y2="{y + 13}" stroke="{G_COLOR[impact.LIMITED]}" stroke-width="2"/>'
-                       f'<line x1="{X(t.nogo_value):.1f}" y1="{y}" x2="{X(t.nogo_value):.1f}" y2="{y + 13}" stroke="{G_COLOR[impact.NOGO]}" stroke-width="2"/>')
-    yb = top + rh * len(rows) + 14
-    for v in range(0, int(vmax) + 1, max(5, int(vmax) // 5)):
-        out.append(f'<text x="{X(v):.1f}" y="{yb}" text-anchor="middle" class="tk">{v}kt</text>')
-    return _svg(width, yb + 6, "".join(out))
+        spec_rows.append({"label": _short(s.name), "v": float(xw), "color": color,
+                          "title": f"{s.name} 측풍 {xw:g}kt",
+                          "lim": [t.limited_value, t.nogo_value] if t else None})
+    spec = {
+        "rows": spec_rows, "vmax": float(vmax),
+        "ticks": list(range(0, int(vmax) + 1, max(5, int(vmax) // 5))),
+        "left": 64, "top": 30, "rh": 14, "labelCls": "tk", "barH": 9, "limColors": [G_COLOR[impact.LIMITED], G_COLOR[impact.NOGO]],
+        "legend": [["측풍", "#3b9be0", "bar"], ["제한 기준", G_COLOR[impact.LIMITED], "line"], ["불가 기준", G_COLOR[impact.NOGO], "line"]],
+    }
+    return charts.chart_html("xbars", spec, "기지별 측풍")
 
 
 # 6. 기지별 작전가능 시간 비율 (향후 24시간)
@@ -213,93 +196,86 @@ def ops_ratio(c):
     if not rows:
         return ""
     rows.sort(key=lambda r: -r[1][impact.GO] / sum(r[1].values()))
-    width, left, top, rh = 420, 64, 32, 14
-    pw = width - left - 40
-    out = [_legend_grades(width)]
-    for i, (s, cnt) in enumerate(rows):
-        y, x, n = top + rh * i, left, sum(cnt.values())
-        out.append(f'<text x="{left - 5}" y="{y + 10}" text-anchor="end" class="tk">{escape(_short(s.name))}</text>')
-        for g in ORDER:
-            if cnt.get(g):
-                w = pw * cnt[g] / n
-                out.append(f'<rect x="{x:.1f}" y="{y + 2}" width="{w:.1f}" height="10" fill="{G_COLOR[g]}"><title>{s.name} {impact.LABEL[g]} {cnt[g]}시간</title></rect>')
-                x += w
-        out.append(f'<text x="{left + pw + 5}" y="{y + 10}" class="tk">{100 * cnt[impact.GO] / n:.0f}%</text>')
-    h = top + rh * len(rows) + 16
-    out.append(f'<text x="{left}" y="{h - 3}" class="tk">오른쪽 % = 향후 {HOURS}시간 중 \'가\' 비율</text>')
-    return _svg(width, h, "".join(out))
+    top, rh = 32, 14
+    spec_rows = []
+    for s, cnt in rows:
+        n = sum(cnt.values())
+        spec_rows.append({"label": _short(s.name),
+                          "segs": [{"v": cnt[g], "color": G_COLOR[g], "title": f"{s.name} {impact.LABEL[g]} {cnt[g]}시간"}
+                                   for g in ORDER if cnt.get(g)],
+                          "end": f"{100 * cnt[impact.GO] / n:.0f}%"})
+    spec = {
+        "rows": spec_rows, "scale": "fraction", "labelW": 64, "padR": 40, "top": top, "rh": rh,
+        "bh": 10, "by": 2, "labelDy": 10, "labelCls": "tk", "endMode": "edge", "endDy": 10, "endCls": "tk",
+        "legend": _grade_legend(),
+        "foot": f"오른쪽 % = 향후 {HOURS}시간 중 '가' 비율",
+        "h": top + rh * len(rows) + 16,
+    }
+    return charts.chart_html("hbars", spec, "기지별 작전가능 시간 비율")
 
 
 # 7. 시정·운고 임계 분석 (산점도)
 def ops_scatter(c):
-    pts = []
+    pts_in = []
     for s in c.bases:
         ob = c.latest.get(s.id)
         if ob and ob.visibility_m is not None:
-            pts.append((s, ob.visibility_m / 1000, min(ob.ceiling_ft or 10000, 10000), c.now.get(s.id)))
-    if not pts or not c.mission:
+            pts_in.append((s, ob.visibility_m / 1000, min(ob.ceiling_ft or 10000, 10000), c.now.get(s.id)))
+    if not pts_in or not c.mission:
         return ""
-    thr = {t.variable: t for t in c.thr(c.mission, pts[0][0])}
-    width, height, left, right, top, bottom = 420, 250, 44, 12, 14, 32
-    pw, ph = width - left - right, height - top - bottom
-    X = lambda km: left + pw * min(km, 12) / 12  # noqa: E731
-    Y = lambda ft: top + ph * (1 - min(ft, 10000) / 10000)  # noqa: E731
-    out = []
+    thr = {t.variable: t for t in c.thr(c.mission, pts_in[0][0])}
+    xmax, ymax = 12.0, 10000.0
+    bands, labels = [], []
     v, cg = thr.get("visibility_m"), thr.get("ceiling_ft")
     if v and cg:  # 판정 구역 음영: 불가(빨강) ⊂ 제한(노랑)
-        out.append(f'<rect x="{left}" y="{Y(cg.limited_value):.1f}" width="{pw}" height="{Y(0) - Y(cg.limited_value):.1f}" fill="{G_COLOR[impact.LIMITED]}" opacity=".12"/>'
-                   f'<rect x="{left}" y="{top}" width="{X(v.limited_value / 1000) - left:.1f}" height="{ph}" fill="{G_COLOR[impact.LIMITED]}" opacity=".12"/>'
-                   f'<rect x="{left}" y="{Y(cg.nogo_value):.1f}" width="{pw}" height="{Y(0) - Y(cg.nogo_value):.1f}" fill="{G_COLOR[impact.NOGO]}" opacity=".14"/>'
-                   f'<rect x="{left}" y="{top}" width="{X(v.nogo_value / 1000) - left:.1f}" height="{ph}" fill="{G_COLOR[impact.NOGO]}" opacity=".14"/>'
-                   f'<text x="{X(v.nogo_value / 1000) - 3:.1f}" y="{top + 12}" text-anchor="end" class="mk" fill="{G_COLOR[impact.NOGO]}">불가</text>'
-                   f'<text x="{X(v.limited_value / 1000) - 3:.1f}" y="{top + 12}" text-anchor="end" class="mk" fill="{G_COLOR[impact.LIMITED]}">제한</text>')
-    for km in (0, 3, 6, 9, 12):
-        out.append(f'<line x1="{X(km):.1f}" y1="{top}" x2="{X(km):.1f}" y2="{top + ph}" class="gl"/>'
-                   f'<text x="{X(km):.1f}" y="{height - 16}" text-anchor="middle" class="tk">{km}{"+" if km == 12 else ""}</text>')
-    for ft in (0, 2500, 5000, 7500, 10000):
-        out.append(f'<line x1="{left}" y1="{Y(ft):.1f}" x2="{left + pw}" y2="{Y(ft):.1f}" class="gl"/>'
-                   f'<text x="{left - 5}" y="{Y(ft) + 4:.1f}" text-anchor="end" class="tk">{ft // 1000 if ft else 0}{"k" if ft else ""}</text>')
-    out.append(f'<text x="{left + pw / 2}" y="{height - 3}" text-anchor="middle" class="lg">시정(km) →</text>'
-               f'<text x="10" y="{top + ph / 2}" transform="rotate(-90 10 {top + ph / 2})" text-anchor="middle" class="lg">운고(ft) →</text>')
+        lim_c, nogo_c = G_COLOR[impact.LIMITED], G_COLOR[impact.NOGO]
+        bands = [
+            {"x0": 0, "x1": xmax, "y0": 0, "y1": min(cg.limited_value, ymax), "color": lim_c, "op": .12},
+            {"x0": 0, "x1": min(v.limited_value / 1000, xmax), "y0": 0, "y1": ymax, "color": lim_c, "op": .12},
+            {"x0": 0, "x1": xmax, "y0": 0, "y1": min(cg.nogo_value, ymax), "color": nogo_c, "op": .14},
+            {"x0": 0, "x1": min(v.nogo_value / 1000, xmax), "y0": 0, "y1": ymax, "color": nogo_c, "op": .14},
+        ]
+        labels = [{"x": min(v.nogo_value / 1000, xmax), "text": "불가", "color": nogo_c},
+                  {"x": min(v.limited_value / 1000, xmax), "text": "제한", "color": lim_c}]
     # 같은 위치(시정·운고 동일)의 기지는 점 하나로 묶고 "청주 외 3" 처럼 표시
     spots = defaultdict(list)
-    for s, km, ft, r in pts:
+    for s, km, ft, r in pts_in:
         spots[(round(km, 1), round(ft, -2))].append((s, r.grade if r else impact.UNKNOWN))
+    points = []
     for (km, ft), group in spots.items():
         g = max((gr for _, gr in group), key=impact.RANK.get)
         names = ", ".join(_short(s.name) for s, _ in group)
         label = _short(group[0][0].name) + (f" 외 {len(group) - 1}" if len(group) > 1 else "")
-        out.append(f'<g><title>{escape(names)} · 시정 {km:g}km · 운고 {ft:,.0f}ft · {impact.LABEL[g]}</title>'
-                   f'<circle cx="{X(km):.1f}" cy="{Y(ft):.1f}" r="{5 + min(len(group) - 1, 4)}" fill="{G_COLOR[g]}" class="vm-dot"/>'
-                   f'<text x="{X(km) - 9:.1f}" y="{Y(ft) + 3:.1f}" text-anchor="end" class="tk">{escape(label)}</text></g>')
-    return _svg(width, height, "".join(out))
+        points.append({"x": min(km, xmax), "y": min(ft, ymax), "r": 5 + min(len(group) - 1, 4), "color": G_COLOR[g],
+                       "label": label, "title": f"{names} · 시정 {km:g}km · 운고 {ft:,.0f}ft · {impact.LABEL[g]}"})
+    spec = {
+        "xmax": xmax, "ymax": ymax, "h": 250,
+        "xTicks": [[km, f"{km}{'+' if km == 12 else ''}"] for km in (0, 3, 6, 9, 12)],
+        "yTicks": [[ft, f"{ft // 1000 if ft else 0}{'k' if ft else ''}"] for ft in (0, 2500, 5000, 7500, 10000)],
+        "xTitle": "시정(km) →", "yTitle": "운고(ft) →",
+        "bands": bands, "bandLabels": labels, "points": points,
+    }
+    return charts.chart_html("scatter", spec, "시정·운고 임계 분석")
 
 
 # 8. 작전영향 추이 (향후 24시간, 판정별 기지 수)
 def ops_trend(c):
     if not c.future:
         return ""
-    width, height, left, right, top, bottom = 420, 210, 30, 10, 34, 26
-    pw, ph = width - left - right, height - top - bottom
-    slot = pw / HOURS
     n = len(c.bases) or 1
-    out = [_legend_grades(width)]
-    for k in (0, n // 2, n):
-        y = top + ph * (1 - k / n)
-        out.append(f'<line x1="{left}" y1="{y:.1f}" x2="{width - right}" y2="{y:.1f}" class="gl"/>'
-                   f'<text x="{left - 5}" y="{y + 4:.1f}" text-anchor="end" class="tk">{k}</text>')
-    for j, hr in enumerate(c.hours):
+    bars, labels = [], []
+    for hr in c.hours:
         cnt = Counter((c.grade_at(s, hr) or impact.UNKNOWN) for s in c.bases)
-        y = top + ph
-        for g in ORDER:
-            if cnt.get(g):
-                hgt = ph * cnt[g] / n
-                y -= hgt
-                out.append(f'<rect x="{left + slot * j + 1:.1f}" y="{y:.1f}" width="{slot - 2:.1f}" height="{hgt:.1f}" fill="{G_COLOR[g]}">'
-                           f'<title>{timezone.localtime(hr):%d일 %H시} {impact.LABEL[g]} {cnt[g]}개소</title></rect>')
-        if j % 3 == 0:
-            out.append(f'<text x="{left + slot * (j + .5):.1f}" y="{height - 8}" text-anchor="middle" class="tk">{timezone.localtime(hr):%H}시</text>')
-    return _svg(width, height, "".join(out))
+        lt = timezone.localtime(hr)
+        bars.append([{"v": cnt[g], "color": G_COLOR[g], "title": f"{lt:%d일 %H시} {impact.LABEL[g]} {cnt[g]}개소"}
+                     for g in ORDER if cnt.get(g)])
+        labels.append(f"{lt:%H}시")
+    spec = {
+        "labels": labels, "bars": bars, "yMax": float(n),
+        "yTicks": [[k, str(k)] for k in (0, n // 2, n)],
+        "legend": _grade_legend(), "labelEvery": 3, "lastLabel": False, "left": 30, "h": 210,
+    }
+    return charts.chart_html("stacked", spec, "작전영향 추이")
 
 
 def catalog(airbases, latest, ref):

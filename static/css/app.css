@@ -592,8 +592,6 @@ body.dash-modal { overflow: hidden; }
 .vm-val { font-size: 11.5px; font-weight: 800; fill: var(--ink); }
 .dchart .vl.big { font-size: 18px; }
 .viz-slot.is-map .viz-body { display: grid; place-items: center; }
-.viz-slot .vmap { max-height: 340px; }
-.dcard.expanded .vmap { max-height: calc(92vh - 120px); }
 .sev-note { margin: 8px 0 0; font-size: 10.5px; }
 .brand-emblem { width: 42px; height: 42px; object-fit: contain; flex-shrink: 0; border-radius: 9px; background: #fff; padding: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
 .brand-emblem.big { width: 96px; height: 96px; border-radius: 18px; padding: 6px; }

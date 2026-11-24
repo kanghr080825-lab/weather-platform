@@ -1,8 +1,7 @@
 """반응형 차트 데이터 생성 (외부 라이브러리·CDN 없음, 폐쇄망).
 
-서버는 차트 자리(<div class="rchart">)와 데이터 스펙(data-spec, JSON)만 HTML 에 담는다.
-실제 그리기는 static/js/rchart.js 가 칸의 실제 너비에 맞춰 한다. 그래서 창이나 카드 크기가 바뀌어도
-글자 크기는 그대로이고, 눈금·범례·라벨 개수가 너비에 맞춰 다시 정해진다.
+서버는 차트 자리(<div class="rchart" data-rchart="종류" data-spec="JSON">)와 데이터 스펙만 HTML 에 담는다.
+그리기는 static/js/rchart.js 가 칸의 실제 너비에 맞춰 한다. 막대·선·지도·풍배도·히트맵 등 모든 차트가 같은 방식이다.
 스펙이 없거나 자료가 부족하면 빈 문자열을 돌려준다 (화면에서 '자료 없음' 처리).
 """
 import json
@@ -13,26 +12,12 @@ from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
 
-def _nice(v):
-    """축 최댓값을 1·2·2.5·5×10^k 로 올림. (고정 배치 SVG 를 쓰는 viz.py·opsviz.py 가 사용)"""
+def nice_max(v):
+    """축 최댓값을 1·2·2.5·5×10^k 로 올림."""
     if v <= 0:
         return 1
     k = 10 ** math.floor(math.log10(v))
     return next(m * k for m in (1, 2, 2.5, 5, 10) if m * k >= v)
-
-
-def _legend(items, width):
-    """items: [(이름, 색, 'bar'|'line')] — 상단 가운데 범례 SVG. (고정 배치 SVG 를 쓰는 viz.py·opsviz.py 가 사용)"""
-    widths = [len(n) * 11 + 26 for n, _, _ in items]
-    x = (width - sum(widths)) / 2
-    out = []
-    for (name, color, kind), w in zip(items, widths):
-        mark = (f'<rect x="{x:.0f}" y="6" width="10" height="10" rx="5" fill="{color}"/>' if kind == "bar" else
-                f'<line x1="{x - 3:.0f}" y1="11" x2="{x + 13:.0f}" y2="11" stroke="{color}" stroke-width="2"/>'
-                f'<circle cx="{x + 5:.0f}" cy="11" r="3" fill="{color}"/>')
-        out.append(f'{mark}<text x="{x + 18:.0f}" y="15" class="lg">{escape(name)}</text>')
-        x += w
-    return "".join(out)
 
 
 def _num(v):
@@ -43,9 +28,11 @@ def _num(v):
     return f if math.isfinite(f) else None
 
 
-def _placeholder(kind, spec, label):
+def chart_html(kind, spec, label="", extra_class=""):
+    """차트 자리와 데이터 스펙. kind: bar·multi·line·map·rose·range·grid·stacked·hbars·xbars·scatter·dial"""
     data = escape(json.dumps(spec, ensure_ascii=False, separators=(",", ":")))
-    return mark_safe(f'<div class="rchart" data-rchart="{kind}" data-spec="{data}" '
+    cls = "rchart" + (f" {extra_class}" if extra_class else "")
+    return mark_safe(f'<div class="{cls}" data-rchart="{kind}" data-spec="{data}" '
                      f'role="img" aria-label="{escape(label or "차트")}"></div>')
 
 
@@ -65,7 +52,7 @@ def bar_line_chart(labels, bars, line=None, *, bar_name="", line_name="", height
         "marks": [[int(i), str(text), color] for i, text, color in marks],
         "h": height,
     }
-    return _placeholder("bar", spec, bar_name)
+    return chart_html("bar", spec, bar_name)
 
 
 def multi_line_chart(labels, series, *, height=210, band=None, end_labels=True):
@@ -81,7 +68,7 @@ def multi_line_chart(labels, series, *, height=210, band=None, end_labels=True):
         "endLabels": bool(end_labels),
         "h": height,
     }
-    return _placeholder("multi", spec, series[0][0] if series else "")
+    return chart_html("multi", spec, series[0][0] if series else "")
 
 
 def line_chart(points, *, title="", unit="", height=170, color="#1f6fb2"):
@@ -97,4 +84,4 @@ def line_chart(points, *, title="", unit="", height=170, color="#1f6fb2"):
         "color": color,
         "h": height,
     }
-    return _placeholder("line", spec, title)
+    return chart_html("line", spec, title)

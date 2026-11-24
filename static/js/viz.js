@@ -19,7 +19,7 @@
     slot.querySelector(".viz-tag").textContent = t.dataset.tag ? `[${t.dataset.tag}]` : "";
     slot.querySelector(".viz-ai").href = t.dataset.ai;
     slot.querySelector(".viz-more").href = t.dataset.more;
-    slot.classList.toggle("is-map", t.content.querySelector(".vmap") !== null);
+    slot.classList.toggle("is-map", t.content.querySelector(".vmap-host") !== null);
   }
   slots.forEach(s => show(s, load(s) || s.dataset.default));
 
