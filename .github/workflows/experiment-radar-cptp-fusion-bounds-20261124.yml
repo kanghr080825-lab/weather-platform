@@ -1,0 +1,35 @@
+name: "[실험] 레이더 CPTP 융합 6일·20일 결측 성능 범위"
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/radar-cptp-fusion-v1-20261124]
+    paths: [.github/workflows/experiment-radar-cptp-fusion-bounds-20261124.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  bounds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: radar-cptp-fusion-v4-45366826864-1
+          run-id: 45366826864
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s experiments/radar_cptp_fusion_bounds_v1 -p 'test_*.py' -v
+      - run: python experiments/radar_cptp_fusion_bounds_v1/evaluate.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: radar-cptp-fusion-bounds-${{ github.run_id }}-${{ github.run_attempt }}
+          path: fusion-bounds-output/
+          retention-days: 90
+          overwrite: false
