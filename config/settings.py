@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     "knowledge",     # 문서·게시판·RAG 검색 색인
     "assistant",     # 대화형(CUI) 에이전트
     "review",        # 예보관 검토·승인·배포 워크플로
+    "climate",       # 기상통계: 조건별통계·기온분석·강수량 분석·다중지점 통계 (일 기후자료)
 ]
 
 MIDDLEWARE = [

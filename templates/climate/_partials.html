@@ -1,0 +1,40 @@
+{% comment %}기상통계 공통 조각. 사용: {% include "climate/_partials.html" with part="notes" %} 처럼 호출{% endcomment %}
+{% if part == "notes" %}
+{% for n in notes %}<div class="flash">{{ n }}</div>{% endfor %}
+{% elif part == "tiles" %}
+<div class="stat-grid">
+  {% for t in tiles %}
+  <div class="card">
+    <p class="kpi-sub">{{ t.label }}</p>
+    <p class="kpi-big">{{ t.value }}{% if t.unit %}<small>{{ t.unit }}</small>{% endif %}</p>
+    {% if t.sub %}<p class="kpi-sub">{{ t.sub }}</p>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% elif part == "table" %}
+<div class="table-scroll">
+<table class="grid-table small stat-table">
+  <tr>{% for h in table.headers %}<th>{{ h }}</th>{% endfor %}</tr>
+  {% for row in table.rows %}
+  <tr{% if table.total_last and forloop.last %} class="total"{% endif %}>{% for cell in row %}<td>{{ cell|default_if_none:"-" }}</td>{% endfor %}</tr>
+  {% empty %}
+  <tr><td colspan="{{ table.headers|length }}" class="muted">자료 없음</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% elif part == "station-single" %}
+<label>지점 <select name="station">
+  {% for label, items in station_groups %}
+  <optgroup label="{{ label }}">{% for s in items %}<option value="{{ s.code }}" {% if s.code == station.code %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</optgroup>
+  {% endfor %}
+</select></label>
+{% elif part == "stations-multi" %}
+{% for label, items in station_groups %}
+<div class="st-group"><b>{{ label }}</b>
+  {% for s in items %}<label class="st-chip"><input type="checkbox" name="stations" value="{{ s.code }}" {% if s.code in selected_codes %}checked{% endif %}> {{ s.name }}</label>{% endfor %}
+</div>
+{% endfor %}
+{% elif part == "years" %}
+<label>연도 <select name="{{ from_name }}">{% for y in years %}<option value="{{ y }}" {% if y == from_value %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
+~ <select name="{{ to_name }}">{% for y in years %}<option value="{{ y }}" {% if y == to_value %}selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+{% endif %}

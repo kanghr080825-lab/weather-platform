@@ -605,3 +605,28 @@ body.dash-modal { overflow: hidden; }
 .region-tabs a.on { background: var(--mode-accent); color: var(--mode-accent-ink); }
 .region-tabs a:hover { text-decoration: none; }
 .obs-pick .base-pick { flex: 1; min-width: 0; } .obs-pick select { width: 100%; }
+
+/* 기상통계 */
+.stat-form { align-items: flex-start; }
+.stat-box { border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px 8px; margin: 0; background: var(--panel); }
+.stat-box legend { font-size: 12px; font-weight: 700; color: var(--muted); padding: 0 4px; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.stat-grid .card { margin: 0; }
+.stat-grid .kpi-big { font-size: 24px; margin-bottom: 2px; }
+.stat-grid .kpi-big small { font-size: 14px; }
+.st-group { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 2px 0; font-size: 13px; }
+.st-group > b { min-width: 4.5em; font-size: 12px; color: var(--muted); }
+.st-chip { white-space: nowrap; }
+.cond-row { display: flex; gap: 6px; align-items: center; margin: 4px 0; flex-wrap: wrap; }
+.cond-row > span { width: 1.4em; text-align: center; font-weight: 700; color: var(--muted); }
+.preset-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 12px; }
+.preset-row .muted { font-size: 12px; margin-right: 2px; }
+.preset-row .chip { font-size: 12px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); }
+.preset-row .chip:hover { background: var(--mode-accent); color: var(--mode-accent-ink); text-decoration: none; }
+.stat-note { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.charts .wide { grid-column: 1 / -1; }
+.charts .wide .dchart { max-width: 100%; }
+.stat-table { min-width: 640px; }
+.stat-table th:first-child, .stat-table td:first-child { white-space: nowrap; }
+.grid-table tr.total td { font-weight: 700; background: #f5f8fb; }
+[data-theme="dark"] .grid-table tr.total td { background: #13284f; }

@@ -19,6 +19,8 @@ MODES = {
             ("기상모델", "model", [("수치예보모델", "forecasts:nwp", ()), ("AI기상모델", "core:planned", ("ai-model",)),
                                    ("낙뢰예측모델", "forecasts:lightning", ()),
                                    ("유사일기도모델", "core:planned", ("analog-chart",))]),
+            ("기상통계", "stats", [("조건별통계", "climate:conditional", ()), ("기온분석", "climate:temperature", ()),
+                                 ("강수량 분석", "climate:precipitation", ()), ("다중지점 통계", "climate:multi", ())]),
             ("AI기상비서", "ai", [("데이터분석", "assistant:chat", ()),
                                      ("자료검색", "knowledge:search", ()),
                                      ("브리핑자료 작성", "core:planned", ("briefing",))]),

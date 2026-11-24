@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}다중지점 통계 · {{ PLATFORM_NAME }}{% endblock %}
+{% block heading %}다중지점 통계{% endblock %}
+{% block sub %}여러 지점의 기간 통계를 한 표에서 비교 · 합성 일자료 ({{ first|date:"Y.m.d" }} ~ {{ last|date:"Y.m.d" }}){% endblock %}
+{% block content %}
+{% include "climate/_partials.html" with part="notes" %}
+
+<form class="filters stat-form" method="get">
+  <fieldset class="stat-box"><legend>지점 (2~8곳 선택)</legend>
+    {% include "climate/_partials.html" with part="stations-multi" %}
+    <p class="stat-note">선택하지 않으면 기본 지점(서울·대전·청주·제주)을 비교합니다.</p>
+  </fieldset>
+  <fieldset class="stat-box"><legend>기간·요소</legend>
+    {% include "climate/_partials.html" with part="years" from_name="sy" from_value=sy to_name="ey" to_value=ey %}
+    <label class="cond-join">요소 <select name="element">{% for k, label in element_options %}<option value="{{ k }}" {% if k == element %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  </fieldset>
+  <button class="btn primary">비교</button>
+</form>
+
+{% if report %}
+<div class="charts"><div class="card wide"><h3>{{ report.element_label }} 연도별 추이 · {{ sy }}~{{ ey }}년</h3>{{ chart }}</div></div>
+
+<div class="card"><h3>지점별 기간 통계 ({{ sy }}~{{ ey }}년)</h3>
+  {% include "climate/_partials.html" with part="table" %}
+  <p class="stat-note">연평균·연 합계 항목은 기간 합계를 연수로 나눈 값입니다. 마지막 행은 지점 간 최대와 최소의 차이입니다.</p>
+  <div class="btns"><a class="btn" href="{{ csv_url }}">CSV 내려받기</a></div>
+</div>
+{% endif %}
+{% endblock %}

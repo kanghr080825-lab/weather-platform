@@ -95,8 +95,8 @@ def bar_line_chart(labels, bars, line=None, *, bar_name="", line_name="", width=
     return mark_safe(f'<svg class="dchart" viewBox="0 0 {width} {height}" role="img">{"".join(parts)}</svg>')
 
 
-def multi_line_chart(labels, series, *, width=420, height=210, band=None):
-    """series: [(이름, 색, [값...])] — 끝점에 값 표시. band: (하한, 상한, 이름, 색) 음영 구간."""
+def multi_line_chart(labels, series, *, width=420, height=210, band=None, end_labels=True):
+    """series: [(이름, 색, [값...])] — 끝점에 값 표시(end_labels=False 로 끔). band: (하한, 상한, 이름, 색) 음영 구간."""
     n = len(labels)
     vals = [v for _, _, vs in series for v in vs if v is not None]
     if n < 2 or not vals:
@@ -130,8 +130,9 @@ def multi_line_chart(labels, series, *, width=420, height=210, band=None):
         parts.append(f'<polyline fill="none" stroke="{color}" stroke-width="2" '
                      f'points="{" ".join(f"{x:.1f},{y:.1f}" for x, y, _ in pts)}"/>')
         parts += [f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.5" fill="{color}"/>' for x, y, _ in pts]
-        x, y, v = pts[-1]
-        parts.append(f'<text x="{x:.1f}" y="{y - 7:.1f}" text-anchor="middle" class="vl strong">{_fmt(v)}</text>')
+        if end_labels:
+            x, y, v = pts[-1]
+            parts.append(f'<text x="{x:.1f}" y="{y - 7:.1f}" text-anchor="middle" class="vl strong">{_fmt(v)}</text>')
     return mark_safe(f'<svg class="dchart" viewBox="0 0 {width} {height}" role="img">{"".join(parts)}</svg>')
 
 

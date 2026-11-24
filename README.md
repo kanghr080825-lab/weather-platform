@@ -65,7 +65,10 @@ operations/    작전영향 규칙 엔진·PIREP·광명제원
 knowledge/     문서·게시판·검색 색인
 assistant/     대화형 에이전트 (parser → orchestrator → specialists → llm)
 review/        예보관 검토·승인 워크플로
+climate/       기상통계: 조건별통계·기온분석·강수량 분석·다중지점 통계 (일 기후자료, 합성 1991~2025)
 ```
+
+기상통계 합성 일자료만 다시 만들려면 `python manage.py seed_climate` (약 30초, 기존 기상통계 자료를 지우고 재생성).
 
 ## AI 구성요소 교체 (설계서 3.1 "교체 가능한 AI")
 

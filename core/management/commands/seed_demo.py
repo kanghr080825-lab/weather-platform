@@ -153,6 +153,7 @@ class Command(BaseCommand):
             self.make_warnings_pireps()
             self.make_documents()
         seed_gts()  # 북한 GTS 지점 (관측 상황판 > 관측·예보에서 선택)
+        call_command("seed_climate")  # 기상통계 합성 일자료 (1991~2025, GTS 제외)
         self.make_imagery()
         n = reindex_all()
         build_briefing()

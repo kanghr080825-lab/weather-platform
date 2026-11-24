@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}조건별통계 · {{ PLATFORM_NAME }}{% endblock %}
+{% block heading %}조건별통계{% endblock %}
+{% block sub %}기온·강수·바람·습도·일조 조건을 만족하는 날 찾기 · 자료 {{ first|date:"Y.m.d" }} ~ {{ last|date:"Y.m.d" }} (합성 일자료){% endblock %}
+{% block content %}
+{% include "climate/_partials.html" with part="notes" %}
+
+<form class="filters stat-form" method="get">
+  <fieldset class="stat-box"><legend>지점 (여러 곳 선택 가능)</legend>
+    {% include "climate/_partials.html" with part="stations-multi" %}
+  </fieldset>
+  <fieldset class="stat-box"><legend>기간</legend>
+    {% include "climate/_partials.html" with part="years" from_name="sy" from_value=sy to_name="ey" to_value=ey %}
+    <label class="cond-join">월 <select name="mf">{% for m in months %}<option value="{{ m }}" {% if m == mf %}selected{% endif %}>{{ m }}월</option>{% endfor %}</select></label>
+    ~ <select name="mt">{% for m in months %}<option value="{{ m }}" {% if m == mt %}selected{% endif %}>{{ m }}월</option>{% endfor %}</select>
+  </fieldset>
+  <fieldset class="stat-box"><legend>조건 (최대 3개, 입력한 조건만 적용)</legend>
+    {% for s in slots %}
+    <div class="cond-row"><span>{{ s.no }}</span>
+      <select name="item{{ s.no }}" aria-label="조건 {{ s.no }} 항목">
+        <option value="">선택 안 함</option>
+        {% for g, items in item_groups %}<optgroup label="{{ g }}">{% for k, name, unit in items %}<option value="{{ k }}" {% if k == s.item %}selected{% endif %}>{{ name }} ({{ unit }})</option>{% endfor %}</optgroup>{% endfor %}
+      </select>
+      <select name="op{{ s.no }}" aria-label="조건 {{ s.no }} 연산자">{% for k, sym in op_choices %}<option value="{{ k }}" {% if k == s.op %}selected{% endif %}>{{ sym }}</option>{% endfor %}</select>
+      <input type="number" step="any" name="val{{ s.no }}" value="{{ s.val }}" class="w6" aria-label="조건 {{ s.no }} 기준값">
+    </div>
+    {% endfor %}
+    <label class="cond-join">조건 결합 <select name="join">
+      <option value="AND" {% if join == "AND" %}selected{% endif %}>모두 만족 (AND)</option>
+      <option value="OR" {% if join == "OR" %}selected{% endif %}>하나라도 만족 (OR)</option>
+    </select></label>
+  </fieldset>
+  <button class="btn primary">검색</button>
+</form>
+
+<div class="preset-row"><span class="muted">바로 보기</span>
+  {% for label, desc, url in presets %}<a class="chip" href="{{ url }}" title="{{ desc }}">{{ label }} <small>{{ desc }}</small></a>{% endfor %}
+</div>
+
+{% if has_conditions %}
+<div class="stat-grid">
+  <div class="card"><p class="kpi-sub">조건 만족 일수</p><p class="kpi-big">{{ hit_days }}<small>일</small></p><p class="kpi-sub">기간 내 전체 {{ total_days }}일</p></div>
+  <div class="card"><p class="kpi-sub">비율</p><p class="kpi-big">{{ rate }}<small>%</small></p><p class="kpi-sub">{{ join }} 조건 기준</p></div>
+  <div class="card"><p class="kpi-sub">대상 지점</p><p class="kpi-big">{{ stations|length }}<small>곳</small></p><p class="kpi-sub">{{ sy }}~{{ ey }}년{% if mf != 1 or mt != 12 %} · {{ mf }}~{{ mt }}월{% endif %}</p></div>
+</div>
+
+<div class="charts"><div class="card wide"><h3>연도별 해당 일수</h3>{{ chart }}</div></div>
+
+<div class="card"><h3>지점별 해당 일수</h3>
+  {% include "climate/_partials.html" with part="table" table=station_table %}
+</div>
+
+<div class="card"><h3>해당일 목록</h3>
+  <p class="stat-note">{% if truncated %}해당 {{ hit_days }}일 중 앞 {{ table_limit }}일만 표시합니다. {% endif %}전체 목록은 CSV로 내려받을 수 있습니다.</p>
+  {% include "climate/_partials.html" with part="table" %}
+  <div class="btns"><a class="btn" href="{{ csv_url }}">CSV 내려받기</a></div>
+</div>
+{% else %}
+<div class="card"><p class="muted">조건을 하나 이상 입력하세요. 예: 일최고기온 ≥ 33℃ (폭염일)</p></div>
+{% endif %}
+{% endblock %}

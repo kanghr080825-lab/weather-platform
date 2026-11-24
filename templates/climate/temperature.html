@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}기온분석 · {{ PLATFORM_NAME }}{% endblock %}
+{% block heading %}기온분석{% endblock %}
+{% block sub %}{{ station.name }} · {{ unit_name }} 단위 기온 추이 · 합성 일자료 ({{ first|date:"Y.m.d" }} ~ {{ last|date:"Y.m.d" }}){% endblock %}
+{% block content %}
+{% include "climate/_partials.html" with part="notes" %}
+
+<form class="filters stat-form" method="get">
+  <fieldset class="stat-box"><legend>지점·자료구분</legend>
+    {% include "climate/_partials.html" with part="station-single" %}
+    <label>자료구분 <select name="unit">{% for k, label in units %}<option value="{{ k }}" {% if k == unit %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  </fieldset>
+  <fieldset class="stat-box"><legend>기간 (자료구분 ‘일’은 날짜, ‘월·연’은 연도를 씁니다)</legend>
+    <label>날짜 <input type="date" name="sd" value="{{ sd|date:'Y-m-d' }}" min="{{ first|date:'Y-m-d' }}" max="{{ last|date:'Y-m-d' }}"></label>
+    ~ <input type="date" name="ed" value="{{ ed|date:'Y-m-d' }}" min="{{ first|date:'Y-m-d' }}" max="{{ last|date:'Y-m-d' }}">
+    <span class="cond-join">&nbsp;|&nbsp;</span>
+    {% include "climate/_partials.html" with part="years" from_name="sy" from_value=sy to_name="ey" to_value=ey %}
+  </fieldset>
+  <button class="btn primary">검색</button>
+</form>
+
+{% include "climate/_partials.html" with part="tiles" %}
+
+<div class="charts">
+  <div class="card wide"><h3>{{ unit_name }} 기온 추이 · {{ station.name }}</h3>{{ chart }}</div>
+  <div class="card"><h3>일평균기온 분포</h3>{{ hist_chart }}<p class="stat-note">분석 기간 안 모든 날의 평균기온을 계급별로 셌습니다.</p></div>
+</div>
+
+<div class="card"><h3>상세 표</h3>
+  {% include "climate/_partials.html" with part="table" %}
+  <div class="btns"><a class="btn" href="{{ csv_url }}">CSV 내려받기</a></div>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+from django.urls import path
+
+from . import views
+
+app_name = "climate"
+urlpatterns = [
+    path("conditional/", views.conditional, name="conditional"),
+    path("temperature/", views.temperature, name="temperature"),
+    path("precipitation/", views.precipitation, name="precipitation"),
+    path("multi/", views.multi, name="multi"),
+]
