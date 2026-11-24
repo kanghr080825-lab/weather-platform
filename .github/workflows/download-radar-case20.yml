@@ -1,0 +1,185 @@
+# BEGIN: jeraldinekr-max verified twenty-day compressed radar workflow
+name: Download twenty verified radar case days
+on:
+  push:
+    branches: [codex/historical-download-test-20261119]
+    paths: [.github/workflows/download-radar-case20.yml]
+concurrency:
+  group: radar-case20
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        segment: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: codex/historical-download-test-20261119
+          persist-credentials: false
+      - name: Restore reports from previously preserved segments
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: radar-case20-report-${{ github.run_id }}-*
+          path: previous
+      - name: Download next six-hour slices across twenty days
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+          SEGMENT: ${{ matrix.segment }}
+        run: python experiments/radar-case20/collect.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: radar-case20-report-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: radar-case20-batch/*.json*
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-00/**') != '' }}
+        with:
+          name: radar-case20-part-00-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-00
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-01/**') != '' }}
+        with:
+          name: radar-case20-part-01-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-01
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-02/**') != '' }}
+        with:
+          name: radar-case20-part-02-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-02
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-03/**') != '' }}
+        with:
+          name: radar-case20-part-03-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-03
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-04/**') != '' }}
+        with:
+          name: radar-case20-part-04-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-04
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-05/**') != '' }}
+        with:
+          name: radar-case20-part-05-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-05
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-06/**') != '' }}
+        with:
+          name: radar-case20-part-06-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-06
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-07/**') != '' }}
+        with:
+          name: radar-case20-part-07-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-07
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-08/**') != '' }}
+        with:
+          name: radar-case20-part-08-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-08
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-09/**') != '' }}
+        with:
+          name: radar-case20-part-09-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-09
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-10/**') != '' }}
+        with:
+          name: radar-case20-part-10-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-10
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-11/**') != '' }}
+        with:
+          name: radar-case20-part-11-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-11
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-12/**') != '' }}
+        with:
+          name: radar-case20-part-12-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-12
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-13/**') != '' }}
+        with:
+          name: radar-case20-part-13-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-13
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-14/**') != '' }}
+        with:
+          name: radar-case20-part-14-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-14
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-15/**') != '' }}
+        with:
+          name: radar-case20-part-15-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-15
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-16/**') != '' }}
+        with:
+          name: radar-case20-part-16-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-16
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-17/**') != '' }}
+        with:
+          name: radar-case20-part-17-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-17
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-18/**') != '' }}
+        with:
+          name: radar-case20-part-18-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-18
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('shards/part-19/**') != '' }}
+        with:
+          name: radar-case20-part-19-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.segment }}
+          path: shards/part-19
+          compression-level: 0
+          retention-days: 30
+# END: jeraldinekr-max verified twenty-day compressed radar workflow
