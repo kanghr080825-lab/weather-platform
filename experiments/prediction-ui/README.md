@@ -38,3 +38,5 @@ main 변경·병합·배포 없이 시험 브랜치만 사용합니다. 시간�
 Render에서 이 브랜치를 선택하면 기존 주소로 표출됩니다. 현시점 수집 버튼의 Actions 실행을 위해 서버 환경변수 WEATHER_GITHUB_TOKEN 에 이 저장소에만 한정된 GitHub 인증이 필요합니다(Contents read/write: 요청 파일 갱신, Actions read: 작업·아티팩트 읽기). 토큰을 코드·채팅에 넣지 마세요. 기상청 KMA_API_KEY 는 GitHub Secrets에만 둡니다. Render에 GitHub 인증이 설정되지 않은 경우 과거 시연은 동작하고 최신 요청은 설정 필요 상태를 표시합니다. API 키나 기존 Git 자격증명을 자동으로 Render에 복사하지 않습니다.
 
 Render 다중 worker에서도 작업 조회가 가능하도록 상태를 1일 수명의 임시 JSON 파일로 공유합니다. Actions 원본 아티팩트 보관 기간도 1일입니다. Google Drive 영구 보관은 사용하지 않습니다.
+
+강수 검토: rain-model-review.md. 화면은 왼쪽 지도 / 오른쪽 위 강수 / 오른쪽 아래 낙뢰입니다. 현시점 요청은 같은 관측 원본에서 기존 강수1시간 분류기와 낙뢰6개 출력을 함께 계산합니다. 강수량·강수30분은 아직 제공하지 않습니다.

@@ -1,6 +1,14 @@
 # BEGIN: jeraldinekr-max live inference identical to trained six-head bundle
 import numpy as np
 from scipy.special import expit,logit
+
+def predict_rain_bundle(bundle, frame):
+    """Use the existing rain ensemble's exact feature order and frozen weights."""
+    x = np.ascontiguousarray(frame[bundle['features']].to_numpy(dtype='float32'))
+    weights = bundle['weights']
+    if set(weights) != set(bundle['models']) or not np.isclose(sum(weights.values()), 1):
+        raise ValueError('Rain ensemble weights do not match the saved model')
+    return np.sum([weights[name]*model.predict_proba(x)[:, 1] for name, model in bundle['models'].items()], axis=0)
 def constraints():
     a=[];b=[]
     def add(row,bound=0):a.append(row);b.append(bound)

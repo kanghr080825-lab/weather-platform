@@ -16,7 +16,7 @@ import joblib
 import numpy as np
 import pandas as pd
 from threadpoolctl import threadpool_limits
-from inference import predict_bundle
+from inference import predict_bundle, predict_rain_bundle
 
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = pathlib.Path('live-output')
@@ -125,9 +125,9 @@ def lightning_events(raw, start, end):
     return list(events.values())
 
 
-def run(request):
+def run(request, now=None):
     clicked = dt.datetime.fromisoformat(request['requested_at']).astimezone(KST)
-    now = dt.datetime.now(KST)
+    now = now or dt.datetime.now(KST)
     if abs((now-clicked).total_seconds()) > 15*60:
         raise ProviderError('Request expired; click latest again')
     aligned = clicked.replace(minute=clicked.minute//10*10, second=0, microsecond=0)
@@ -188,9 +188,13 @@ def run(request):
         raise ProviderError('Model feature schema mismatch')
     with threadpool_limits(limits=2):
         probabilities = predict_bundle(bundle, frame)
+        rain_bundle = joblib.load(HERE/'rain-model.joblib')
+        rain_probabilities = predict_rain_bundle(rain_bundle, frame)
     forecasts = {}
-    for row, probabilities_row in zip(rows, probabilities):
+    for row, probabilities_row, rain_probability in zip(rows, probabilities, rain_probabilities):
         forecast = {'STN': row['STN'], 'time': anchor.isoformat(), 'longitude': row['longitude'], 'latitude': row['latitude']}
+        forecast['rain_probability_60m'] = float(rain_probability)
+        forecast['rain_occurrence_60m'] = bool(rain_probability >= rain_bundle['threshold'])
         for target, probability in zip(bundle['target_order'], probabilities_row):
             forecast['probability_'+target] = float(probability)
         # Thresholds were selected on the historical validation split, not approved warning criteria.
@@ -203,6 +207,7 @@ def run(request):
             'prediction_time': anchor.isoformat(), 'calculated_at': dt.datetime.now(KST).isoformat(),
             'radar_time': (anchor-dt.timedelta(minutes=10)).isoformat(), 'forecasts': forecasts,
             'experimental': True, 'operational_probability_approved': False,
+            'rain_target': 'Existing next-hour ASOS rain observation classifier; not a new cumulative-window or rainfall-amount model. No30min rain model.',
             'threshold_policy': 'Historical validation-F1 thresholds for overall50km only; experimental, not official alerts',
             'limitations': ['Model trained on selected summer2025 cases, not validated for all seasons or arbitrary ten-minute origins.', 'Fixed August2025 reference station coordinates.', 'Actual latest input availability can lag the button click.']}
 

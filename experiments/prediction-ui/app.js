@@ -41,6 +41,13 @@ function render() {
  const verdict=totalProbability==='자료 없음'?'예측 정보 없음':occurrence===true?'낙뢰발생':occurrence===false?'낙뢰미발생':'판정 대기';
  document.querySelector('#total-verdict').textContent=verdict;
  document.querySelector('#total').textContent=totalProbability==='자료 없음'?'':'('+totalProbability+')';
+ document.querySelector('#rain-location').textContent=names[station]+' 지점';
+ const rainScore=percent(data?.rain_probability_60m);
+ const rainReady=horizon===60 && rainScore!=='자료 없음';
+ document.querySelector('#rain-window').textContent=horizon===60?clock(new Date(new Date(reference).getTime()+3600000))+' 시점 강수 여부':'선택 시간: 향후 30분';
+ document.querySelector('#rain-verdict').textContent=horizon!==60?'30분 예측 미학습':!rainReady?'예측 정보 없음':data.rain_occurrence_60m===true?'강수예상':data.rain_occurrence_60m===false?'강수 미발생 예상':'판정 대기';
+ document.querySelector('#rain-probability').textContent=rainReady?'('+rainScore+')':'';
+ document.querySelector('#rain-description').textContent=horizon===30?'현재 강수 모델은 1시간 뒤만 학습했습니다. 1시간 내를 선택하면 기존 모델의 예측을 볼 수 있습니다.':'강수는 1시간 뒤 지점의 강수 여부, 낙뢰는 향후 1시간 동안의 누적 발생을 예측합니다.';
  document.querySelector('#inner').textContent=value(horizon,'0_30km');
  document.querySelector('#outer').textContent=value(horizon,'30_50km');
  const show=document.querySelector('#show-performance').checked;
