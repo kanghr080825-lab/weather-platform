@@ -1,0 +1,16 @@
+{
+  "version": "radar-cptp-fusion-v2-month-extension-20261124",
+  "status": "Fixed before new raw extraction; exploratory, not an independent holdout",
+  "target": "Any lightning within 50 km of 37.0906N 127.0297E during [09:00,15:00) KST, one sample per day",
+  "M1": "Any ROI cell >=45 dBZ in any of the 72 five-minute frames",
+  "M2": "Recovered CPTP proxy >=1",
+  "M3": "M1 AND M2",
+  "M4": "Any ROI cell above the daily CPTP-dependent radar threshold",
+  "M4_thresholds": {"CPTP < 1": 50, "1 <= CPTP < 100": 45, "CPTP >= 100": 40},
+  "threshold_rationale": "Prespecified exploratory sensitivity hypothesis, not official CPTP categories; no optimization against labels",
+  "orientations": {"A": "north_up", "B": "south_up"},
+  "required_frames_per_day": 72,
+  "missing_policy": "Missing, corrupt, duplicate, invalid-only ROI, incomplete radar or unverified lightning/CPTP days excluded from ALL models on the common set; never negative",
+  "source_runs": {"benchmark": 45349220739, "cptp_recovery": 45348794076},
+  "limitations": ["Official CMX coordinates, projection parallels, orientation and time alignment remain unverified", "CPTP is an approximate proxy; official formula and sounding QC unverified", "Radar models use observations from the outcome window, not a 09:00 advance forecast", "M2 uses the nominal 09:00 sounding; release latency not established", "Daily any-cell threshold is not the operational connected-component detector", "Six days with one positive cannot establish general skill", "No orientation selection based on CSI"]
+}
