@@ -187,6 +187,12 @@ class EndToEndTests(TestCase):
         groups = {g["title"]: [link["label"] for link in g["links"]] for g in r.context["MENU"]}
         self.assertIn("낙뢰예측모델", groups["기상모델"])
 
+    def test_home_links_to_lightning_model(self):
+        self.client.force_login(self.user)
+        r = self.client.get(reverse("core:home"))
+        # 사이드 메뉴 링크와 달리 홈 카드 문구는 카드에서만 나온다
+        self.assertContains(r, "옥외 작업 중지 판단을 지원할 예정입니다")
+
     def test_analog_chart_model_is_under_model_menu(self):
         self.client.force_login(self.user)
         r = self.client.get(reverse("core:planned", args=["analog-chart"]))

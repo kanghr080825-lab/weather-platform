@@ -33,6 +33,14 @@
     <div id="aoiPanel" class="map-info hidden"></div>
   </section>
 
+  {# ── 낙뢰예측모델 바로가기 (화면 준비 중, 기상모델 메뉴와 같은 화면). 자료 유무와 상관없이 항상 보인다 ── #}
+  <section class="dcard">
+    <header class="dcard-head"><h3>낙뢰예측모델</h3>
+      <a class="more" href="{% url 'core:planned' 'lightning' %}">More</a></header>
+    <p class="kpi-sub">기상모델 · 화면 준비 중</p>
+    <p class="muted small">지점·지역별 낙뢰 발생 가능성을 시간대별로 예측해 옥외 작업 중지 판단을 지원할 예정입니다.</p>
+  </section>
+
   {% if dash.empty %}
   <section class="dcard"><p class="muted">관측 자료가 없습니다. <code>python manage.py seed_demo</code> 로 시연 데이터를 만드세요.</p></section>
   {% else %}
