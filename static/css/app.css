@@ -66,10 +66,16 @@ body.mode-ops {
 .content { flex: 1; padding: 14px 18px; min-width: 0; display: flex; flex-direction: column; }
 .content-top { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; flex-wrap: wrap; }
 .page-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
-.top-ask { flex: 1; display: flex; max-width: 520px; margin-left: auto; min-width: 260px; }
-.top-ask input { flex: 1; padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px 0 0 6px; background: #fff; }
-.top-ask button { border: 0; padding: 0 16px; background: var(--mode-accent); color: var(--mode-accent-ink); font-weight: 700;
-  border-radius: 0 6px 6px 0; cursor: pointer; }
+/* AI 기상비서 질문창: 상단에서 가장 먼저 눈에 띄도록 테두리·그림자·큰 글씨를 준다 */
+.top-ask { flex: 1; display: flex; max-width: 680px; margin-left: auto; min-width: 280px; padding: 4px;
+  background: var(--mode-soft); border: 2px solid var(--mode-accent); border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.14); }
+.top-ask input { flex: 1; min-width: 0; padding: 10px 14px; font-size: 15px; border: 0; border-radius: 6px 0 0 6px;
+  background: var(--panel); color: var(--ink); }
+.top-ask input:focus { outline: 3px solid var(--mode-accent); outline-offset: -3px; }
+.top-ask button { border: 0; padding: 0 22px; font-size: 15px; font-weight: 800; background: var(--mode-accent);
+  color: var(--mode-accent-ink); border-radius: 0 6px 6px 0; cursor: pointer; }
+.top-ask button:hover { filter: brightness(1.08); }
 .userbox { display: flex; align-items: center; gap: 8px; font-size: 12.5px; white-space: nowrap; }
 .userbox form { margin: 0; }
 .linkbtn { background: #fff; border: 1px solid var(--line); color: var(--ink); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
@@ -218,7 +224,7 @@ textarea { width: 100%; }
   .mode-switch { margin: 0; } .menu { display: flex; flex-wrap: wrap; gap: 4px; flex-basis: 100%; }
   .menu-group[open] { padding-bottom: 0; } .side-foot { display: none; }
   .map-wrap, .viewer, .amos, .review, .planned { grid-template-columns: 1fr; }
-  .top-ask { display: none; }
+  .top-ask { display: flex; max-width: none; width: 100%; margin-left: 0; }
 }
 
 /* ── 관측 상황판(메인) 카드 대시보드 ── */

@@ -10,8 +10,10 @@ import random
 from datetime import timedelta
 
 import numpy as np
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
@@ -316,6 +318,8 @@ class Command(BaseCommand):
 
     # ---------- 영상 ----------
     def make_imagery(self):
+        # SAT_DATA_DIR 이 있으면 합성 위성 영상 대신 실제 원자료를 적재한다 (같은 시각에 두 종류가 섞이지 않게)
+        sat_dir = settings.SAT_DATA_DIR
         bbox = (124.0, 33.0, 131.0, 40.5)
         w, h = 350, 375  # 약 2km 격자
         lon = np.linspace(bbox[0], bbox[2], w)[None, :]
@@ -344,6 +348,8 @@ class Command(BaseCommand):
             img.save()
             analyze_radar(img, prev)
             prev = img
+            if sat_dir:
+                continue
 
             # 위성(적외) 합성 영상
             cloud = np.zeros((h, w))
@@ -358,6 +364,8 @@ class Command(BaseCommand):
                                        "동해 북부에 하층운, 내륙은 대체로 맑음. (시연용 캡션)")
             sat.image.save(f"sat_{t:%Y%m%d%H%M}.png", ContentFile(_png(Image.fromarray(gray, "L"))), save=False)
             sat.save()
+        if sat_dir:
+            call_command("ingest_satellite", sat_dir)
 
 
 def _png(img):
