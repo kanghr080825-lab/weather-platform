@@ -1,0 +1,38 @@
+# BEGIN: jeraldinekr-max on-demand current lightning test
+name: Current lightning prediction test
+on:
+  push:
+    branches: [codex/lightning-homepage-integration-20261124]
+    paths: [experiments/prediction-ui/live/request.json]
+permissions:
+  contents: read
+concurrency:
+  group: current-lightning-test
+  cancel-in-progress: false
+jobs:
+  predict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: experiments/prediction-ui/live/requirements.txt
+      - run: python -m pip install -r experiments/prediction-ui/live/requirements.txt
+      - name: Collect latest inputs and infer
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+        run: python experiments/prediction-ui/live/collect_predict.py
+      - name: Temporary raw inputs and prediction results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: current-lightning-${{ github.sha }}
+          path: live-output/
+          retention-days: 1
+          if-no-files-found: error
+# END: jeraldinekr-max on-demand current lightning test

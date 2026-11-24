@@ -1,0 +1,8 @@
+{
+  "model_sha256": "ce7773e5ce11eb341d4a45bbd1ed28be52b5a94dc620d35feefbeccb3f9bb23e",
+  "coordinate_sha256": "35f2418c496c9017029c9a1894bb7e8209dd0d6ac1b049c4b90ece8385df894c",
+  "coordinate_snapshot": "202508010000",
+  "experimental": true,
+  "operational_probability_approved": false,
+  "station_positions": "Fixed August2025 reference coordinates; not a live station-history lookup."
+}

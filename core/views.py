@@ -123,6 +123,11 @@ def set_mode(request, mode):
 
 def planned(request, slug):
     """신규 메뉴(화면 준비 중) 안내."""
+    # BEGIN: jeraldinekr-max implement existing lightning menu without adding a menu
+    if slug == "lightning":
+        from .lightning_views import page
+        return page(request)
+    # END: jeraldinekr-max implement existing lightning menu without adding a menu
     from .context_processors import PLANNED
 
     if slug not in PLANNED:
