@@ -1,0 +1,79 @@
+name: "[실험] 오산 낙뢰 실제 시각·거리별 집계"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/experiment-osan-lightning-timeline-20250701.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kma-lightning-2025-07
+          run-id: 44887319871
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/lightning
+      - uses: actions/download-artifact@v4
+        with:
+          name: experiment-osan-cmx-real-dbz-20250701
+          run-id: 45347441329
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/radar
+      - name: Compare 5-minute observations with true geolocated lightning labels
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib,gzip,csv,datetime,math,json,collections
+          from zoneinfo import ZoneInfo
+          day=datetime.date(2025,7,1)
+          lat0,lon0=37.0906,127.0297
+          def distance(lat,lon):
+            p1,p2=map(math.radians,(lat0,lat))
+            dp=math.radians(lat-lat0);dl=math.radians(lon-lon0)
+            a=math.sin(dp/2)**2+math.cos(p1)*math.cos(p2)*math.sin(dl/2)**2
+            return 6371*2*math.asin(min(1,math.sqrt(a)))
+          events={}
+          bad=0
+          for f in pathlib.Path('input/lightning').rglob('*.gz'):
+            try:
+              with gzip.open(f,'rt',encoding='utf-8',errors='replace') as h:
+                for line in h:
+                  x=line.split()
+                  if len(x)<7 or not x[0].isdigit():continue
+                  try:
+                    dt=datetime.datetime.fromisoformat(x[1]+'T'+x[2])
+                    lon,lat=float(x[5]),float(x[6])
+                    if dt.date()==day and 115<=lon<=140 and 30<=lat<=45:
+                      events[x[0]]={'time':dt,'distance_km':distance(lat,lon),'lat':lat,'lon':lon}
+                  except (ValueError,IndexError):bad+=1
+            except Exception:bad+=1
+          radar=list(csv.DictReader(next(pathlib.Path('input/radar').rglob('osan-cmx-5min-thresholds.csv')).open()))
+          def evaluate(offset_hours,orientation):
+            counts=collections.Counter()
+            positives=0;matched_events=set()
+            for r in radar:
+              ts=datetime.datetime.strptime(r['timestamp_kst'],'%Y%m%d%H%M').replace(tzinfo=ZoneInfo('Asia/Seoul'))+datetime.timedelta(hours=offset_hours)
+              label=[eid for eid,e in events.items() if e['distance_km']<=50 and ts<=e['time']<ts+datetime.timedelta(minutes=5)]
+              pred=int(r[orientation+'_ge45_cells'])>0
+              actual=bool(label)
+              counts['TP' if pred and actual else 'FP' if pred else 'FN' if actual else 'TN']+=1
+              if pred:matched_events.update(label)
+              positives+=actual
+            tp,fp,fn=counts['TP'],counts['FP'],counts['FN']
+            return {'time_offset_hours':offset_hours,'orientation':orientation,'confusion':dict(counts),'POD':tp/(tp+fn) if tp+fn else None,'FAR':fp/(tp+fp) if tp+fp else None,'CSI':tp/(tp+fp+fn) if tp+fp+fn else None,'positive_5min_windows':positives,'matched_unique_lightning_events':len(matched_events),'warning':'SENSITIVITY ONLY: grid orientation, projection, timestamp basis, and 45dBZ threshold is not the full connected-component ThresholdDetector; no operational model skill claim.'}
+          summary={'date':'2025-07-01','lightning_events_nationwide':len(events),'lightning_events_within_50km':sum(e['distance_km']<=50 for e in events.values()),'lightning_parse_errors':bad,'radar_frames':len(radar),'sensitivity':[evaluate(offset,o) for offset in (0,9,-9) for o in ('north_up','south_up')],'CPTP_metrics':None,'note':'Not a head-to-head model evaluation. Check KMA radar time basis and official georeferencing before interpreting sensitivity.'}
+          out=pathlib.Path('output');out.mkdir(exist_ok=True)
+          (out/'lightning-timeline-comparison.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
+          print('RESULT',json.dumps(summary,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: experiment-osan-lightning-timeline-20250701
+          path: output/
+          retention-days: 14
