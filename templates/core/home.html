@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load static %}
 {% block heading %}관측 상황판{% endblock %}
-{% block sub %}{% if dash.ref_time %}기준 {{ dash.ref_time|date:"Y-m-d H:i" }} · 지도에서 영역을 끌어 선택하면 관심지역(AOI) 요약{% endif %}{% endblock %}
+{% block sub %}{% if dash.ref_time %}기준 {{ dash.ref_time|date:"Y-m-d H:i" }}{% endif %}{% endblock %}
 {% block content %}
 {% url 'assistant:chat' as chat_url %}
 <div class="dash">
