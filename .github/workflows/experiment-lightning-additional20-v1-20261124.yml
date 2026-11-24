@@ -1,0 +1,38 @@
+name: "[실험] 전국 추가20일 기존 뇌우앙상블 학습·성능 비교"
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/lightning-additional20-v1-20261124]
+    paths: [.github/workflows/experiment-lightning-additional20-v1-20261124.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: radar-case20-*
+          run-id: 45301734972
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/radar20
+          merge-multiple: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r experiments/lightning_additional20_v1/requirements.txt
+      - run: python -m unittest discover -s experiments/lightning_additional20_v1 -p 'test_*.py' -v
+      - name: Verify20day raw HSR then train and compare on unchanged2025 test rows
+        run: python experiments/lightning_additional20_v1/train_compare.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lightning-additional20-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: additional20-output/
+          retention-days: 90
+          overwrite: false

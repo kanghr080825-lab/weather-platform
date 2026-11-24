@@ -1,0 +1,1022 @@
+{
+  "model": "Six directly learned cumulative event probabilities; equal-weight three-algorithm heads, sigmoid validation calibration and marginal coherence projection",
+  "target_order": [
+    "30m_0_30km",
+    "30m_30_50km",
+    "30m_within50km",
+    "60m_0_30km",
+    "60m_30_50km",
+    "60m_within50km"
+  ],
+  "features": [
+    "echo10_max_dbz_lag0",
+    "echo10_numeric_fraction_lag0",
+    "echo10_null_fraction_lag0",
+    "echo10_outside_fraction_lag0",
+    "echo10_floor_fraction_lag0",
+    "echo10_other_below_floor_fraction_lag0",
+    "echo10_fraction_ge35_lag0",
+    "echo10_nominal_km2_ge35_lag0",
+    "echo10_fraction_ge45_lag0",
+    "echo10_nominal_km2_ge45_lag0",
+    "echo30_max_dbz_lag0",
+    "echo30_numeric_fraction_lag0",
+    "echo30_null_fraction_lag0",
+    "echo30_outside_fraction_lag0",
+    "echo30_floor_fraction_lag0",
+    "echo30_other_below_floor_fraction_lag0",
+    "echo30_fraction_ge35_lag0",
+    "echo30_nominal_km2_ge35_lag0",
+    "echo30_fraction_ge45_lag0",
+    "echo30_nominal_km2_ge45_lag0",
+    "echo50_max_dbz_lag0",
+    "echo50_numeric_fraction_lag0",
+    "echo50_null_fraction_lag0",
+    "echo50_outside_fraction_lag0",
+    "echo50_floor_fraction_lag0",
+    "echo50_other_below_floor_fraction_lag0",
+    "echo50_fraction_ge35_lag0",
+    "echo50_nominal_km2_ge35_lag0",
+    "echo50_fraction_ge45_lag0",
+    "echo50_nominal_km2_ge45_lag0",
+    "echo10_max_dbz_lag10",
+    "echo10_numeric_fraction_lag10",
+    "echo10_null_fraction_lag10",
+    "echo10_outside_fraction_lag10",
+    "echo10_floor_fraction_lag10",
+    "echo10_other_below_floor_fraction_lag10",
+    "echo10_fraction_ge35_lag10",
+    "echo10_nominal_km2_ge35_lag10",
+    "echo10_fraction_ge45_lag10",
+    "echo10_nominal_km2_ge45_lag10",
+    "echo30_max_dbz_lag10",
+    "echo30_numeric_fraction_lag10",
+    "echo30_null_fraction_lag10",
+    "echo30_outside_fraction_lag10",
+    "echo30_floor_fraction_lag10",
+    "echo30_other_below_floor_fraction_lag10",
+    "echo30_fraction_ge35_lag10",
+    "echo30_nominal_km2_ge35_lag10",
+    "echo30_fraction_ge45_lag10",
+    "echo30_nominal_km2_ge45_lag10",
+    "echo50_max_dbz_lag10",
+    "echo50_numeric_fraction_lag10",
+    "echo50_null_fraction_lag10",
+    "echo50_outside_fraction_lag10",
+    "echo50_floor_fraction_lag10",
+    "echo50_other_below_floor_fraction_lag10",
+    "echo50_fraction_ge35_lag10",
+    "echo50_nominal_km2_ge35_lag10",
+    "echo50_fraction_ge45_lag10",
+    "echo50_nominal_km2_ge45_lag10",
+    "echo10_max_dbz_lag30",
+    "echo10_numeric_fraction_lag30",
+    "echo10_null_fraction_lag30",
+    "echo10_outside_fraction_lag30",
+    "echo10_floor_fraction_lag30",
+    "echo10_other_below_floor_fraction_lag30",
+    "echo10_fraction_ge35_lag30",
+    "echo10_nominal_km2_ge35_lag30",
+    "echo10_fraction_ge45_lag30",
+    "echo10_nominal_km2_ge45_lag30",
+    "echo30_max_dbz_lag30",
+    "echo30_numeric_fraction_lag30",
+    "echo30_null_fraction_lag30",
+    "echo30_outside_fraction_lag30",
+    "echo30_floor_fraction_lag30",
+    "echo30_other_below_floor_fraction_lag30",
+    "echo30_fraction_ge35_lag30",
+    "echo30_nominal_km2_ge35_lag30",
+    "echo30_fraction_ge45_lag30",
+    "echo30_nominal_km2_ge45_lag30",
+    "echo50_max_dbz_lag30",
+    "echo50_numeric_fraction_lag30",
+    "echo50_null_fraction_lag30",
+    "echo50_outside_fraction_lag30",
+    "echo50_floor_fraction_lag30",
+    "echo50_other_below_floor_fraction_lag30",
+    "echo50_fraction_ge35_lag30",
+    "echo50_nominal_km2_ge35_lag30",
+    "echo50_fraction_ge45_lag30",
+    "echo50_nominal_km2_ge45_lag30",
+    "echo10_max_dbz_lag60",
+    "echo10_numeric_fraction_lag60",
+    "echo10_null_fraction_lag60",
+    "echo10_outside_fraction_lag60",
+    "echo10_floor_fraction_lag60",
+    "echo10_other_below_floor_fraction_lag60",
+    "echo10_fraction_ge35_lag60",
+    "echo10_nominal_km2_ge35_lag60",
+    "echo10_fraction_ge45_lag60",
+    "echo10_nominal_km2_ge45_lag60",
+    "echo30_max_dbz_lag60",
+    "echo30_numeric_fraction_lag60",
+    "echo30_null_fraction_lag60",
+    "echo30_outside_fraction_lag60",
+    "echo30_floor_fraction_lag60",
+    "echo30_other_below_floor_fraction_lag60",
+    "echo30_fraction_ge35_lag60",
+    "echo30_nominal_km2_ge35_lag60",
+    "echo30_fraction_ge45_lag60",
+    "echo30_nominal_km2_ge45_lag60",
+    "echo50_max_dbz_lag60",
+    "echo50_numeric_fraction_lag60",
+    "echo50_null_fraction_lag60",
+    "echo50_outside_fraction_lag60",
+    "echo50_floor_fraction_lag60",
+    "echo50_other_below_floor_fraction_lag60",
+    "echo50_fraction_ge35_lag60",
+    "echo50_nominal_km2_ge35_lag60",
+    "echo50_fraction_ge45_lag60",
+    "echo50_nominal_km2_ge45_lag60",
+    "echo10_max_dbz_change10",
+    "echo10_max_dbz_change30",
+    "echo10_max_dbz_change60",
+    "echo10_fraction_ge35_change10",
+    "echo10_fraction_ge35_change30",
+    "echo10_fraction_ge35_change60",
+    "echo10_fraction_ge45_change10",
+    "echo10_fraction_ge45_change30",
+    "echo10_fraction_ge45_change60",
+    "echo10_nominal_km2_ge35_change10",
+    "echo10_nominal_km2_ge35_change30",
+    "echo10_nominal_km2_ge35_change60",
+    "echo30_max_dbz_change10",
+    "echo30_max_dbz_change30",
+    "echo30_max_dbz_change60",
+    "echo30_fraction_ge35_change10",
+    "echo30_fraction_ge35_change30",
+    "echo30_fraction_ge35_change60",
+    "echo30_fraction_ge45_change10",
+    "echo30_fraction_ge45_change30",
+    "echo30_fraction_ge45_change60",
+    "echo30_nominal_km2_ge35_change10",
+    "echo30_nominal_km2_ge35_change30",
+    "echo30_nominal_km2_ge35_change60",
+    "echo50_max_dbz_change10",
+    "echo50_max_dbz_change30",
+    "echo50_max_dbz_change60",
+    "echo50_fraction_ge35_change10",
+    "echo50_fraction_ge35_change30",
+    "echo50_fraction_ge35_change60",
+    "echo50_fraction_ge45_change10",
+    "echo50_fraction_ge45_change30",
+    "echo50_fraction_ge45_change60",
+    "echo50_nominal_km2_ge35_change10",
+    "echo50_nominal_km2_ge35_change30",
+    "echo50_nominal_km2_ge35_change60",
+    "lgt10_lag0",
+    "lgt10_lag1",
+    "lgt10_lag2",
+    "lgt10_lag3",
+    "lgt10_lag4",
+    "lgt10_lag5",
+    "lgt30_lag0",
+    "lgt30_lag1",
+    "lgt30_lag2",
+    "lgt30_lag3",
+    "lgt30_lag4",
+    "lgt30_lag5",
+    "lgt50_lag0",
+    "lgt50_lag1",
+    "lgt50_lag2",
+    "lgt50_lag3",
+    "lgt50_lag4",
+    "lgt50_lag5"
+  ],
+  "newly_fitted_targets": [
+    "30m_0_30km",
+    "60m_0_30km"
+  ],
+  "reused_unchanged_targets": [
+    "30m_30_50km",
+    "30m_within50km",
+    "60m_30_50km",
+    "60m_within50km"
+  ],
+  "train_dates": [
+    "2025-06-05",
+    "2025-06-21",
+    "2025-07-06",
+    "2025-07-17",
+    "2025-07-19",
+    "2025-07-24",
+    "2025-07-25",
+    "2025-07-26"
+  ],
+  "validation_dates": [
+    "2025-07-29",
+    "2025-08-03"
+  ],
+  "test_dates": [
+    "2025-08-13",
+    "2025-08-25",
+    "2025-08-26",
+    "2025-08-31"
+  ],
+  "label_rule": "0_30km is union of raw event indicators for0_10 and10_30km; never sum of predicted probabilities.30_50 excludes30km;within50=union of both.",
+  "same_row_split_as_8output_model": true,
+  "operational_probability_approved": false,
+  "targets": {
+    "30m_0_30km": {
+      "train_rows": 10386,
+      "train_positive": 796,
+      "validation": {
+        "n": 2605,
+        "positive": 102,
+        "prevalence": 0.03915547024952015,
+        "AP": 0.9142112438613172,
+        "ROC_AUC": 0.9963377280596618,
+        "Brier": 0.00986300302175723,
+        "threshold": 0.29010509693406117,
+        "precision": 0.7982456140350878,
+        "recall": 0.8921568627450981,
+        "F1": 0.8425925925925927,
+        "CSI": 0.728,
+        "false_alarm_ratio": 0.20175438596491227,
+        "false_alerts_per_1000_station_hours": 8.829174664107486,
+        "TP": 91,
+        "FP": 23,
+        "FN": 11,
+        "TN": 2480
+      },
+      "test": {
+        "n": 7316,
+        "positive": 437,
+        "prevalence": 0.05973209404045927,
+        "AP": 0.7614163774169962,
+        "ROC_AUC": 0.973419583962466,
+        "Brier": 0.029048974622713,
+        "threshold": 0.29010509693406117,
+        "precision": 0.5637254901960784,
+        "recall": 0.7894736842105263,
+        "F1": 0.657769304099142,
+        "CSI": 0.4900568181818182,
+        "false_alarm_ratio": 0.4362745098039216,
+        "false_alerts_per_1000_station_hours": 36.49535265172225,
+        "TP": 345,
+        "FP": 267,
+        "FN": 92,
+        "TN": 6612
+      },
+      "raw_coherent_test": {
+        "n": 7316,
+        "positive": 437,
+        "prevalence": 0.05973209404045927,
+        "AP": 0.7613553573561107,
+        "ROC_AUC": 0.9733317632046327,
+        "Brier": 0.026689784024469882,
+        "threshold": 0.16186976861712446,
+        "precision": 0.5646481178396072,
+        "recall": 0.7894736842105263,
+        "F1": 0.6583969465648856,
+        "CSI": 0.4907539118065434,
+        "false_alarm_ratio": 0.4353518821603928,
+        "false_alerts_per_1000_station_hours": 36.35866593767086,
+        "TP": 345,
+        "FP": 266,
+        "FN": 92,
+        "TN": 6613
+      },
+      "raw_unprojected_Brier": 0.02664771533449382,
+      "ECE10": 0.015126409355843197,
+      "test_calibration_bins": [
+        {
+          "bin": 0,
+          "n": 6344,
+          "mean_score": 0.0071355641015675994,
+          "observed_rate": 0.005989911727616645
+        },
+        {
+          "bin": 1,
+          "n": 264,
+          "mean_score": 0.14001670826575344,
+          "observed_rate": 0.11363636363636363
+        },
+        {
+          "bin": 2,
+          "n": 107,
+          "mean_score": 0.24687140919541778,
+          "observed_rate": 0.2523364485981308
+        },
+        {
+          "bin": 3,
+          "n": 86,
+          "mean_score": 0.3460645163285239,
+          "observed_rate": 0.3023255813953488
+        },
+        {
+          "bin": 4,
+          "n": 65,
+          "mean_score": 0.45278706580151495,
+          "observed_rate": 0.2153846153846154
+        },
+        {
+          "bin": 5,
+          "n": 48,
+          "mean_score": 0.547738524010711,
+          "observed_rate": 0.4583333333333333
+        },
+        {
+          "bin": 6,
+          "n": 47,
+          "mean_score": 0.6499174067738012,
+          "observed_rate": 0.3617021276595745
+        },
+        {
+          "bin": 7,
+          "n": 63,
+          "mean_score": 0.7516969009248965,
+          "observed_rate": 0.5079365079365079
+        },
+        {
+          "bin": 8,
+          "n": 66,
+          "mean_score": 0.8548418016736444,
+          "observed_rate": 0.5454545454545454
+        },
+        {
+          "bin": 9,
+          "n": 226,
+          "mean_score": 0.9647826697689887,
+          "observed_rate": 0.8628318584070797
+        }
+      ],
+      "mean_test_probability": 0.07469864576478516,
+      "observed_test_rate": 0.05973209404045927
+    },
+    "30m_30_50km": {
+      "train_rows": 10386,
+      "train_positive": 1207,
+      "validation": {
+        "n": 2605,
+        "positive": 165,
+        "prevalence": 0.06333973128598848,
+        "AP": 0.9437101373498277,
+        "ROC_AUC": 0.9927322404371586,
+        "Brier": 0.012072665148564778,
+        "threshold": 0.32410530387394826,
+        "precision": 0.8787878787878788,
+        "recall": 0.8787878787878788,
+        "F1": 0.8787878787878788,
+        "CSI": 0.7837837837837838,
+        "false_alarm_ratio": 0.12121212121212122,
+        "false_alerts_per_1000_station_hours": 7.677543186180422,
+        "TP": 145,
+        "FP": 20,
+        "FN": 20,
+        "TN": 2420
+      },
+      "test": {
+        "n": 7316,
+        "positive": 752,
+        "prevalence": 0.10278840896664844,
+        "AP": 0.7900101083069662,
+        "ROC_AUC": 0.9496248881714574,
+        "Brier": 0.05479556498299607,
+        "threshold": 0.32410530387394826,
+        "precision": 0.5263157894736842,
+        "recall": 0.8377659574468085,
+        "F1": 0.64648537711647,
+        "CSI": 0.47763457164518575,
+        "false_alarm_ratio": 0.47368421052631576,
+        "false_alerts_per_1000_station_hours": 77.50136686714052,
+        "TP": 630,
+        "FP": 567,
+        "FN": 122,
+        "TN": 5997
+      },
+      "raw_coherent_test": {
+        "n": 7316,
+        "positive": 752,
+        "prevalence": 0.10278840896664844,
+        "AP": 0.7903969822864804,
+        "ROC_AUC": 0.9498220062364673,
+        "Brier": 0.04201701695704335,
+        "threshold": 0.13887850790316827,
+        "precision": 0.5298068849706129,
+        "recall": 0.839095744680851,
+        "F1": 0.649511065362841,
+        "CSI": 0.4809451219512195,
+        "false_alarm_ratio": 0.47019311502938704,
+        "false_alerts_per_1000_station_hours": 76.54455986878075,
+        "TP": 631,
+        "FP": 560,
+        "FN": 121,
+        "TN": 6004
+      },
+      "raw_unprojected_Brier": 0.04211189216287088,
+      "ECE10": 0.04760546036305418,
+      "test_calibration_bins": [
+        {
+          "bin": 0,
+          "n": 5568,
+          "mean_score": 0.008087415231917973,
+          "observed_rate": 0.009698275862068966
+        },
+        {
+          "bin": 1,
+          "n": 282,
+          "mean_score": 0.14621071115791118,
+          "observed_rate": 0.0851063829787234
+        },
+        {
+          "bin": 2,
+          "n": 241,
+          "mean_score": 0.2486363882936606,
+          "observed_rate": 0.16597510373443983
+        },
+        {
+          "bin": 3,
+          "n": 152,
+          "mean_score": 0.350745604125959,
+          "observed_rate": 0.1118421052631579
+        },
+        {
+          "bin": 4,
+          "n": 101,
+          "mean_score": 0.44704919278272687,
+          "observed_rate": 0.22772277227722773
+        },
+        {
+          "bin": 5,
+          "n": 107,
+          "mean_score": 0.5463911035690026,
+          "observed_rate": 0.19626168224299065
+        },
+        {
+          "bin": 6,
+          "n": 77,
+          "mean_score": 0.6464832926051234,
+          "observed_rate": 0.2597402597402597
+        },
+        {
+          "bin": 7,
+          "n": 106,
+          "mean_score": 0.751989531819779,
+          "observed_rate": 0.4056603773584906
+        },
+        {
+          "bin": 8,
+          "n": 119,
+          "mean_score": 0.8514605545626305,
+          "observed_rate": 0.5126050420168067
+        },
+        {
+          "bin": 9,
+          "n": 563,
+          "mean_score": 0.9740966742905719,
+          "observed_rate": 0.7975133214920072
+        }
+      ],
+      "mean_test_probability": 0.14794190869857066,
+      "observed_test_rate": 0.10278840896664844
+    },
+    "30m_within50km": {
+      "train_rows": 10386,
+      "train_positive": 1251,
+      "validation": {
+        "n": 2605,
+        "positive": 169,
+        "prevalence": 0.06487523992322457,
+        "AP": 0.9464485707220646,
+        "ROC_AUC": 0.9930747855151039,
+        "Brier": 0.0119065583559606,
+        "threshold": 0.4577904017641044,
+        "precision": 0.9177215189873418,
+        "recall": 0.8579881656804734,
+        "F1": 0.8868501529051988,
+        "CSI": 0.7967032967032966,
+        "false_alarm_ratio": 0.08227848101265822,
+        "false_alerts_per_1000_station_hours": 4.990403071017274,
+        "TP": 145,
+        "FP": 13,
+        "FN": 24,
+        "TN": 2423
+      },
+      "test": {
+        "n": 7316,
+        "positive": 828,
+        "prevalence": 0.1131765992345544,
+        "AP": 0.8154691031396667,
+        "ROC_AUC": 0.9533631766114478,
+        "Brier": 0.05346164443547516,
+        "threshold": 0.4577904017641044,
+        "precision": 0.6367041198501873,
+        "recall": 0.821256038647343,
+        "F1": 0.7172995780590719,
+        "CSI": 0.5592105263157895,
+        "false_alarm_ratio": 0.36329588014981273,
+        "false_alerts_per_1000_station_hours": 53.03444505194095,
+        "TP": 680,
+        "FP": 388,
+        "FN": 148,
+        "TN": 6100
+      },
+      "raw_coherent_test": {
+        "n": 7316,
+        "positive": 828,
+        "prevalence": 0.1131765992345544,
+        "AP": 0.8154377246443805,
+        "ROC_AUC": 0.9532226347266152,
+        "Brier": 0.04246203788053387,
+        "threshold": 0.18669290829098473,
+        "precision": 0.6199095022624435,
+        "recall": 0.8272946859903382,
+        "F1": 0.7087428867046043,
+        "CSI": 0.5488782051282052,
+        "false_alarm_ratio": 0.38009049773755654,
+        "false_alerts_per_1000_station_hours": 57.40841990158557,
+        "TP": 685,
+        "FP": 420,
+        "FN": 143,
+        "TN": 6068
+      },
+      "raw_unprojected_Brier": 0.04248431806790379,
+      "ECE10": 0.04401386917457289,
+      "test_calibration_bins": [
+        {
+          "bin": 0,
+          "n": 5516,
+          "mean_score": 0.00819398317019953,
+          "observed_rate": 0.009427121102248005
+        },
+        {
+          "bin": 1,
+          "n": 281,
+          "mean_score": 0.14478585945890457,
+          "observed_rate": 0.08896797153024912
+        },
+        {
+          "bin": 2,
+          "n": 215,
+          "mean_score": 0.24806681053401378,
+          "observed_rate": 0.15813953488372093
+        },
+        {
+          "bin": 3,
+          "n": 169,
+          "mean_score": 0.348013009973727,
+          "observed_rate": 0.17159763313609466
+        },
+        {
+          "bin": 4,
+          "n": 108,
+          "mean_score": 0.44704238845860045,
+          "observed_rate": 0.19444444444444445
+        },
+        {
+          "bin": 5,
+          "n": 101,
+          "mean_score": 0.5465430327604028,
+          "observed_rate": 0.24752475247524752
+        },
+        {
+          "bin": 6,
+          "n": 96,
+          "mean_score": 0.646181755921558,
+          "observed_rate": 0.3229166666666667
+        },
+        {
+          "bin": 7,
+          "n": 94,
+          "mean_score": 0.7494838550134127,
+          "observed_rate": 0.3617021276595745
+        },
+        {
+          "bin": 8,
+          "n": 125,
+          "mean_score": 0.8489501787641023,
+          "observed_rate": 0.52
+        },
+        {
+          "bin": 9,
+          "n": 611,
+          "mean_score": 0.9759164665173456,
+          "observed_rate": 0.8379705400981997
+        }
+      ],
+      "mean_test_probability": 0.15533098540388418,
+      "observed_test_rate": 0.1131765992345544
+    },
+    "60m_0_30km": {
+      "train_rows": 10386,
+      "train_positive": 974,
+      "validation": {
+        "n": 2605,
+        "positive": 130,
+        "prevalence": 0.04990403071017274,
+        "AP": 0.8994199410245108,
+        "ROC_AUC": 0.9935260295260295,
+        "Brier": 0.012449537903213022,
+        "threshold": 0.42337487677074337,
+        "precision": 0.8780487804878049,
+        "recall": 0.8307692307692308,
+        "F1": 0.8537549407114625,
+        "CSI": 0.7448275862068966,
+        "false_alarm_ratio": 0.12195121951219512,
+        "false_alerts_per_1000_station_hours": 5.758157389635317,
+        "TP": 108,
+        "FP": 15,
+        "FN": 22,
+        "TN": 2460
+      },
+      "test": {
+        "n": 7316,
+        "positive": 601,
+        "prevalence": 0.08214871514488792,
+        "AP": 0.7155259727007289,
+        "ROC_AUC": 0.9485501329999766,
+        "Brier": 0.04439429398535712,
+        "threshold": 0.42337487677074337,
+        "precision": 0.6050420168067226,
+        "recall": 0.718801996672213,
+        "F1": 0.6570342205323194,
+        "CSI": 0.48924122310305773,
+        "false_alarm_ratio": 0.3949579831932773,
+        "false_alerts_per_1000_station_hours": 38.54565336249316,
+        "TP": 432,
+        "FP": 282,
+        "FN": 169,
+        "TN": 6433
+      },
+      "raw_coherent_test": {
+        "n": 7316,
+        "positive": 601,
+        "prevalence": 0.08214871514488792,
+        "AP": 0.7157519212565069,
+        "ROC_AUC": 0.9485704515804511,
+        "Brier": 0.04016210511889114,
+        "threshold": 0.21487220352701372,
+        "precision": 0.6041958041958042,
+        "recall": 0.718801996672213,
+        "F1": 0.6565349544072948,
+        "CSI": 0.48868778280542985,
+        "false_alarm_ratio": 0.3958041958041958,
+        "false_alerts_per_1000_station_hours": 38.68234007654456,
+        "TP": 432,
+        "FP": 283,
+        "FN": 169,
+        "TN": 6432
+      },
+      "raw_unprojected_Brier": 0.04027823152978665,
+      "ECE10": 0.025609952526014255,
+      "test_calibration_bins": [
+        {
+          "bin": 0,
+          "n": 5879,
+          "mean_score": 0.010216704686390297,
+          "observed_rate": 0.010546011226399048
+        },
+        {
+          "bin": 1,
+          "n": 370,
+          "mean_score": 0.14153707788823466,
+          "observed_rate": 0.11351351351351352
+        },
+        {
+          "bin": 2,
+          "n": 199,
+          "mean_score": 0.24852510945479697,
+          "observed_rate": 0.1507537688442211
+        },
+        {
+          "bin": 3,
+          "n": 117,
+          "mean_score": 0.34870406706436274,
+          "observed_rate": 0.20512820512820512
+        },
+        {
+          "bin": 4,
+          "n": 120,
+          "mean_score": 0.44588253233900954,
+          "observed_rate": 0.3416666666666667
+        },
+        {
+          "bin": 5,
+          "n": 74,
+          "mean_score": 0.5520794810947891,
+          "observed_rate": 0.33783783783783783
+        },
+        {
+          "bin": 6,
+          "n": 73,
+          "mean_score": 0.6488603195434642,
+          "observed_rate": 0.4657534246575342
+        },
+        {
+          "bin": 7,
+          "n": 69,
+          "mean_score": 0.7490871017653323,
+          "observed_rate": 0.4927536231884058
+        },
+        {
+          "bin": 8,
+          "n": 109,
+          "mean_score": 0.8579835544112655,
+          "observed_rate": 0.5779816513761468
+        },
+        {
+          "bin": 9,
+          "n": 306,
+          "mean_score": 0.9636242543265447,
+          "observed_rate": 0.803921568627451
+        }
+      ],
+      "mean_test_probability": 0.10722941858705543,
+      "observed_test_rate": 0.08214871514488792
+    },
+    "60m_30_50km": {
+      "train_rows": 10386,
+      "train_positive": 1394,
+      "validation": {
+        "n": 2605,
+        "positive": 191,
+        "prevalence": 0.07332053742802304,
+        "AP": 0.9087454721657315,
+        "ROC_AUC": 0.9821341042869474,
+        "Brier": 0.018172487028904474,
+        "threshold": 0.39605015465499416,
+        "precision": 0.8603351955307262,
+        "recall": 0.806282722513089,
+        "F1": 0.8324324324324324,
+        "CSI": 0.7129629629629629,
+        "false_alarm_ratio": 0.13966480446927373,
+        "false_alerts_per_1000_station_hours": 9.596928982725528,
+        "TP": 154,
+        "FP": 25,
+        "FN": 37,
+        "TN": 2389
+      },
+      "test": {
+        "n": 7316,
+        "positive": 972,
+        "prevalence": 0.13285948605795517,
+        "AP": 0.7627055787489164,
+        "ROC_AUC": 0.9183825876107298,
+        "Brier": 0.07248598005440778,
+        "threshold": 0.39605015465499416,
+        "precision": 0.5619402985074626,
+        "recall": 0.7746913580246914,
+        "F1": 0.6513840830449826,
+        "CSI": 0.4830019243104554,
+        "false_alarm_ratio": 0.4380597014925373,
+        "false_alerts_per_1000_station_hours": 80.2351011481684,
+        "TP": 753,
+        "FP": 587,
+        "FN": 219,
+        "TN": 5757
+      },
+      "raw_coherent_test": {
+        "n": 7316,
+        "positive": 972,
+        "prevalence": 0.13285948605795517,
+        "AP": 0.761858201591282,
+        "ROC_AUC": 0.9181558739277319,
+        "Brier": 0.058780067023177,
+        "threshold": 0.24808517104538755,
+        "precision": 0.6058333333333333,
+        "recall": 0.7479423868312757,
+        "F1": 0.6694290976058932,
+        "CSI": 0.5031141868512111,
+        "false_alarm_ratio": 0.39416666666666667,
+        "false_alerts_per_1000_station_hours": 64.65281574630946,
+        "TP": 727,
+        "FP": 473,
+        "FN": 245,
+        "TN": 5871
+      },
+      "raw_unprojected_Brier": 0.05884147480415886,
+      "ECE10": 0.06296235859507011,
+      "test_calibration_bins": [
+        {
+          "bin": 0,
+          "n": 5071,
+          "mean_score": 0.012730257975660655,
+          "observed_rate": 0.022677972786432656
+        },
+        {
+          "bin": 1,
+          "n": 436,
+          "mean_score": 0.1467149497394015,
+          "observed_rate": 0.06880733944954129
+        },
+        {
+          "bin": 2,
+          "n": 263,
+          "mean_score": 0.24946578875479883,
+          "observed_rate": 0.1634980988593156
+        },
+        {
+          "bin": 3,
+          "n": 210,
+          "mean_score": 0.3473361524444928,
+          "observed_rate": 0.1619047619047619
+        },
+        {
+          "bin": 4,
+          "n": 151,
+          "mean_score": 0.4453601005980993,
+          "observed_rate": 0.17880794701986755
+        },
+        {
+          "bin": 5,
+          "n": 153,
+          "mean_score": 0.5435373992362237,
+          "observed_rate": 0.23529411764705882
+        },
+        {
+          "bin": 6,
+          "n": 124,
+          "mean_score": 0.646693874199465,
+          "observed_rate": 0.3225806451612903
+        },
+        {
+          "bin": 7,
+          "n": 136,
+          "mean_score": 0.7535817088019158,
+          "observed_rate": 0.3602941176470588
+        },
+        {
+          "bin": 8,
+          "n": 161,
+          "mean_score": 0.8522576817123347,
+          "observed_rate": 0.5527950310559007
+        },
+        {
+          "bin": 9,
+          "n": 611,
+          "mean_score": 0.9727802034483441,
+          "observed_rate": 0.8330605564648118
+        }
+      ],
+      "mean_test_probability": 0.1820315598511049,
+      "observed_test_rate": 0.13285948605795517
+    },
+    "60m_within50km": {
+      "train_rows": 10386,
+      "train_positive": 1438,
+      "validation": {
+        "n": 2605,
+        "positive": 201,
+        "prevalence": 0.07715930902111325,
+        "AP": 0.9146576546768178,
+        "ROC_AUC": 0.9831054792592777,
+        "Brier": 0.018466292789991987,
+        "threshold": 0.5000553325799582,
+        "precision": 0.9080459770114943,
+        "recall": 0.7860696517412935,
+        "F1": 0.8426666666666667,
+        "CSI": 0.728110599078341,
+        "false_alarm_ratio": 0.09195402298850575,
+        "false_alerts_per_1000_station_hours": 6.142034548944338,
+        "TP": 158,
+        "FP": 16,
+        "FN": 43,
+        "TN": 2388
+      },
+      "test": {
+        "n": 7316,
+        "positive": 1066,
+        "prevalence": 0.14570803717878622,
+        "AP": 0.7850232848875374,
+        "ROC_AUC": 0.9224941088180112,
+        "Brier": 0.07409036107226814,
+        "threshold": 0.5000553325799582,
+        "precision": 0.6292834890965732,
+        "recall": 0.7579737335834896,
+        "F1": 0.6876595744680851,
+        "CSI": 0.5239948119325551,
+        "false_alarm_ratio": 0.3707165109034268,
+        "false_alerts_per_1000_station_hours": 65.06287588846364,
+        "TP": 808,
+        "FP": 476,
+        "FN": 258,
+        "TN": 5774
+      },
+      "raw_coherent_test": {
+        "n": 7316,
+        "positive": 1066,
+        "prevalence": 0.14570803717878622,
+        "AP": 0.7851228895510146,
+        "ROC_AUC": 0.9224938086303939,
+        "Brier": 0.060031422211333924,
+        "threshold": 0.24101558946973353,
+        "precision": 0.6250968241673122,
+        "recall": 0.7570356472795498,
+        "F1": 0.6847687738650828,
+        "CSI": 0.5206451612903226,
+        "false_alarm_ratio": 0.37490317583268784,
+        "false_alerts_per_1000_station_hours": 66.1563696008748,
+        "TP": 807,
+        "FP": 484,
+        "FN": 259,
+        "TN": 5766
+      },
+      "raw_unprojected_Brier": 0.06018656355473195,
+      "ECE10": 0.06411109616822139,
+      "test_calibration_bins": [
+        {
+          "bin": 0,
+          "n": 4961,
+          "mean_score": 0.012735903555509517,
+          "observed_rate": 0.023583954847812942
+        },
+        {
+          "bin": 1,
+          "n": 450,
+          "mean_score": 0.14509459556960347,
+          "observed_rate": 0.07333333333333333
+        },
+        {
+          "bin": 2,
+          "n": 250,
+          "mean_score": 0.24755737918058918,
+          "observed_rate": 0.116
+        },
+        {
+          "bin": 3,
+          "n": 218,
+          "mean_score": 0.3513648587656706,
+          "observed_rate": 0.22477064220183487
+        },
+        {
+          "bin": 4,
+          "n": 153,
+          "mean_score": 0.4478964008601967,
+          "observed_rate": 0.19607843137254902
+        },
+        {
+          "bin": 5,
+          "n": 156,
+          "mean_score": 0.5490862441747948,
+          "observed_rate": 0.2564102564102564
+        },
+        {
+          "bin": 6,
+          "n": 132,
+          "mean_score": 0.6451373754262197,
+          "observed_rate": 0.25757575757575757
+        },
+        {
+          "bin": 7,
+          "n": 126,
+          "mean_score": 0.7516642248671916,
+          "observed_rate": 0.42063492063492064
+        },
+        {
+          "bin": 8,
+          "n": 179,
+          "mean_score": 0.8533151680765579,
+          "observed_rate": 0.46368715083798884
+        },
+        {
+          "bin": 9,
+          "n": 691,
+          "mean_score": 0.9748817665630914,
+          "observed_rate": 0.8654124457308249
+        }
+      ],
+      "mean_test_probability": 0.19510694568677872,
+      "observed_test_rate": 0.14570803717878622
+    }
+  },
+  "diagnostic10km": {
+    "30": {
+      "note": "Diagnostic only:0_30km alerts checked against10km observations, not a10km probability output.",
+      "actual10km_positive": 129,
+      "alerts": 612,
+      "alerts_with10km_event": 116,
+      "fraction_of0_30alerts_with10km_event": 0.1895424836601307,
+      "actual10km_captured_fraction": 0.8992248062015504
+    },
+    "60": {
+      "note": "Diagnostic only:0_30km alerts checked against10km observations, not a10km probability output.",
+      "actual10km_positive": 196,
+      "alerts": 714,
+      "alerts_with10km_event": 170,
+      "fraction_of0_30alerts_with10km_event": 0.23809523809523808,
+      "actual10km_captured_fraction": 0.8673469387755102
+    }
+  },
+  "limitations": [
+    "Occurrence-based case selection; low national activity dates are not verified event-free controls. Not representative annual performance.",
+    "Validation has only 2 days; test4days with Aug25-26 grouped. Nearby stations and times are correlated.",
+    "All test days have high national lightning activity; operational false-alarm skill requires a broader independent sample.",
+    "2025 and historical test periods were previously inspected; not a pristine external evaluation.",
+    "Source creation time checked; actual historical product delivery latency remains unmeasured.",
+    "HSR only, no direct vertical echo structure; area uses nominal0.25km2 per map cell.",
+    "Common cohort still requires all earlier source availability. Input ablation does not measure expanded coverage without radiosondes.",
+    "Test case results were already inspected; exploratory comparison, not fresh external validation.",
+    "Additional20-day radar collection still in progress; this prototype uses only completed14 cases.",
+    "Validation2days used for calibration and thresholds, so validation calibration fit is not an independent calibration test.",
+    "All source lightning types; not independently confirmed ground strikes only.",
+    "Probability calibration is provisional; report held-out Brier/ECE and do not treat displayed scores as validated operating probabilities.",
+    "Six-output prototype, not an improvement claim over a narrower prediction target.",
+    "Sigmoid and uncalibrated-coherent reference variants are both reported, no test-based variant adoption."
+  ],
+  "calibration_assessment": {
+    "outputs_worse_than_raw_coherent_Brier": 6,
+    "probability_approval": false
+  }
+}

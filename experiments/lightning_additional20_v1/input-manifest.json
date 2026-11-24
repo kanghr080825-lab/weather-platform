@@ -1,0 +1,40 @@
+{
+  "source_lightning_sha256": {
+    "2023": "1c47ec7d1c3b50052e4cb664c3322f1464c12116fb5057870847adbfac68da25",
+    "2024": "c76a296b1cf1e57f764e12deb47cb3bf89bf3168e7285f2536aafe3469d9f48a"
+  },
+  "official_HSR_coordinate_sha256": "35f2418c496c9017029c9a1894bb7e8209dd0d6ac1b049c4b90ece8385df894c",
+  "selected_dates": [
+    "2023-06-11",
+    "2023-06-14",
+    "2023-06-17",
+    "2023-06-27",
+    "2023-07-06",
+    "2023-07-11",
+    "2023-07-18",
+    "2023-07-26",
+    "2023-08-01",
+    "2023-08-11",
+    "2023-08-20",
+    "2023-08-23",
+    "2024-06-05",
+    "2024-06-15",
+    "2024-06-23",
+    "2024-07-16",
+    "2024-07-24",
+    "2024-08-05",
+    "2024-08-10",
+    "2024-08-21"
+  ],
+  "base_rows": 38501,
+  "coordinate_pairs": 98,
+  "independent_60min10km_raw_labels_match": true,
+  "source_selection": "Same inherited complete past-lightning + coordinates/time + national-sounding cohort policy as original experiment; no added weather predictors.",
+  "assets": {
+    "additional-base-labels.parquet": "f4adeaea9fd3a4b6cb92bc5a8b93785d1194d64ebcb73933cc195a6718eecefe",
+    "frozen-model.joblib": "ce7773e5ce11eb341d4a45bbd1ed28be52b5a94dc620d35feefbeccb3f9bb23e",
+    "model-parity-fixture.npz": "c5cfb2b2721010a246ae7e0283ab86db12cded9b17f3ee78952ae6d61f9589f9",
+    "national-rings.npz": "a8f30eb089cd93894f269113a3691f11240a316f86a71c1378e664921b2493ec",
+    "old-learning.parquet": "1bcaa0b678abaecc43d6a830c9e325c5971fdb38cc685b91407af464c7abf368"
+  }
+}
