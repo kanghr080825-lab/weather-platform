@@ -202,3 +202,9 @@ class EndToEndTests(TestCase):
         groups = {g["title"]: [link["label"] for link in g["links"]] for g in r.context["MENU"]}
         self.assertIn("유사일기도모델", groups["기상모델"])
         self.assertNotIn("유사사례검색", groups["AI기상비서"])
+
+    def test_ai_assistant_menu_labels(self):
+        self.client.force_login(self.user)
+        r = self.client.get(reverse("core:home"))
+        groups = {g["title"]: [link["label"] for link in g["links"]] for g in r.context["MENU"]}
+        self.assertEqual(groups["AI기상비서"], ["기상지식", "브리핑도우미"])
