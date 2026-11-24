@@ -182,16 +182,18 @@ class EndToEndTests(TestCase):
 
     def test_lightning_model_is_under_model_menu(self):
         self.client.force_login(self.user)
-        r = self.client.get(reverse("core:planned", args=["lightning"]))
+        r = self.client.get(reverse("forecasts:lightning"))
         self.assertEqual(r.status_code, 200)
         groups = {g["title"]: [link["label"] for link in g["links"]] for g in r.context["MENU"]}
         self.assertIn("낙뢰예측모델", groups["기상모델"])
 
-    def test_home_links_to_lightning_model(self):
+    def test_lightning_frame_is_offline_static_page(self):
         self.client.force_login(self.user)
-        r = self.client.get(reverse("core:home"))
-        # 사이드 메뉴 링크와 달리 홈 카드 문구는 카드에서만 나온다
-        self.assertContains(r, "옥외 작업 중지 판단을 지원할 예정입니다")
+        r = self.client.get(reverse("forecasts:lightning_frame"))
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["X-Frame-Options"], "SAMEORIGIN")
+        self.assertContains(r, "/static/lightning/app.js")
+        self.assertNotContains(r, "127.0.0.1:8765")
 
     def test_analog_chart_model_is_under_model_menu(self):
         self.client.force_login(self.user)

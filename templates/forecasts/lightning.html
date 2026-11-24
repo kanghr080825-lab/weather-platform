@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block heading %}낙뢰예측모델{% endblock %}
+{% block sub %}레이더 에코·최근 낙뢰 이력 기반 30분·1시간 시험 예측 (과거 시험 자료){% endblock %}
+{% block content %}
+<iframe src="{% url 'forecasts:lightning_frame' %}" title="낙뢰예측모델 시험 화면" style="width:100%;height:1650px;border:0" loading="eager"></iframe>
+<p class="muted small">시험 모델 출력입니다. 실시간 값이 아니며 확률 보정은 아직 검증을 통과하지 못했습니다.</p>
+{% endblock %}

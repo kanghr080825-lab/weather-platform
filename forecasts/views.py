@@ -1,7 +1,11 @@
 from datetime import timedelta
 
+from django.conf import settings
+from django.http import HttpResponse
 from django.shortcuts import render
+from django.templatetags.static import static
 from django.utils import timezone
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 
 from core.charts import line_chart
 from core.models import Station
@@ -53,3 +57,19 @@ def nwp(request):
         "stations": stations, "station": station, "points": points, "charts": charts,
         "issue_time": points[0].issue_time if points else None, "model": points[0].model if points else "",
     })
+
+
+def lightning(request):
+    """낙뢰예측 시험 화면 (기상모델 메뉴). 시안 원본은 lightning_frame 을 iframe 으로 연다."""
+    return render(request, "forecasts/lightning.html")
+
+
+@xframe_options_sameorigin
+def lightning_frame(request):
+    """낙뢰예측 시험 시안 원본(정적 HTML). 외부 네트워크 요청과 API 키를 쓰지 않는다."""
+    html = (settings.BASE_DIR / "static" / "lightning" / "index.html").read_text(encoding="utf-8")
+    # 시안이 상대 경로로 부르는 파일을 /static/lightning/ 주소로 바꾼다 (<base> 를 쓰면 href="#main" 이 깨진다)
+    prefix = static("lightning/")
+    for name in ("style.css", "app.js", "forecast-data.js"):
+        html = html.replace(f'"{name}"', f'"{prefix}{name}"')
+    return HttpResponse(html, content_type="text/html; charset=utf-8")
