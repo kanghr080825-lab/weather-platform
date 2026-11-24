@@ -1,0 +1,88 @@
+{
+  "source_screened_sha256": "a0bd477179624c7bb730fd7895459974298cc895fba099009ed87aecd56ca32f",
+  "source_rows": 206251,
+  "origins_before_filter": 20404,
+  "common_origins": 19220,
+  "removed_for_missing_future_or_coordinate_change": 1184,
+  "horizons_hours": [
+    1,
+    2,
+    4
+  ],
+  "target": "sum of exact future hourly RN at t+1..t+h; wet>=0.1mm; no gap interpolation",
+  "IR_policy": "April-Oct source help:IR3 dry;IR4 missing; conflict excluded; unknown never zero-filled",
+  "same_origins_all_horizons": true,
+  "same_coordinates_all_future_hours": true,
+  "crosscheck_cumulative_daily_amount": {
+    "1": {
+      "rows": 6567,
+      "mean_absolute_difference_mm": 8.073377169743548e-16,
+      "differences_over_0_11mm": 0
+    },
+    "2": {
+      "rows": 6237,
+      "mean_absolute_difference_mm": 9.128144412823156e-16,
+      "differences_over_0_11mm": 0
+    },
+    "4": {
+      "rows": 5585,
+      "mean_absolute_difference_mm": 1.0458410224585545e-15,
+      "differences_over_0_11mm": 0
+    }
+  },
+  "split": {
+    "train": {
+      "rows": 10164,
+      "dates": [
+        "2025-06-05",
+        "2025-06-21",
+        "2025-07-06",
+        "2025-07-17",
+        "2025-07-19",
+        "2025-07-24",
+        "2025-07-25",
+        "2025-07-26"
+      ],
+      "wet_rows": {
+        "1": 1933,
+        "2": 2224,
+        "4": 2544
+      }
+    },
+    "validation": {
+      "rows": 2484,
+      "dates": [
+        "2025-07-29",
+        "2025-08-03"
+      ],
+      "wet_rows": {
+        "1": 179,
+        "2": 236,
+        "4": 343
+      }
+    },
+    "test": {
+      "rows": 6572,
+      "dates": [
+        "2025-08-13",
+        "2025-08-25",
+        "2025-08-26",
+        "2025-08-31"
+      ],
+      "wet_rows": {
+        "1": 662,
+        "2": 914,
+        "4": 1316
+      }
+    }
+  },
+  "thirty_minutes": "not trained: no verified minute-resolution precipitation labels in this experiment",
+  "inputs": "Same174 native radar/pastlightning features as lightning model; no extra radar downloads",
+  "limitations": [
+    "Selected14 summer2025 lightning case dates, not representative annual rain climatology.",
+    "Previously inspected test days; exploratory, not pristine external validation.",
+    "Only2 validation days and4 test days; neighboring times/sites correlated.",
+    "Hourly precipitation targets can extend beyond the chosen radar case day; observations required at every future hour.",
+    "Historical source delivery latency and complete station relocation history remain unverified."
+  ]
+}

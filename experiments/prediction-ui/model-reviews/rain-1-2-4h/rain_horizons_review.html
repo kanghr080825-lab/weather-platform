@@ -1,0 +1,149 @@
+<!doctype html><!-- BEGIN: jeraldinekr-max cumulative rainfall review --><meta charset="utf-8"><title>1·2·4시간 강수 실험</title><style>body{font:16px/1.8 system-ui;max-width:1400px;margin:35px auto;padding:20px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:10px;border-bottom:1px solid #ddd}aside{background:#fff1d5;padding:18px}section{overflow:auto}</style><h1>향후1·2·4시간 누적 강수 여부·강수량 시험</h1><aside>선택된2025년 여름14일 사례: 학습8일·검증2일·평가4일. 과거에 확인한 시험일을 재사용한 탐색 실험이며 연간·운영 성능이 아닙니다. 30분은 분단위 정답 부족으로 학습하지 않았습니다. 홈페이지 모델은 교체하지 않았습니다.</aside><p>강수 여부는 각 미래 구간의 누적0.1mm 이상, 강수량은 같은 구간의 합(mm)입니다. 낙뢰와 동일한174개 레이더·과거낙뢰 입력을 사용하고 레이더를 추가 다운로드하지 않았습니다. 결측 시간은0으로 채우지 않습니다. 같은 지점·기준시각 표본으로 시간대를 비교합니다.</p><section><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>horizon_hours</th>
+      <th>n</th>
+      <th>positive</th>
+      <th>recall</th>
+      <th>false_alarm_ratio</th>
+      <th>AP</th>
+      <th>Brier</th>
+      <th>MAE_mm</th>
+      <th>RMSE_mm</th>
+      <th>bias_mm</th>
+      <th>wet_MAE_mm</th>
+      <th>baseline_RMSE_mm</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>6572</td>
+      <td>662</td>
+      <td>0.5846</td>
+      <td>0.1731</td>
+      <td>0.8151</td>
+      <td>0.0406</td>
+      <td>0.3170</td>
+      <td>1.5736</td>
+      <td>-0.0124</td>
+      <td>2.5556</td>
+      <td>2.2887</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>6572</td>
+      <td>914</td>
+      <td>0.5832</td>
+      <td>0.1887</td>
+      <td>0.7915</td>
+      <td>0.0582</td>
+      <td>0.6928</td>
+      <td>2.8140</td>
+      <td>0.0279</td>
+      <td>4.1631</td>
+      <td>4.2145</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>6572</td>
+      <td>1316</td>
+      <td>0.6330</td>
+      <td>0.3467</td>
+      <td>0.7318</td>
+      <td>0.0972</td>
+      <td>1.9091</td>
+      <td>5.5568</td>
+      <td>0.5828</td>
+      <td>6.9455</td>
+      <td>8.3144</td>
+    </tr>
+  </tbody>
+</table></section><p>recall=탐지율, false_alarm_ratio=경보 중 오경보 비율. MAE/RMSE 단위는 해당 미래구간 누적mm이며 강수강도mm/h가 아닙니다. wet_MAE는 실제 강수 표본만의 오차입니다. 긴 시간의 누적량 오차를 시간당 오차처럼 비교하면 안 됩니다.</p><p>확률보정은 검증Brier, 강수량 방식은 검증RMSE로만 골랐고 같은 날짜 검증F1으로 판정 기준을 정했습니다. PAVA로1시간≤2시간≤4시간을 맞췄습니다. 기준선은 현재시간 ASOS강수량이 유지된다고 가정하며 후보 모델에는 ASOS를 입력하지 않아 정보원은 다릅니다.</p><h2>표본과 한계</h2><pre>{
+  &quot;source_screened_sha256&quot;: &quot;a0bd477179624c7bb730fd7895459974298cc895fba099009ed87aecd56ca32f&quot;,
+  &quot;source_rows&quot;: 206251,
+  &quot;origins_before_filter&quot;: 20404,
+  &quot;common_origins&quot;: 19220,
+  &quot;removed_for_missing_future_or_coordinate_change&quot;: 1184,
+  &quot;horizons_hours&quot;: [
+    1,
+    2,
+    4
+  ],
+  &quot;target&quot;: &quot;sum of exact future hourly RN at t+1..t+h; wet&gt;=0.1mm; no gap interpolation&quot;,
+  &quot;IR_policy&quot;: &quot;April-Oct source help:IR3 dry;IR4 missing; conflict excluded; unknown never zero-filled&quot;,
+  &quot;same_origins_all_horizons&quot;: true,
+  &quot;same_coordinates_all_future_hours&quot;: true,
+  &quot;crosscheck_cumulative_daily_amount&quot;: {
+    &quot;1&quot;: {
+      &quot;rows&quot;: 6567,
+      &quot;mean_absolute_difference_mm&quot;: 8.073377169743548e-16,
+      &quot;differences_over_0_11mm&quot;: 0
+    },
+    &quot;2&quot;: {
+      &quot;rows&quot;: 6237,
+      &quot;mean_absolute_difference_mm&quot;: 9.128144412823156e-16,
+      &quot;differences_over_0_11mm&quot;: 0
+    },
+    &quot;4&quot;: {
+      &quot;rows&quot;: 5585,
+      &quot;mean_absolute_difference_mm&quot;: 1.0458410224585545e-15,
+      &quot;differences_over_0_11mm&quot;: 0
+    }
+  },
+  &quot;split&quot;: {
+    &quot;train&quot;: {
+      &quot;rows&quot;: 10164,
+      &quot;dates&quot;: [
+        &quot;2025-06-05&quot;,
+        &quot;2025-06-21&quot;,
+        &quot;2025-07-06&quot;,
+        &quot;2025-07-17&quot;,
+        &quot;2025-07-19&quot;,
+        &quot;2025-07-24&quot;,
+        &quot;2025-07-25&quot;,
+        &quot;2025-07-26&quot;
+      ],
+      &quot;wet_rows&quot;: {
+        &quot;1&quot;: 1933,
+        &quot;2&quot;: 2224,
+        &quot;4&quot;: 2544
+      }
+    },
+    &quot;validation&quot;: {
+      &quot;rows&quot;: 2484,
+      &quot;dates&quot;: [
+        &quot;2025-07-29&quot;,
+        &quot;2025-08-03&quot;
+      ],
+      &quot;wet_rows&quot;: {
+        &quot;1&quot;: 179,
+        &quot;2&quot;: 236,
+        &quot;4&quot;: 343
+      }
+    },
+    &quot;test&quot;: {
+      &quot;rows&quot;: 6572,
+      &quot;dates&quot;: [
+        &quot;2025-08-13&quot;,
+        &quot;2025-08-25&quot;,
+        &quot;2025-08-26&quot;,
+        &quot;2025-08-31&quot;
+      ],
+      &quot;wet_rows&quot;: {
+        &quot;1&quot;: 662,
+        &quot;2&quot;: 914,
+        &quot;4&quot;: 1316
+      }
+    }
+  },
+  &quot;thirty_minutes&quot;: &quot;not trained: no verified minute-resolution precipitation labels in this experiment&quot;,
+  &quot;inputs&quot;: &quot;Same174 native radar/pastlightning features as lightning model; no extra radar downloads&quot;,
+  &quot;limitations&quot;: [
+    &quot;Selected14 summer2025 lightning case dates, not representative annual rain climatology.&quot;,
+    &quot;Previously inspected test days; exploratory, not pristine external validation.&quot;,
+    &quot;Only2 validation days and4 test days; neighboring times/sites correlated.&quot;,
+    &quot;Hourly precipitation targets can extend beyond the chosen radar case day; observations required at every future hour.&quot;,
+    &quot;Historical source delivery latency and complete station relocation history remain unverified.&quot;
+  ]
+}</pre><p>총 실행 14.52초. 세부값: rain_horizons_metrics.json, rain_horizons_comparison.csv</p><p>독립 검증 완료: 저장모델6,572행 재현, 원본42개기준시각·168개미래시간 RN 직접 대조. 모두일치했습니다. 4시간 MAE는지속기준보다약간높으며,1시간 sigmoid 시험Brier는보정전보다높았습니다. 후보를운영모델로자동채택하지않았습니다.</p><!-- END: jeraldinekr-max cumulative rainfall review -->

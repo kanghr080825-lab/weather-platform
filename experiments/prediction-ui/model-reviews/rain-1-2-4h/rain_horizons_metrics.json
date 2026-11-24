@@ -1,0 +1,330 @@
+{
+  "audit": {
+    "source_screened_sha256": "a0bd477179624c7bb730fd7895459974298cc895fba099009ed87aecd56ca32f",
+    "source_rows": 206251,
+    "origins_before_filter": 20404,
+    "common_origins": 19220,
+    "removed_for_missing_future_or_coordinate_change": 1184,
+    "horizons_hours": [
+      1,
+      2,
+      4
+    ],
+    "target": "sum of exact future hourly RN at t+1..t+h; wet>=0.1mm; no gap interpolation",
+    "IR_policy": "April-Oct source help:IR3 dry;IR4 missing; conflict excluded; unknown never zero-filled",
+    "same_origins_all_horizons": true,
+    "same_coordinates_all_future_hours": true,
+    "crosscheck_cumulative_daily_amount": {
+      "1": {
+        "rows": 6567,
+        "mean_absolute_difference_mm": 8.073377169743548e-16,
+        "differences_over_0_11mm": 0
+      },
+      "2": {
+        "rows": 6237,
+        "mean_absolute_difference_mm": 9.128144412823156e-16,
+        "differences_over_0_11mm": 0
+      },
+      "4": {
+        "rows": 5585,
+        "mean_absolute_difference_mm": 1.0458410224585545e-15,
+        "differences_over_0_11mm": 0
+      }
+    },
+    "split": {
+      "train": {
+        "rows": 10164,
+        "dates": [
+          "2025-06-05",
+          "2025-06-21",
+          "2025-07-06",
+          "2025-07-17",
+          "2025-07-19",
+          "2025-07-24",
+          "2025-07-25",
+          "2025-07-26"
+        ],
+        "wet_rows": {
+          "1": 1933,
+          "2": 2224,
+          "4": 2544
+        }
+      },
+      "validation": {
+        "rows": 2484,
+        "dates": [
+          "2025-07-29",
+          "2025-08-03"
+        ],
+        "wet_rows": {
+          "1": 179,
+          "2": 236,
+          "4": 343
+        }
+      },
+      "test": {
+        "rows": 6572,
+        "dates": [
+          "2025-08-13",
+          "2025-08-25",
+          "2025-08-26",
+          "2025-08-31"
+        ],
+        "wet_rows": {
+          "1": 662,
+          "2": 914,
+          "4": 1316
+        }
+      }
+    },
+    "thirty_minutes": "not trained: no verified minute-resolution precipitation labels in this experiment",
+    "inputs": "Same174 native radar/pastlightning features as lightning model; no extra radar downloads",
+    "limitations": [
+      "Selected14 summer2025 lightning case dates, not representative annual rain climatology.",
+      "Previously inspected test days; exploratory, not pristine external validation.",
+      "Only2 validation days and4 test days; neighboring times/sites correlated.",
+      "Hourly precipitation targets can extend beyond the chosen radar case day; observations required at every future hour.",
+      "Historical source delivery latency and complete station relocation history remain unverified."
+    ]
+  },
+  "algorithm": "Frozen0.1Logistic+0.1RandomForest+0.8HistGB rain occurrence; Poisson all-row or probability*positivePoisson amount",
+  "classifier_weights": {
+    "LogisticRegression": 0.1,
+    "RandomForest": 0.1,
+    "HistGradientBoosting": 0.8
+  },
+  "classifier_variant": "sigmoid",
+  "validation_mean_Brier": {
+    "raw": 0.029621159807816183,
+    "sigmoid": 0.026938115768199506
+  },
+  "regression_selection": {
+    "1": {
+      "validation_RMSE_mm": {
+        "PoissonAll": 1.370787658506108,
+        "TwoStage": 1.4217084690247683
+      },
+      "selected": "PoissonAll"
+    },
+    "2": {
+      "validation_RMSE_mm": {
+        "PoissonAll": 2.66336132629424,
+        "TwoStage": 2.6360891066243086
+      },
+      "selected": "TwoStage"
+    },
+    "4": {
+      "validation_RMSE_mm": {
+        "PoissonAll": 5.73752912137705,
+        "TwoStage": 5.65224977523212
+      },
+      "selected": "TwoStage"
+    }
+  },
+  "selection": "Validation-only: mean Brier for calibration; per-horizon RMSE for amount; F1 threshold. Test never selects models.",
+  "coherence": "PAVA projection enforces cumulative1h<=2h<=4h separately for probabilities and expected amounts.",
+  "operational_approved": false,
+  "targets": {
+    "1": {
+      "occurrence": {
+        "n": 6572,
+        "positive": 662,
+        "prevalence": 0.1007303712720633,
+        "AP": 0.8151450168280505,
+        "ROC_AUC": 0.9652649766640595,
+        "Brier": 0.04060825379645668,
+        "threshold": 0.4794294318682908,
+        "precision": 0.8269230769230769,
+        "recall": 0.5845921450151057,
+        "F1": 0.6849557522123894,
+        "CSI": 0.5208613728129206,
+        "false_alarm_ratio": 0.17307692307692307,
+        "false_alerts_per_1000_station_hours": 12.325015216068168,
+        "TP": 387,
+        "FP": 81,
+        "FN": 275,
+        "TN": 5829
+      },
+      "amount": {
+        "MAE_mm": 0.3169679087070499,
+        "RMSE_mm": 1.5735631948294517,
+        "bias_mm": -0.012387612540381286,
+        "wet_MAE_mm": 2.5555736008174965,
+        "mean_observed_mm": 0.3464546561168593,
+        "mean_predicted_mm": 0.33406704357647815,
+        "max_observed_mm": 47.4
+      },
+      "persistence_baseline": {
+        "occurrence": {
+          "n": 6572,
+          "positive": 662,
+          "prevalence": 0.1007303712720633,
+          "AP": 0.4168644103517198,
+          "ROC_AUC": 0.7828977972712541,
+          "Brier": 0.07684114424832623,
+          "threshold": 0.5,
+          "precision": 0.6213292117465224,
+          "recall": 0.6072507552870091,
+          "F1": 0.6142093200916731,
+          "CSI": 0.4432194046306505,
+          "false_alarm_ratio": 0.3786707882534776,
+          "false_alerts_per_1000_station_hours": 37.27936701156421,
+          "TP": 402,
+          "FP": 245,
+          "FN": 260,
+          "TN": 5665
+        },
+        "amount": {
+          "MAE_mm": 0.4247108947048083,
+          "RMSE_mm": 2.2886858184143217,
+          "bias_mm": -0.013055386488131468,
+          "wet_MAE_mm": 3.66797583081571,
+          "mean_observed_mm": 0.3464546561168593,
+          "mean_predicted_mm": 0.333399269628728,
+          "max_observed_mm": 47.4
+        },
+        "note": "Persistence uses currentASOS, which is not an input to the radar/pastlightning candidate."
+      },
+      "calibration_variants_test_Brier": {
+        "raw": 0.03958199351457203,
+        "sigmoid": 0.04060825379645668
+      }
+    },
+    "2": {
+      "occurrence": {
+        "n": 6572,
+        "positive": 914,
+        "prevalence": 0.1390748630553865,
+        "AP": 0.7914965778353036,
+        "ROC_AUC": 0.9418046753961975,
+        "Brier": 0.05824733664060994,
+        "threshold": 0.483407538149135,
+        "precision": 0.8112633181126332,
+        "recall": 0.5831509846827133,
+        "F1": 0.6785486950986633,
+        "CSI": 0.5134874759152216,
+        "false_alarm_ratio": 0.1887366818873668,
+        "false_alerts_per_1000_station_hours": 18.867924528301888,
+        "TP": 533,
+        "FP": 124,
+        "FN": 381,
+        "TN": 5534
+      },
+      "amount": {
+        "MAE_mm": 0.6928049739256882,
+        "RMSE_mm": 2.8139628283735107,
+        "bias_mm": 0.02786577737753948,
+        "wet_MAE_mm": 4.163066911902493,
+        "mean_observed_mm": 0.6794887401095556,
+        "mean_predicted_mm": 0.7073545174870952,
+        "max_observed_mm": 73.7
+      },
+      "persistence_baseline": {
+        "occurrence": {
+          "n": 6572,
+          "positive": 914,
+          "prevalence": 0.1390748630553865,
+          "AP": 0.4048770374401166,
+          "ROC_AUC": 0.7249492014946789,
+          "Brier": 0.10240413877054169,
+          "threshold": 0.5,
+          "precision": 0.6862442040185471,
+          "recall": 0.48577680525164113,
+          "F1": 0.5688661114670084,
+          "CSI": 0.39749328558639213,
+          "false_alarm_ratio": 0.31375579598145287,
+          "false_alerts_per_1000_station_hours": 30.888618381010346,
+          "TP": 444,
+          "FP": 203,
+          "FN": 470,
+          "TN": 5455
+        },
+        "amount": {
+          "MAE_mm": 0.8828971393791843,
+          "RMSE_mm": 4.214501961119484,
+          "bias_mm": -0.012690200852099818,
+          "wet_MAE_mm": 5.7210065645514225,
+          "mean_observed_mm": 0.6794887401095556,
+          "mean_predicted_mm": 0.666798539257456,
+          "max_observed_mm": 73.7
+        },
+        "note": "Persistence uses currentASOS, which is not an input to the radar/pastlightning candidate."
+      },
+      "calibration_variants_test_Brier": {
+        "raw": 0.05923374800609398,
+        "sigmoid": 0.05824733664060994
+      }
+    },
+    "4": {
+      "occurrence": {
+        "n": 6572,
+        "positive": 1316,
+        "prevalence": 0.20024345709068778,
+        "AP": 0.7318098409212261,
+        "ROC_AUC": 0.8789627601745059,
+        "Brier": 0.09719840644648989,
+        "threshold": 0.422538791207749,
+        "precision": 0.6533333333333333,
+        "recall": 0.6329787234042553,
+        "F1": 0.6429949826321883,
+        "CSI": 0.4738339021615472,
+        "false_alarm_ratio": 0.3466666666666667,
+        "false_alerts_per_1000_station_hours": 67.25502130249544,
+        "TP": 833,
+        "FP": 442,
+        "FN": 483,
+        "TN": 4814
+      },
+      "amount": {
+        "MAE_mm": 1.9090750937836078,
+        "RMSE_mm": 5.556828076637918,
+        "bias_mm": 0.5827866234850716,
+        "wet_MAE_mm": 6.9455226864439545,
+        "mean_observed_mm": 1.336518563603165,
+        "mean_predicted_mm": 1.9193051870882367,
+        "max_observed_mm": 101.4
+      },
+      "persistence_baseline": {
+        "occurrence": {
+          "n": 6572,
+          "positive": 1316,
+          "prevalence": 0.20024345709068778,
+          "AP": 0.4027088977523195,
+          "ROC_AUC": 0.6688595578132156,
+          "Brier": 0.15109555690809495,
+          "threshold": 0.5,
+          "precision": 0.749613601236476,
+          "recall": 0.36854103343465044,
+          "F1": 0.49414161996943456,
+          "CSI": 0.32814614343707715,
+          "false_alarm_ratio": 0.250386398763524,
+          "false_alerts_per_1000_station_hours": 24.650030432136337,
+          "TP": 485,
+          "FP": 162,
+          "FN": 831,
+          "TN": 5094
+        },
+        "amount": {
+          "MAE_mm": 1.8952221545952528,
+          "RMSE_mm": 8.314358698056711,
+          "bias_mm": -0.002921485088253172,
+          "wet_MAE_mm": 8.743009118541034,
+          "mean_observed_mm": 1.336518563603165,
+          "mean_predicted_mm": 1.333597078514912,
+          "max_observed_mm": 101.4
+        },
+        "note": "Persistence uses currentASOS, which is not an input to the radar/pastlightning candidate."
+      },
+      "calibration_variants_test_Brier": {
+        "raw": 0.1019160571657069,
+        "sigmoid": 0.09719840644648989
+      }
+    }
+  },
+  "timing_seconds": {
+    "1": 3.7,
+    "2": 3.63,
+    "4": 3.42
+  },
+  "total_seconds": 14.52
+}
