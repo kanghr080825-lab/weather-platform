@@ -1,8 +1,8 @@
 <!doctype html>
 <!-- BEGIN: jeraldinekr-max lightning prediction frontend -->
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>하늘 가까이 · 낙뢰 예측</title><link rel="stylesheet" href="style.css"></head>
-<body><header><a class="brand" href="#main">ϟ 하늘 가까이<span>WEATHER INSIGHT</span></a><span class="pill" id="data-mode">과거 예측 시연</span></header>
-<main id="main"><div class="intro"><p class="eyebrow">LIGHTNING OUTLOOK</p><h1>낙뢰예상(확률)</h1><p>지점을 중심으로 거리와 시간에 따른 낙뢰 발생확률을 살펴보세요.</p></div>
+<body>
+<main id="main"><div class="intro"><h1>낙뢰예상(확률)</h1><p>지점을 중심으로 거리와 시간에 따른 낙뢰 발생확률을 살펴보세요.</p></div>
 <div class="notice"><strong>검증 중인 시험값입니다.</strong> 확률 보정이 불안정하여 실제 경보 판단에 사용할 수 없습니다. 여름 사례로 학습한 모델이며 다른 계절의 성능은 검증하지 않았습니다.</div>
 <section class="controls" aria-label="예측 조건"><label>관측 지점<select id="station"><option value="108">서울 · 108</option><option value="119">수원 · 119</option><option value="133">대전 · 133</option><option value="159">부산 · 159</option></select></label><div><span class="label">살펴볼 시간</span><div class="segmented" aria-label="예측 시간"><button data-horizon="30" aria-pressed="true">30분 내</button><button data-horizon="60" aria-pressed="false">1시간 내</button></div></div><div class="issued"><div class="issued-heading">예측 기준 시각<button id="current-button" type="button">현시점 기준</button></div><strong id="prediction-time">2025.08.13 03:00 KST</strong><small id="radar-time">과거 시험 자료</small></div></section>
 <p id="current-status" role="status" aria-live="polite"></p>

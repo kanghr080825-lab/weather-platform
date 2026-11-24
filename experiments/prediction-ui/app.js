@@ -35,7 +35,6 @@ function render() {
  const reference=latestMetadata?.prediction_time || '2025-08-13T03:00:00+09:00';
  document.querySelector('#window').textContent=clock(reference)+'–'+clock(new Date(new Date(reference).getTime()+horizon*60000))+' 동안';
  document.querySelector('#prediction-time').textContent=dateTime(reference);
- document.querySelector('#data-mode').textContent=latestMetadata?'현시점 요청 · 시험 예측':'과거 예측 시연';
  document.querySelector('#radar-time').textContent=latestMetadata?'사용 레이더 '+clock(latestMetadata.radar_time)+' 관측 · '+clock(latestMetadata.calculated_at)+' 계산':'과거 시험 자료';
  const occurrence=data?.['occurrence_'+horizon+'m_within50km'];
  const totalProbability=percent(data?.['probability_'+horizon+'m_within50km']);

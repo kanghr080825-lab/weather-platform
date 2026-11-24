@@ -6,4 +6,5 @@ details>summary{cursor:pointer;color:#315e97;font-size:15px;font-weight:600;padd
 .map-heading{align-items:flex-start}.map-heading h2{font-size:14px;color:#66768d;margin-bottom:8px}.map-heading strong{display:block;font-size:24px;color:#203e62}.map-scope{border:1px solid #dbe4ef;border-radius:20px;padding:5px 12px}.station-map svg{height:340px}
 .prediction-result{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;margin:24px 0;color:#285aa0}.prediction-result strong{font-size:32px;letter-spacing:-1px}.prediction-result span{font-size:25px;font-weight:650}
 .issued-heading{display:flex;align-items:center;gap:12px}.issued-heading button{font-size:13px;padding:7px 11px;background:#244c83;color:white}.issued>small{display:block;margin-top:7px;font-size:12px}.issued button:disabled{opacity:.55;cursor:wait}#current-status{font-size:14px;color:#4b6484;line-height:1.7;margin:16px 4px}#current-status:empty{display:none}
+main{padding-top:24px}
 /* END: jeraldinekr-max lightning prediction frontend */
