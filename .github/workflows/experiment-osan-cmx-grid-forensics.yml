@@ -1,0 +1,44 @@
+name: "[실험] 오산 CMX 격자·반사도 인코딩 포렌식"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/experiment-osan-cmx-grid-forensics.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: experiment-osan-cmx-20250701
+          run-id: 45345993444
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input
+      - name: Analyze binary payload and candidate grid dimensions
+        shell: bash
+        run: |
+          python - <<'PY'
+          import gzip,pathlib,json,collections,struct,math
+          files=sorted(pathlib.Path('input').rglob('*.bin'))
+          result={'files':len(files),'sample_frames':[],'grid_mapping_verified':False,'dbz_scale_verified':False,'model_scores':None}
+          for p in [files[0],files[len(files)//2],files[-1]]:
+            raw=gzip.decompress(p.read_bytes())
+            h=raw[:2048];n=len(raw)
+            common=[(w,hgt,n-w*hgt) for w in (1024,1280,1500,1600,1800,2000,2048,2400,2500,2560,2880,3000,3072,3200,3600,4000) for hgt in (1024,1280,1500,1600,1800,2000,2048,2400,2500,2560,2880,3000,3072,3200,3600,4000) if 0<=n-w*hgt<=16384]
+            printable=''.join(chr(c) if 32<=c<=126 else ' ' for c in h)
+            freq=collections.Counter(raw[2048:])
+            result['sample_frames'].append({'file':p.name,'raw_bytes':n,'header_first_256_hex':h[:256].hex(),'header_printable':printable[:512],'candidate_8bit_grids':common[:40],'common_payload_byte_values':freq.most_common(25),'header_16bit_le_values':list(struct.unpack('<128H',h[:256])),'header_32bit_le_values':list(struct.unpack('<64I',h[:256]))})
+          out=pathlib.Path('output');out.mkdir(exist_ok=True)
+          (out/'forensics.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          print('SUMMARY',json.dumps({'files':result['files'],'samples':[{'file':x['file'],'raw_bytes':x['raw_bytes'],'candidate_8bit_grids':x['candidate_8bit_grids'],'common_payload_byte_values':x['common_payload_byte_values'][:12]} for x in result['sample_frames']]},ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: experiment-osan-cmx-grid-forensics
+          path: output/
+          retention-days: 14

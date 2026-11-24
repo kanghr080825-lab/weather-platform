@@ -1,0 +1,51 @@
+name: "[실험] 2025-07-01 오산 실제 레이더 자료 탐색"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/experiment-osan-radar-20250701-probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - name: Probe KMA documented historical radar inventory
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os,json,pathlib,urllib.request,urllib.parse,urllib.error,re
+          key=os.environ.get('KMA_API_KEY','').strip()
+          if not key:raise SystemExit('KMA_API_KEY secret missing')
+          out=pathlib.Path('output');out.mkdir(exist_ok=True)
+          base='https://apihub.kma.go.kr/api/typ01/url/rdr_cmp_file_list.php'
+          reports=[]
+          for cmp in ('CPP','CMX','PPI','HSR'):
+            params={'cmp':cmp,'tm':'20250701','disp':'0','authKey':key}
+            url=base+'?'+urllib.parse.urlencode(params)
+            try:
+              req=urllib.request.Request(url,headers={'User-Agent':'weather-platform-osan-radar-audit/1.0'})
+              with urllib.request.urlopen(req,timeout=45) as resp:
+                raw=resp.read(1000000);status=resp.status;ctype=resp.headers.get('Content-Type','')
+              body=raw.decode('utf-8-sig',errors='replace')
+              safe=re.sub(re.escape(key),'[REDACTED]',body,flags=re.I)
+              (out/('radar-list-'+cmp+'.txt')).write_text(safe[:200000])
+              lines=[x for x in safe.splitlines() if x.strip() and not x.lstrip().startswith('#')]
+              matching=[x[:250] for x in lines if re.search(r'20250701|2025.?07.?01',x)]
+              reports.append({'cmp':cmp,'http_status':status,'content_type':ctype,'response_bytes':len(raw),'non_comment_lines':len(lines),'date_matching_lines':len(matching),'examples':matching[:8],'has_auth_error':bool(re.search(r'인증|권한|서비스.?신청|access denied|unauthorized|invalid.?key',safe,re.I))})
+            except urllib.error.HTTPError as e:
+              reports.append({'cmp':cmp,'http_status':e.code,'error':'HTTPError'})
+            except Exception as e:
+              reports.append({'cmp':cmp,'error':type(e).__name__})
+          result={'target':'Osan 37.10N 127.03E','target_date_kst':'2025-07-01','api':'KMA radar composite historical file listing','results':reports,'note':'List API probe only. Real radar grids are NOT yet downloaded or decoded; 45dBZ model predictions and performance scores are NOT calculated.'}
+          (out/'osan-radar-probe.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          print(json.dumps(result,ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experiment-osan-radar-20250701-probe
+          path: output/
+          retention-days: 14

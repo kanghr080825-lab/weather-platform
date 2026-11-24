@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load static %}
+{% block heading %}유사 지상일기도{% endblock %}
+{% block sub %}기상청 3시간 지상일기도 · 시각은 한국표준시(KST) 기준{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/analog-chart.css' %}">{% endblock %}
+{% block content %}
+{% if source_unavailable %}
+<div class="card"><p>지상일기도 자료를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p></div>
+{% elif min_day %}
+<form class="card analog-toolbar" method="get">
+  <div class="analog-fields">
+    <label for="analog-date">날짜</label>
+    <input id="analog-date" type="date" name="date" value="{{ day }}" min="{{ min_day }}" max="{{ max_day }}" required>
+    <label for="analog-time">시각</label>
+    <select id="analog-time" name="t" {% if not options %}disabled{% endif %}>
+      {% for option in options %}
+      <option value="{{ option.stamp }}"{% if option.stamp == selected.stamp %} selected{% endif %}>{{ option.hour }}</option>
+      {% empty %}<option>자료 없음</option>{% endfor %}
+    </select>
+    <button class="btn primary" type="submit">조회</button>
+    <a class="btn" href="{% url 'core:analog_chart' %}">가장 최근 자료</a>
+  </div>
+</form>
+{% if selected %}
+<section class="card analog-reference" aria-labelledby="analog-reference-heading">
+  <div class="analog-section-head">
+    <div><h2 id="analog-reference-heading">선택한 지상일기도</h2><p class="muted">{{ selected.label }} KST</p></div>
+    <a class="btn" href="{% url 'core:analog_chart_image' selected.stamp %}" target="_blank" rel="noopener">원본 크게 보기</a>
+  </div>
+  <div class="analog-reference-layout">
+    <div class="analog-main-image">
+      <img src="{% url 'core:analog_chart_image' selected.stamp %}" alt="{{ selected.label }} KST 지상일기도 원본">
+    </div>
+    <aside class="analog-observation-slots" aria-label="연계 관측 화면">
+      <section><h3>레이더</h3></section>
+      <section><h3>위성</h3></section>
+      <section><h3>ASOS</h3></section>
+    </aside>
+  </div>
+</section>
+<section class="card analog-matches" aria-labelledby="analog-matches-heading">
+  <div class="analog-section-head">
+    <div><h2 id="analog-matches-heading">가장 유사한 지상일기도 {{ matches|length|default:"5" }}장</h2>
+    {% if matches %}<p class="muted">{{ method }} · 선택 시각 기준 전후 24시간 제외 · 유사도 높은 순</p>{% endif %}</div>
+  </div>
+  {% if matches %}
+  <ol class="analog-grid" aria-label="유사 일기도">
+    {% for item in matches %}
+    <li>
+      <a href="{% url 'core:analog_chart_image' item.stamp %}" target="_blank" rel="noopener">
+        <img loading="lazy" src="{% url 'core:analog_chart_image' item.stamp %}" alt="{{ item.label }} KST 지상일기도 원본">
+        <span>{{ item.label }}</span>
+        <small class="muted">코사인 유사도 {{ item.score }}</small>
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}<p class="muted">이 일기도의 유사도 결과가 아직 없습니다.</p>{% endif %}
+</section>
+{% else %}
+<div class="card"><p>선택한 날짜에 일기도가 없습니다. 다른 날짜를 조회해 주세요.</p></div>
+{% endif %}
+{% else %}
+<div class="card"><p>표시할 기상청 지상일기도 원본을 찾을 수 없습니다.</p></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll(".analog-toolbar input, .analog-toolbar select").forEach(function (field) {
+    field.addEventListener("change", function () {
+      if (field.name === "date") field.form.elements.t.disabled = true;
+      field.form.requestSubmit();
+    });
+  });
+</script>
+{% endblock %}

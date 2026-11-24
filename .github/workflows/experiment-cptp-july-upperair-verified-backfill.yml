@@ -1,0 +1,52 @@
+name: "[실험·CPTP] 검증된 API 2025년 7월 연직관측 수집"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/experiment-cptp-july-upperair-verified-backfill.yml]
+permissions:
+  contents: read
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - name: Fetch July 2025 Osan 00/12 UTC observations using proven endpoint
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os,pathlib,datetime,urllib.parse,urllib.request,urllib.error,json,re,concurrent.futures,time,collections
+          key=os.environ.get('KMA_API_KEY','').strip()
+          if not key:raise SystemExit('Missing KMA_API_KEY')
+          out=pathlib.Path('output');out.mkdir(exist_ok=True)
+          times=[f'202507{day:02d}{hour:02d}00' for day in range(1,32) for hour in (0,12)]
+          def fetch(tm):
+            url='https://apihub.kma.go.kr/api/typ01/url/upp_temp.php?'+urllib.parse.urlencode({'tm':tm,'stn':'47122','pa':'0','help':'1','authKey':key})
+            for attempt in range(2):
+              try:
+                req=urllib.request.Request(url,headers={'User-Agent':'weather-platform-cptp-backfill/1.0'})
+                with urllib.request.urlopen(req,timeout=40) as resp:raw=resp.read(2000000);status=resp.status
+                text=raw.decode('utf-8-sig',errors='replace')
+                rows=[line for line in text.splitlines() if len((x:=line.split()))==9 and x[0]==tm and x[1]=='47122']
+                if rows:(out/(tm+'.txt')).write_text('\n'.join(rows)+'\n')
+                return {'tm_utc':tm,'http_status':status,'levels':len(rows),'bytes':len(raw)}
+              except urllib.error.HTTPError as e:
+                if e.code in (429,500,502,503,504) and attempt==0:time.sleep(3);continue
+                return {'tm_utc':tm,'http_status':e.code,'levels':0}
+              except Exception as e:
+                if attempt==0:time.sleep(3);continue
+                return {'tm_utc':tm,'error':type(e).__name__,'levels':0}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+            results=sorted(pool.map(fetch,times),key=lambda r:r['tm_utc'])
+          report={'endpoint':'upp_temp.php','station':'47122','time_basis':'UTC','requested_profiles':len(times),'successful_profiles':sum(x['levels']>0 for x in results),'total_vertical_levels':sum(x['levels'] for x in results),'http_200':sum(x.get('http_status')==200 for x in results),'errors':sum(bool(x.get('error')) for x in results),'results':results,'note':'00 and 12 UTC standard launches only; missing observations must not be assumed negative lightning labels.'}
+          (out/'july-2025-upperair-coverage.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!='results'},ensure_ascii=False,indent=2))
+          print('DAILY DETAILS',json.dumps(results,ensure_ascii=False)[:15000])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experiment-cptp-july-upperair-verified-backfill
+          path: output/
+          retention-days: 14

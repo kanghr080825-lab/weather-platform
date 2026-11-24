@@ -1,0 +1,83 @@
+name: "[실험] 오산 CPTP·기존 레이더 모델 입력 적합성"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/experiment-osan-model-input-readiness.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: experiment-cptp-july-upperair-verified-backfill
+          run-id: 45345122379
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs/upperair
+      - uses: actions/download-artifact@v4
+        with:
+          name: kma-lightning-2025-07
+          run-id: 44887319871
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs/lightning
+      - uses: actions/download-artifact@v4
+        with:
+          name: kma-lightning-bootstrap-20250715
+          run-id: 44887036016
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs/lightning15
+      - name: Verify real observation inputs and model compatibility
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib,json,gzip,re,collections,datetime,math
+          from zoneinfo import ZoneInfo
+          out=pathlib.Path('output');out.mkdir(exist_ok=True)
+          up=sorted(pathlib.Path('inputs/upperair').glob('*.txt'))
+          levels=collections.Counter();sample=[]
+          for p in up:
+            lines=p.read_text(errors='replace').splitlines();levels[p.stem]=len(lines)
+            if not sample and lines:sample=[{'column_count':len(line.split()),'tokens':line.split()} for line in lines[:3]]
+          gz=list(pathlib.Path('inputs').rglob('*.gz'))
+          events={};days=collections.Counter();errors=0;by_source=collections.Counter()
+          utc=datetime.timezone.utc
+          for p in gz:
+            try:body=gzip.decompress(p.read_bytes()).decode('utf-8-sig',errors='replace')
+            except Exception:errors+=1;continue
+            for line in body.splitlines():
+              x=line.split()
+              if len(x)<7 or not x[0].isdigit():continue
+              try:
+                t=datetime.datetime.fromisoformat(x[1]+'T'+x[2]).astimezone(utc)
+                lon,lat=float(x[5]),float(x[6])
+                if not (-180<=lon<=180 and -90<=lat<=90):continue
+                k=(x[0],t.isoformat(),round(lon,5),round(lat,5))
+                events[k]=(t,lat,lon)
+                by_source[p.parts[1]]+=1
+              except Exception:errors+=1
+          for t,lat,lon in events.values():days[t.astimezone(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d')]+=1
+          def distance(lat,lon):
+            a=math.sin(math.radians(lat-37.10)/2)**2+math.cos(math.radians(37.10))*math.cos(math.radians(lat))*math.sin(math.radians(lon-127.03)/2)**2
+            return 6371.0088*2*math.asin(min(1,math.sqrt(a)))
+          matched=[]
+          for p in up:
+            t=datetime.datetime.strptime(p.stem,'%Y%m%d%H%M').replace(tzinfo=utc)
+            n=sum(distance(lat,lon)<=50 and t<=et<t+datetime.timedelta(hours=6) for et,lat,lon in events.values())
+            kst=t.astimezone(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d')
+            matched.append({'tm_utc':p.stem,'levels':levels[p.stem],'local_date':kst,'lightning_archive_day_present':days[kst]>0,'lightning_within_50km_next_6h':n if days[kst]>0 else None})
+          radar=list(pathlib.Path('inputs').rglob('*.png'))+list(pathlib.Path('inputs').rglob('*.h5'))+list(pathlib.Path('inputs').rglob('*.nc'))
+          report={'upperair_profiles':len(up),'total_vertical_levels':sum(levels.values()),'upperair_row_examples':sample,'lightning_gzip_files':len(gz),'lightning_unique_events':len(events),'lightning_archive_days_kst':dict(sorted(days.items())),'paired_upperair_cases_with_lightning_archive_day':sum(x['lightning_archive_day_present'] for x in matched),'radar_analysis_files':len(radar),'existing_model':'imagery.services.ThresholdDetector (radar reflectivity image, storm threshold 45 dBZ)','existing_model_input_compatible':bool(radar),'cptp_features_validated':False,'evaluation_status':'BLOCKED_UNTIL_REAL_RADAR_AND_CPTP_FEATURES','matched_profiles':matched,'notes':['Days absent from lightning archive are unknown, not no-lightning cases.','Upper-air raw rows alone are not validated EL temperature, CAPE 0 to -20C, LCL temperature or precipitation.','No synthetic radar images or invented model predictions are used.']}
+          (out/'osan-input-readiness.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k not in ('upperair_row_examples','matched_profiles')},ensure_ascii=False,indent=2))
+          print('PAIRED CASES',json.dumps(matched,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experiment-osan-model-input-readiness
+          path: output/
+          retention-days: 14

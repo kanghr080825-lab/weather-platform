@@ -1,0 +1,92 @@
+name: "[실험] 오산 동일 6시간 CPTP vs 레이더 45dBZ"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/experiment-osan-paired-sixhour-20250701.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: experiment-osan-cptp-score-recovery
+          run-id: 45348794076
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/cptp
+      - uses: actions/download-artifact@v4
+        with:
+          name: experiment-osan-cmx-real-dbz-20250701
+          run-id: 45347441329
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/radar
+      - uses: actions/download-artifact@v4
+        with:
+          name: kma-lightning-2025-07
+          run-id: 44887319871
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/lightning
+      - name: Compare strictly matching 09-15 KST target with coverage and temporal controls
+        shell: bash
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          import csv,pathlib,datetime,gzip,re,math,json
+          from zoneinfo import ZoneInfo
+          day='20250701'
+          obs=datetime.datetime(2025,7,1,9,0,tzinfo=ZoneInfo('Asia/Seoul'))
+          end=obs+datetime.timedelta(hours=6)
+          def distance(lat,lon):
+            a,b=map(math.radians,(37.0906,lat));dy=math.radians(lat-37.0906);dx=math.radians(lon-127.0297)
+            q=math.sin(dy/2)**2+math.cos(a)*math.cos(b)*math.sin(dx/2)**2
+            return 12742*math.asin(min(1,math.sqrt(q)))
+          lightning=[];hours=set()
+          for f in pathlib.Path('input/lightning').rglob('*.gz'):
+            m=re.fullmatch(r'lightning_(\d{8})(\d{4})_(\d{12})\.txt\.gz',f.name)
+            if not m or m.group(1)!=day:continue
+            hours.add(int(m.group(2)[:2]))
+            with gzip.open(f,'rt',errors='replace') as stream:
+              for line in stream:
+                x=line.split()
+                if len(x)<7 or not x[0].isdigit():continue
+                try:
+                  t=datetime.datetime.fromisoformat(x[1]+'T'+x[2]);lon,lat=float(x[5]),float(x[6])
+                  if obs<=t<end and distance(lat,lon)<=50:lightning.append(t.isoformat())
+                except (ValueError,IndexError):pass
+          if not set(range(9,15)).issubset(hours):raise ValueError('Incomplete lightning 09-15 KST hourly coverage')
+          cf=next(pathlib.Path('input/cptp').rglob('cptp-recovered-daily.csv'))
+          cr=next(r for r in csv.DictReader(cf.open()) if r['date']==day)
+          if cr['verified_for_score']!='True':raise ValueError('CPTP July 1 is not verified')
+          rf=next(pathlib.Path('input/radar').rglob('osan-cmx-5min-thresholds.csv'))
+          rr=list(csv.DictReader(rf.open()))
+          if not rr:raise ValueError('Empty radar CSV')
+          print('RADAR_FIELDS',list(rr[0].keys()))
+          def parse_time(s):
+            s=s.strip()
+            for fmt in ('%Y%m%d%H%M','%Y-%m-%d %H:%M:%S','%Y-%m-%d %H:%M','%Y%m%d%H%M%S'):
+              try:return datetime.datetime.strptime(s,fmt).replace(tzinfo=ZoneInfo('Asia/Seoul'))
+              except ValueError:pass
+            return datetime.datetime.fromisoformat(s).replace(tzinfo=ZoneInfo('Asia/Seoul'))
+          window=[r for r in rr if obs<=parse_time(r['timestamp_kst'])<end]
+          if len(window)!=72:raise ValueError(f'Expected 72 five-minute radar frames, got {len(window)}')
+          actual=bool(lightning)
+          result={'date':day,'window_kst':'09:00-15:00','actual_lightning_50km':actual,'lightning_events':len(lightning),'radar_frames':len(window),'CPTP':float(cr['CPTP']),'CPTP_predicted':cr['predicted']=='True','radar':{},'warning':'One paired 6-hour case only; cannot estimate POD/FAR/CSI or model superiority. Radar is observed within the target window (diagnosis, not forecast). Georeferencing unverified.'}
+          for orientation in ('north_up','south_up'):
+            col=orientation+'_ge45_cells'
+            frames=sum(int(r[col])>0 for r in window)
+            pred=frames>0
+            result['radar'][orientation]={'ge45_frames':frames,'predicted_any_ge45':pred,'correct':pred==actual}
+          result['CPTP_correct']=result['CPTP_predicted']==actual
+          pathlib.Path('output/paired-sixhour.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          print('RESULT',json.dumps(result,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: experiment-osan-paired-sixhour-20250701
+          path: output/
+          retention-days: 30

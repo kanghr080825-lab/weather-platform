@@ -1,0 +1,72 @@
+name: "[실험·CPTP] 기존 관측 레코드 정밀점검"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/experiment-cptp-record-audit.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kma-lightning-2025-07
+          run-id: 44887319871
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs/lightning-2025-07
+      - uses: actions/download-artifact@v4
+        with:
+          name: kma-lightning-bootstrap-20250715
+          run-id: 44887036016
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs/lightning-2025-07-15
+      - uses: actions/download-artifact@v4
+        with:
+          name: radiosonde-diagnosis
+          run-id: 44443964819
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs/radiosonde
+      - name: Audit real observation files
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib,re,csv,json,collections,datetime
+          root=pathlib.Path('inputs')
+          out={'files':[],'summary':{'lightning_candidate_rows':0,'radiosonde_candidate_rows':0},'limitations':['Candidate rows are not yet verified observations or paired CPTP samples.']}
+          time_pattern=re.compile(r'(?<!\d)(20\d{2})[-/]?(0[1-9]|1[0-2])[-/]?([0-2]\d|3[01])(?:[ T_-]?([01]\d|2[0-3])[:]?([0-5]\d))?')
+          for p in sorted(root.rglob('*')):
+            if not p.is_file():continue
+            raw=p.read_bytes()
+            decoded=[]
+            for enc in ('utf-8-sig','cp949','euc-kr'):
+              try:decoded.append((enc,raw.decode(enc)));break
+              except UnicodeDecodeError:pass
+            if not decoded:decoded=[('utf-8-replace',raw.decode('utf-8',errors='replace'))]
+            enc,s=decoded[0]
+            lines=[x.strip() for x in s.splitlines() if x.strip()]
+            noncomment=[x for x in lines if not x.startswith(('#','//','*'))]
+            numeric=[x for x in noncomment if re.match(r'^\s*[-+]?\d',x)]
+            dates=collections.Counter()
+            for line in noncomment:
+              for m in time_pattern.finditer(line):
+                dates['-'.join(m.group(i) for i in (1,2,3))]+=1
+            suffix=p.suffix.lower()
+            header=None
+            if suffix=='.csv' and noncomment:
+              try:header=next(csv.reader([noncomment[0]]))
+              except Exception:pass
+            group='lightning' if 'lightning' in p.parts[1] else 'radiosonde'
+            out['summary'][group+'_candidate_rows']+=len(numeric)
+            out['files'].append({'path':str(p),'bytes':len(raw),'encoding':enc,'total_nonempty_lines':len(lines),'noncomment_lines':len(noncomment),'numeric_candidate_rows':len(numeric),'first_line_fields':len(re.split(r'[,\s]+',numeric[0])) if numeric else 0,'csv_header':header,'date_counts':dict(dates.most_common(15)),'redacted_preview':[re.sub(r'(?i)(authkey|servicekey)\s*[=:]\s*[^\s&]+',r'\1=[REDACTED]',x)[:200] for x in noncomment[:3]]})
+          pathlib.Path('cptp-record-audit.json').write_text(json.dumps(out,ensure_ascii=False,indent=2))
+          print(json.dumps(out,ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experiment-cptp-record-audit
+          path: cptp-record-audit.json
+          retention-days: 14
