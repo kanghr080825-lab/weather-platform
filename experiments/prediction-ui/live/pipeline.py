@@ -13,7 +13,7 @@ import pandas as pd
 import numpy as np
 from threadpoolctl import threadpool_limits
 import collect_predict as collector
-from drive_store import DriveStore, DriveConfigurationError
+from github_store import GitHubStore
 from online_learning import complete_labels, train_candidates
 from plan1_runtime import load_models, rain_predict
 from inference import predict_bundle
@@ -25,6 +25,9 @@ def unpack_models(raw, directory, required=True):
     names = ['rain-observations.joblib', 'rain-radar-correction.joblib', 'model.joblib']
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         for name in names:
+            if name == 'rain-observations.joblib' and name not in archive.namelist():
+                (directory/name).write_bytes((HERE/name).read_bytes())
+                continue
             info = archive.getinfo(name)
             if info.file_size > 64*1024**2:
                 raise ValueError('Model size cap exceeded')
@@ -35,7 +38,7 @@ def unpack_models(raw, directory, required=True):
 def model_archive(base, rain, lightning):
     output = io.BytesIO()
     with zipfile.ZipFile(output, 'w', compression=zipfile.ZIP_STORED) as archive:
-        for name, model in [('rain-observations.joblib', base), ('rain-radar-correction.joblib', rain), ('model.joblib', lightning)]:
+        for name, model in [('rain-radar-correction.joblib', rain), ('model.joblib', lightning)]:
             content = io.BytesIO(); joblib.dump(model, content, compress=3); archive.writestr(name, content.getvalue())
     return output.getvalue()
 
@@ -70,31 +73,19 @@ def retraining_due(request):
 
 
 def execute(request, store=None, out=None):
-    config = json.loads((HERE/'drive-config.json').read_text())
-    try:
-        store = store or DriveStore(config)
-    except DriveConfigurationError as exc:
-        if retraining_due(request):
-            raise
-        # Prediction needs only the bundled trained models and fresh observations.
-        # Missing Drive credentials must not prevent web inference or claim a saved upload.
-        out = pathlib.Path(out) if out is not None else pathlib.Path('live-output')
-        out.mkdir(exist_ok=True); (out/'raw').mkdir(exist_ok=True)
-        collector.OUT = out; collector.LEDGER.clear()
-        result = collector.run(request)
-        result.update(training={'status': 'scheduled_daily', 'message': '재학습은 매일03:00 KST에 수행합니다.'},
-                      storage='not_saved', storage_message=str(exc), model_version='bundled-plan1')
-        return result
+    config = json.loads((HERE/'storage-config.json').read_text())
+    out = pathlib.Path(out) if out is not None else pathlib.Path('live-output')
+    store = store or GitHubStore(config, out)
     out = pathlib.Path(out) if out is not None else pathlib.Path('live-output')
     out.mkdir(exist_ok=True); (out/'raw').mkdir(exist_ok=True)
     collector.OUT = out
     collector.LEDGER.clear()
     store.expire_raw()
     pointer_raw = store.read(config['models_folder_id'], 'current-models.json')
-    pointer = json.loads(pointer_raw) if pointer_raw else {'archive_name': 'plan1-initial-models.zip', 'version': 'initial-plan1', 'sha256': config['initial_models_sha256']}
+    pointer = json.loads(pointer_raw) if pointer_raw else {'archive_name': 'plan1-initial-models.zip', 'version': 'initial-plan1'}
     archive = store.read(config['models_folder_id'], pointer['archive_name'])
     if archive is None or (pointer.get('sha256') and hashlib.sha256(archive).hexdigest() != pointer['sha256']):
-        raise RuntimeError('Active Drive model package missing or hash mismatch')
+        raise RuntimeError('Active GitHub model package missing or hash mismatch')
     with tempfile.TemporaryDirectory() as temp:
         directory = pathlib.Path(temp)
         base, rain, lightning = unpack_models(archive, directory)
@@ -147,10 +138,12 @@ def execute(request, store=None, out=None):
                     training.update(known_rows=len(known), required='at least224 mature rows across4dates; then class-diverse holdout checks')
             except Exception as exc:
                 training = {'status': 'training_failed_existing_models_kept', 'message': '재학습 실패로 기존 모델을 유지합니다.', 'error_type': type(exc).__name__}
-        result['training'] = training; result['model_version'] = pointer['version']; result['storage'] = 'Google Drive'; result['raw_retention_hours'] = 24
+        result['training'] = training; result['model_version'] = pointer['version']; result['storage'] = 'GitHub Actions'; result['raw_retention_hours'] = 24
         result['calculated_at'] = dt.datetime.now(collector.KST).isoformat()
-        store.write(config['review_folder_id'], 'report-'+request['id']+'-'+uuid.uuid4().hex[:8]+'.json', json.dumps(result, ensure_ascii=False).encode(), 'application/json', kind='training-report')
+        if retraining_due(request):
+            store.write(config['review_folder_id'], 'latest-training-report.json', json.dumps(result, ensure_ascii=False).encode(), 'application/json', replace=True, kind='training-report')
         store.write(config['review_folder_id'], 'latest-result.json', json.dumps(result, ensure_ascii=False).encode(), 'application/json', replace=True, kind='latest-prediction')
+        store.export_checkpoint()
         return result
 
 
@@ -167,8 +160,6 @@ def main():
         result = execute(request, out=out)
     except Exception as exc:
         message = str(exc) if isinstance(exc, collector.ProviderError) else '처리 실패: '+type(exc).__name__
-        if isinstance(exc, DriveConfigurationError):
-            message = str(exc)
         result = {'status': 'error', 'request_id': request.get('id'), 'message': message}
     (out/'result.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
     (out/'manifest.json').write_text(json.dumps(collector.LEDGER, indent=2), encoding='utf-8')

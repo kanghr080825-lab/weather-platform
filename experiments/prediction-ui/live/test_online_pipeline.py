@@ -25,23 +25,6 @@ class OnlineSafety(unittest.TestCase):
             with self.assertRaises(DriveConfigurationError):
                 parse_credentials(raw)
 
-    def test_prediction_works_without_drive_and_never_claims_saved(self):
-        import tempfile
-        import pipeline
-        result = {'status': 'success', 'forecasts': {'108': {}}}
-        with tempfile.TemporaryDirectory() as out, patch.dict('os.environ', {'GOOGLE_DRIVE_CREDENTIALS_JSON': ''}), patch('pipeline.collector.run', return_value=result) as collect:
-            answer = pipeline.execute({'action': 'predict'}, out=out)
-        collect.assert_called_once()
-        self.assertEqual(answer['storage'], 'not_saved')
-        self.assertEqual(answer['training']['status'], 'scheduled_daily')
-
-    def test_daily_training_stops_without_drive_auth(self):
-        import pipeline
-        with patch.dict('os.environ', {'GOOGLE_DRIVE_CREDENTIALS_JSON': ''}), patch('pipeline.collector.run') as collect:
-            with self.assertRaises(DriveConfigurationError):
-                pipeline.execute({'action': 'retrain'})
-        collect.assert_not_called()
-
     def sample(self):
         return pd.DataFrame([{'STN': 108, 'time': pd.Timestamp('2025-08-13'), 'latitude': 37., 'longitude': 127.}])
 

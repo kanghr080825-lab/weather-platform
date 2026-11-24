@@ -1,0 +1,18 @@
+{
+  "raw_folder_id": "raw",
+  "models_folder_id": "models",
+  "review_folder_id": "review",
+  "seed_folder_id": "seed",
+  "raw_retention_hours": 24,
+  "plan": "plan1",
+  "compute": "cpu",
+  "seed_hashes": {
+    "rain_horizons_learning.parquet": "3b450d5c75c2bc21b1d6b5dfba9b9e3775a318c662df01cfcf9740e0c011b0a5",
+    "lightning_ranges6_learning.parquet": "1bcaa0b678abaecc43d6a830c9e325c5971fdb38cc685b91407af464c7abf368"
+  },
+  "bundled_model_hashes": {
+    "rain-observations.joblib": "878545abd972bfdd88f0b6e3f733e8dd2a35039b376726dc05ed019e8f9c6bff",
+    "rain-radar-correction.joblib": "767393d3b172ca1845e4d947e069b361e52c41e4d205b68ad4a0c2eb91a3cc8a",
+    "model.joblib": "ce7773e5ce11eb341d4a45bbd1ed28be52b5a94dc620d35feefbeccb3f9bb23e"
+  }
+}

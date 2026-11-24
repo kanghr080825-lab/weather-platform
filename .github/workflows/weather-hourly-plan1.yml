@@ -15,6 +15,7 @@ on:
         default: predict
 permissions:
   contents: read
+  actions: write
 concurrency:
   group: weather-plan1-operations
   cancel-in-progress: false
@@ -35,7 +36,7 @@ jobs:
       - name: Collect and predict hourly; retrain once daily
         env:
           KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
-          GOOGLE_DRIVE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_DRIVE_CREDENTIALS_JSON }}
+          GITHUB_TOKEN: ${{ github.token }}
           WEATHER_TRIGGER: hourly
           WEATHER_ACTION: ${{ github.event.schedule == '0 18 * * *' && 'retrain' || inputs.action || 'predict' }}
           OMP_NUM_THREADS: '2'
@@ -50,4 +51,27 @@ jobs:
             live-output/manifest.json
           retention-days: 1
           if-no-files-found: error
+      - name: Save cumulative labels and accepted model pair
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weather-state-plan1
+          path: live-output/checkpoint.zip
+          retention-days: 90
+          if-no-files-found: error
+          compression-level: 0
+      - name: Verify new checkpoint and keep two recoverable snapshots
+        if: success()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python experiments/prediction-ui/live/github_store.py
+      - name: Raw observations expire after one day
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weather-raw-plan1-${{ github.run_id }}
+          path: live-output/raw-archive.zip
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: ignore
 # END: jeraldinekr-max hourly plan1 data collection and guarded learning

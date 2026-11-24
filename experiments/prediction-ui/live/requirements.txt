@@ -6,6 +6,5 @@ scipy==1.18.1
 pyarrow==26.0.1
 joblib==1.6.0
 threadpoolctl==3.8.0
-google-auth[requests]>=2.29,<3
 requests>=2.32,<3
 # END: jeraldinekr-max measured benchmark environment
