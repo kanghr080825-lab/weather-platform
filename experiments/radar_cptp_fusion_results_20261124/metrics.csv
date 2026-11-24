@@ -1,0 +1,17 @@
+scope,orientation,model,n,TP,FP,FN,TN,POD,FAR,CSI
+six_day_reference_common,north_up,M1,3,1,2,0,0,1.0,0.6666666666666666,0.3333333333333333
+six_day_reference_common,north_up,M2,3,1,1,0,1,1.0,0.5,0.5
+six_day_reference_common,north_up,M3,3,1,1,0,1,1.0,0.5,0.5
+six_day_reference_common,north_up,M4,3,1,2,0,0,1.0,0.6666666666666666,0.3333333333333333
+six_day_reference_common,south_up,M1,3,1,2,0,0,1.0,0.6666666666666666,0.3333333333333333
+six_day_reference_common,south_up,M2,3,1,1,0,1,1.0,0.5,0.5
+six_day_reference_common,south_up,M3,3,1,1,0,1,1.0,0.5,0.5
+six_day_reference_common,south_up,M4,3,1,2,0,0,1.0,0.6666666666666666,0.3333333333333333
+july_determinate_common,north_up,M1,9,3,6,0,0,1.0,0.6666666666666666,0.3333333333333333
+july_determinate_common,north_up,M2,9,3,5,0,1,1.0,0.625,0.375
+july_determinate_common,north_up,M3,9,3,5,0,1,1.0,0.625,0.375
+july_determinate_common,north_up,M4,9,3,6,0,0,1.0,0.6666666666666666,0.3333333333333333
+july_determinate_common,south_up,M1,9,3,6,0,0,1.0,0.6666666666666666,0.3333333333333333
+july_determinate_common,south_up,M2,9,3,5,0,1,1.0,0.625,0.375
+july_determinate_common,south_up,M3,9,3,5,0,1,1.0,0.625,0.375
+july_determinate_common,south_up,M4,9,3,6,0,0,1.0,0.6666666666666666,0.3333333333333333

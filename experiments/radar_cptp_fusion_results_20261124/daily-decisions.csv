@@ -1,0 +1,32 @@
+date,CPTP,threshold_dbz,actual,radar_frames,reference_six_day,unknown_models,included_common,exclusion_reasons,north_up_M1,north_up_M2,north_up_M3,north_up_M4,south_up_M1,south_up_M2,south_up_M3,south_up_M4
+20250701,348.37,40,True,72,True,[],True,[],True,True,True,True,True,True,True,True
+20250702,403.672,40,False,72,True,[],True,[],True,True,True,True,True,True,True,True
+20250703,,,False,72,False,"['north_up_M1', 'north_up_M2', 'north_up_M3', 'north_up_M4', 'south_up_M2', 'south_up_M3', 'south_up_M4']",False,"['CPTP_unknown', 'radar_or_model_unknown']",,,,,True,,,
+20250704,0.0,50,False,72,True,[],True,[],True,False,False,True,True,False,False,True
+20250705,64.017,45,False,72,True,"['north_up_M1', 'north_up_M3', 'north_up_M4', 'south_up_M1', 'south_up_M3', 'south_up_M4']",False,['radar_or_model_unknown'],,True,,,,True,,
+20250706,35.881,45,False,72,True,"['north_up_M1', 'north_up_M3', 'north_up_M4', 'south_up_M1', 'south_up_M3', 'south_up_M4']",False,['radar_or_model_unknown'],,True,,,,True,,
+20250707,228.225,40,False,72,True,"['south_up_M1', 'south_up_M3', 'south_up_M4']",False,['radar_or_model_unknown'],True,True,True,True,,True,,
+20250708,495.939,40,False,72,False,"['north_up_M1', 'north_up_M3', 'north_up_M4']",False,['radar_or_model_unknown'],,True,,,True,True,True,True
+20250709,60.873,45,False,72,False,"['north_up_M1', 'north_up_M3', 'north_up_M4']",False,['radar_or_model_unknown'],,True,,,True,True,True,True
+20250710,,,False,0,False,"['north_up_M1', 'north_up_M2', 'north_up_M3', 'north_up_M4', 'south_up_M1', 'south_up_M2', 'south_up_M3', 'south_up_M4']",False,"['CPTP_unknown', 'radar_or_model_unknown']",,,,,,,,
+20250711,,,False,0,False,"['north_up_M1', 'north_up_M2', 'north_up_M3', 'north_up_M4', 'south_up_M1', 'south_up_M2', 'south_up_M3', 'south_up_M4']",False,"['CPTP_unknown', 'radar_or_model_unknown']",,,,,,,,
+20250712,,,False,0,False,"['north_up_M1', 'north_up_M2', 'north_up_M3', 'north_up_M4', 'south_up_M1', 'south_up_M2', 'south_up_M3', 'south_up_M4']",False,"['CPTP_unknown', 'radar_or_model_unknown']",,,,,,,,
+20250713,,,False,0,False,"['north_up_M1', 'north_up_M2', 'north_up_M3', 'north_up_M4', 'south_up_M1', 'south_up_M2', 'south_up_M3', 'south_up_M4']",False,"['CPTP_unknown', 'radar_or_model_unknown']",,,,,,,,
+20250714,329.166,40,True,72,False,"['north_up_M1', 'north_up_M3']",False,['radar_or_model_unknown'],,True,,True,True,True,True,True
+20250715,0.0,50,False,72,False,['north_up_M4'],False,['radar_or_model_unknown'],True,False,False,,True,False,False,True
+20250716,,,True,0,False,"['north_up_M1', 'north_up_M2', 'north_up_M3', 'north_up_M4', 'south_up_M1', 'south_up_M2', 'south_up_M3', 'south_up_M4']",False,"['CPTP_unknown', 'radar_or_model_unknown']",,,,,,,,
+20250717,,,True,0,False,"['north_up_M1', 'north_up_M2', 'north_up_M3', 'north_up_M4', 'south_up_M1', 'south_up_M2', 'south_up_M3', 'south_up_M4']",False,"['CPTP_unknown', 'radar_or_model_unknown']",,,,,,,,
+20250718,6.281,45,False,72,False,[],True,[],True,True,True,True,True,True,True,True
+20250719,245.144,40,True,72,False,[],True,[],True,True,True,True,True,True,True,True
+20250720,109.898,40,False,72,False,[],True,[],True,True,True,True,True,True,True,True
+20250721,169.659,40,False,72,False,[],True,[],True,True,True,True,True,True,True,True
+20250722,272.754,40,True,72,False,[],True,[],True,True,True,True,True,True,True,True
+20250723,306.4,40,False,72,False,[],True,[],True,True,True,True,True,True,True,True
+20250724,174.858,40,False,72,False,"['north_up_M1', 'north_up_M3', 'north_up_M4']",False,['radar_or_model_unknown'],,True,,,True,True,True,True
+20250725,161.356,40,False,72,False,"['north_up_M1', 'north_up_M3', 'north_up_M4', 'south_up_M1', 'south_up_M3', 'south_up_M4']",False,['radar_or_model_unknown'],,True,,,,True,,
+20250726,531.627,40,False,72,False,"['north_up_M1', 'north_up_M3', 'north_up_M4', 'south_up_M1', 'south_up_M3', 'south_up_M4']",False,['radar_or_model_unknown'],,True,,,,True,,
+20250727,45.9,45,False,72,False,"['north_up_M1', 'north_up_M3', 'north_up_M4', 'south_up_M1', 'south_up_M3', 'south_up_M4']",False,['radar_or_model_unknown'],,True,,,,True,,
+20250728,,,False,0,False,"['north_up_M1', 'north_up_M2', 'north_up_M3', 'north_up_M4', 'south_up_M1', 'south_up_M2', 'south_up_M3', 'south_up_M4']",False,"['CPTP_unknown', 'radar_or_model_unknown']",,,,,,,,
+20250729,,,False,0,False,"['north_up_M1', 'north_up_M2', 'north_up_M3', 'north_up_M4', 'south_up_M1', 'south_up_M2', 'south_up_M3', 'south_up_M4']",False,"['CPTP_unknown', 'radar_or_model_unknown']",,,,,,,,
+20250730,,,False,0,False,"['north_up_M1', 'north_up_M2', 'north_up_M3', 'north_up_M4', 'south_up_M1', 'south_up_M2', 'south_up_M3', 'south_up_M4']",False,"['CPTP_unknown', 'radar_or_model_unknown']",,,,,,,,
+20250731,,,False,0,False,"['north_up_M1', 'north_up_M2', 'north_up_M3', 'north_up_M4', 'south_up_M1', 'south_up_M2', 'south_up_M3', 'south_up_M4']",False,"['CPTP_unknown', 'radar_or_model_unknown']",,,,,,,,

@@ -1,0 +1,1338 @@
+{
+  "protocol": {
+    "version": "radar-cptp-fusion-v4-three-valued-20261124",
+    "CMX_observed_minimum": -20000,
+    "CMX_NULL_codes": [
+      -25000,
+      -30000
+    ],
+    "status": "Fixed before new raw extraction; exploratory, not an independent holdout",
+    "target": "Any lightning within 50 km of 37.0906N 127.0297E during [09:00,15:00) KST, one sample per day",
+    "M1": "Any ROI cell >=45 dBZ in any of the 72 five-minute frames",
+    "M2": "Recovered CPTP proxy >=1",
+    "M3": "M1 AND M2",
+    "M4": "Any ROI cell above the daily CPTP-dependent radar threshold",
+    "M4_thresholds": {
+      "CPTP < 1": 50,
+      "1 <= CPTP < 100": 45,
+      "CPTP >= 100": 40
+    },
+    "threshold_rationale": "Prespecified exploratory sensitivity hypothesis, not official CPTP categories; no optimization against labels",
+    "orientations": {
+      "A": "north_up",
+      "B": "south_up"
+    },
+    "required_frames_per_day": 72,
+    "missing_policy": "True when a valid >=threshold cell is observed; False only when all 72 frames and all ROI cells are observed and below threshold; otherwise null. AND uses three-valued logic. ALL four models and BOTH orientations share the same known-only daily set.",
+    "source_runs": {
+      "benchmark": 45349220739,
+      "cptp_recovery": 45348794076
+    },
+    "limitations": [
+      "Official CMX coordinates, projection parallels, orientation and time alignment remain unverified",
+      "CPTP is an approximate proxy; official formula and sounding QC unverified",
+      "Radar models use observations from the outcome window, not a 09:00 advance forecast",
+      "M2 uses the nominal 09:00 sounding; release latency not established",
+      "Daily any-cell threshold is not the operational connected-component detector",
+      "Six days with one positive cannot establish general skill",
+      "No orientation selection based on CSI"
+    ],
+    "source_extraction_run": 45364706956,
+    "selection_warning": "Common determinate set preferentially retains detected-echo days under partial coverage. Results cannot estimate full-six-day or all-month specificity or forecast skill. Unknown days are not negatives."
+  },
+  "source_frames": 1512,
+  "reference_six_days": [
+    "20250701",
+    "20250702",
+    "20250704",
+    "20250705",
+    "20250706",
+    "20250707"
+  ],
+  "daily": [
+    {
+      "date": "20250701",
+      "CPTP": 348.37,
+      "threshold_dbz": 40,
+      "actual": true,
+      "radar_frames": 72,
+      "reference_six_day": true,
+      "north_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "south_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "unknown_models": [],
+      "included_common": true,
+      "exclusion_reasons": []
+    },
+    {
+      "date": "20250702",
+      "CPTP": 403.672,
+      "threshold_dbz": 40,
+      "actual": false,
+      "radar_frames": 72,
+      "reference_six_day": true,
+      "north_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "south_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "unknown_models": [],
+      "included_common": true,
+      "exclusion_reasons": []
+    },
+    {
+      "date": "20250703",
+      "CPTP": null,
+      "threshold_dbz": null,
+      "actual": false,
+      "radar_frames": 72,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": true,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M2",
+        "north_up_M3",
+        "north_up_M4",
+        "south_up_M2",
+        "south_up_M3",
+        "south_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "CPTP_unknown",
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250704",
+      "CPTP": 0.0,
+      "threshold_dbz": 50,
+      "actual": false,
+      "radar_frames": 72,
+      "reference_six_day": true,
+      "north_up": {
+        "M1": true,
+        "M2": false,
+        "M3": false,
+        "M4": true
+      },
+      "south_up": {
+        "M1": true,
+        "M2": false,
+        "M3": false,
+        "M4": true
+      },
+      "unknown_models": [],
+      "included_common": true,
+      "exclusion_reasons": []
+    },
+    {
+      "date": "20250705",
+      "CPTP": 64.017,
+      "threshold_dbz": 45,
+      "actual": false,
+      "radar_frames": 72,
+      "reference_six_day": true,
+      "north_up": {
+        "M1": null,
+        "M2": true,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": null,
+        "M2": true,
+        "M3": null,
+        "M4": null
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M3",
+        "north_up_M4",
+        "south_up_M1",
+        "south_up_M3",
+        "south_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250706",
+      "CPTP": 35.881,
+      "threshold_dbz": 45,
+      "actual": false,
+      "radar_frames": 72,
+      "reference_six_day": true,
+      "north_up": {
+        "M1": null,
+        "M2": true,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": null,
+        "M2": true,
+        "M3": null,
+        "M4": null
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M3",
+        "north_up_M4",
+        "south_up_M1",
+        "south_up_M3",
+        "south_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250707",
+      "CPTP": 228.225,
+      "threshold_dbz": 40,
+      "actual": false,
+      "radar_frames": 72,
+      "reference_six_day": true,
+      "north_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "south_up": {
+        "M1": null,
+        "M2": true,
+        "M3": null,
+        "M4": null
+      },
+      "unknown_models": [
+        "south_up_M1",
+        "south_up_M3",
+        "south_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250708",
+      "CPTP": 495.939,
+      "threshold_dbz": 40,
+      "actual": false,
+      "radar_frames": 72,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": true,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M3",
+        "north_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250709",
+      "CPTP": 60.873,
+      "threshold_dbz": 45,
+      "actual": false,
+      "radar_frames": 72,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": true,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M3",
+        "north_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250710",
+      "CPTP": null,
+      "threshold_dbz": null,
+      "actual": false,
+      "radar_frames": 0,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M2",
+        "north_up_M3",
+        "north_up_M4",
+        "south_up_M1",
+        "south_up_M2",
+        "south_up_M3",
+        "south_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "CPTP_unknown",
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250711",
+      "CPTP": null,
+      "threshold_dbz": null,
+      "actual": false,
+      "radar_frames": 0,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M2",
+        "north_up_M3",
+        "north_up_M4",
+        "south_up_M1",
+        "south_up_M2",
+        "south_up_M3",
+        "south_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "CPTP_unknown",
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250712",
+      "CPTP": null,
+      "threshold_dbz": null,
+      "actual": false,
+      "radar_frames": 0,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M2",
+        "north_up_M3",
+        "north_up_M4",
+        "south_up_M1",
+        "south_up_M2",
+        "south_up_M3",
+        "south_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "CPTP_unknown",
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250713",
+      "CPTP": null,
+      "threshold_dbz": null,
+      "actual": false,
+      "radar_frames": 0,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M2",
+        "north_up_M3",
+        "north_up_M4",
+        "south_up_M1",
+        "south_up_M2",
+        "south_up_M3",
+        "south_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "CPTP_unknown",
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250714",
+      "CPTP": 329.166,
+      "threshold_dbz": 40,
+      "actual": true,
+      "radar_frames": 72,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": true,
+        "M3": null,
+        "M4": true
+      },
+      "south_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M3"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250715",
+      "CPTP": 0.0,
+      "threshold_dbz": 50,
+      "actual": false,
+      "radar_frames": 72,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": true,
+        "M2": false,
+        "M3": false,
+        "M4": null
+      },
+      "south_up": {
+        "M1": true,
+        "M2": false,
+        "M3": false,
+        "M4": true
+      },
+      "unknown_models": [
+        "north_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250716",
+      "CPTP": null,
+      "threshold_dbz": null,
+      "actual": true,
+      "radar_frames": 0,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M2",
+        "north_up_M3",
+        "north_up_M4",
+        "south_up_M1",
+        "south_up_M2",
+        "south_up_M3",
+        "south_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "CPTP_unknown",
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250717",
+      "CPTP": null,
+      "threshold_dbz": null,
+      "actual": true,
+      "radar_frames": 0,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M2",
+        "north_up_M3",
+        "north_up_M4",
+        "south_up_M1",
+        "south_up_M2",
+        "south_up_M3",
+        "south_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "CPTP_unknown",
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250718",
+      "CPTP": 6.281,
+      "threshold_dbz": 45,
+      "actual": false,
+      "radar_frames": 72,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "south_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "unknown_models": [],
+      "included_common": true,
+      "exclusion_reasons": []
+    },
+    {
+      "date": "20250719",
+      "CPTP": 245.144,
+      "threshold_dbz": 40,
+      "actual": true,
+      "radar_frames": 72,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "south_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "unknown_models": [],
+      "included_common": true,
+      "exclusion_reasons": []
+    },
+    {
+      "date": "20250720",
+      "CPTP": 109.898,
+      "threshold_dbz": 40,
+      "actual": false,
+      "radar_frames": 72,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "south_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "unknown_models": [],
+      "included_common": true,
+      "exclusion_reasons": []
+    },
+    {
+      "date": "20250721",
+      "CPTP": 169.659,
+      "threshold_dbz": 40,
+      "actual": false,
+      "radar_frames": 72,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "south_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "unknown_models": [],
+      "included_common": true,
+      "exclusion_reasons": []
+    },
+    {
+      "date": "20250722",
+      "CPTP": 272.754,
+      "threshold_dbz": 40,
+      "actual": true,
+      "radar_frames": 72,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "south_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "unknown_models": [],
+      "included_common": true,
+      "exclusion_reasons": []
+    },
+    {
+      "date": "20250723",
+      "CPTP": 306.4,
+      "threshold_dbz": 40,
+      "actual": false,
+      "radar_frames": 72,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "south_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "unknown_models": [],
+      "included_common": true,
+      "exclusion_reasons": []
+    },
+    {
+      "date": "20250724",
+      "CPTP": 174.858,
+      "threshold_dbz": 40,
+      "actual": false,
+      "radar_frames": 72,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": true,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": true,
+        "M2": true,
+        "M3": true,
+        "M4": true
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M3",
+        "north_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250725",
+      "CPTP": 161.356,
+      "threshold_dbz": 40,
+      "actual": false,
+      "radar_frames": 72,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": true,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": null,
+        "M2": true,
+        "M3": null,
+        "M4": null
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M3",
+        "north_up_M4",
+        "south_up_M1",
+        "south_up_M3",
+        "south_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250726",
+      "CPTP": 531.627,
+      "threshold_dbz": 40,
+      "actual": false,
+      "radar_frames": 72,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": true,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": null,
+        "M2": true,
+        "M3": null,
+        "M4": null
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M3",
+        "north_up_M4",
+        "south_up_M1",
+        "south_up_M3",
+        "south_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250727",
+      "CPTP": 45.9,
+      "threshold_dbz": 45,
+      "actual": false,
+      "radar_frames": 72,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": true,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": null,
+        "M2": true,
+        "M3": null,
+        "M4": null
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M3",
+        "north_up_M4",
+        "south_up_M1",
+        "south_up_M3",
+        "south_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250728",
+      "CPTP": null,
+      "threshold_dbz": null,
+      "actual": false,
+      "radar_frames": 0,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M2",
+        "north_up_M3",
+        "north_up_M4",
+        "south_up_M1",
+        "south_up_M2",
+        "south_up_M3",
+        "south_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "CPTP_unknown",
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250729",
+      "CPTP": null,
+      "threshold_dbz": null,
+      "actual": false,
+      "radar_frames": 0,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M2",
+        "north_up_M3",
+        "north_up_M4",
+        "south_up_M1",
+        "south_up_M2",
+        "south_up_M3",
+        "south_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "CPTP_unknown",
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250730",
+      "CPTP": null,
+      "threshold_dbz": null,
+      "actual": false,
+      "radar_frames": 0,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M2",
+        "north_up_M3",
+        "north_up_M4",
+        "south_up_M1",
+        "south_up_M2",
+        "south_up_M3",
+        "south_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "CPTP_unknown",
+        "radar_or_model_unknown"
+      ]
+    },
+    {
+      "date": "20250731",
+      "CPTP": null,
+      "threshold_dbz": null,
+      "actual": false,
+      "radar_frames": 0,
+      "reference_six_day": false,
+      "north_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "south_up": {
+        "M1": null,
+        "M2": null,
+        "M3": null,
+        "M4": null
+      },
+      "unknown_models": [
+        "north_up_M1",
+        "north_up_M2",
+        "north_up_M3",
+        "north_up_M4",
+        "south_up_M1",
+        "south_up_M2",
+        "south_up_M3",
+        "south_up_M4"
+      ],
+      "included_common": false,
+      "exclusion_reasons": [
+        "CPTP_unknown",
+        "radar_or_model_unknown"
+      ]
+    }
+  ],
+  "scores": {
+    "six_day_reference_common": {
+      "north_up": {
+        "M1": {
+          "n": 3,
+          "days": [
+            "20250701",
+            "20250702",
+            "20250704"
+          ],
+          "TP": 1,
+          "FP": 2,
+          "FN": 0,
+          "TN": 0,
+          "POD": 1.0,
+          "FAR": 0.6666666666666666,
+          "CSI": 0.3333333333333333
+        },
+        "M2": {
+          "n": 3,
+          "days": [
+            "20250701",
+            "20250702",
+            "20250704"
+          ],
+          "TP": 1,
+          "FP": 1,
+          "FN": 0,
+          "TN": 1,
+          "POD": 1.0,
+          "FAR": 0.5,
+          "CSI": 0.5
+        },
+        "M3": {
+          "n": 3,
+          "days": [
+            "20250701",
+            "20250702",
+            "20250704"
+          ],
+          "TP": 1,
+          "FP": 1,
+          "FN": 0,
+          "TN": 1,
+          "POD": 1.0,
+          "FAR": 0.5,
+          "CSI": 0.5
+        },
+        "M4": {
+          "n": 3,
+          "days": [
+            "20250701",
+            "20250702",
+            "20250704"
+          ],
+          "TP": 1,
+          "FP": 2,
+          "FN": 0,
+          "TN": 0,
+          "POD": 1.0,
+          "FAR": 0.6666666666666666,
+          "CSI": 0.3333333333333333
+        }
+      },
+      "south_up": {
+        "M1": {
+          "n": 3,
+          "days": [
+            "20250701",
+            "20250702",
+            "20250704"
+          ],
+          "TP": 1,
+          "FP": 2,
+          "FN": 0,
+          "TN": 0,
+          "POD": 1.0,
+          "FAR": 0.6666666666666666,
+          "CSI": 0.3333333333333333
+        },
+        "M2": {
+          "n": 3,
+          "days": [
+            "20250701",
+            "20250702",
+            "20250704"
+          ],
+          "TP": 1,
+          "FP": 1,
+          "FN": 0,
+          "TN": 1,
+          "POD": 1.0,
+          "FAR": 0.5,
+          "CSI": 0.5
+        },
+        "M3": {
+          "n": 3,
+          "days": [
+            "20250701",
+            "20250702",
+            "20250704"
+          ],
+          "TP": 1,
+          "FP": 1,
+          "FN": 0,
+          "TN": 1,
+          "POD": 1.0,
+          "FAR": 0.5,
+          "CSI": 0.5
+        },
+        "M4": {
+          "n": 3,
+          "days": [
+            "20250701",
+            "20250702",
+            "20250704"
+          ],
+          "TP": 1,
+          "FP": 2,
+          "FN": 0,
+          "TN": 0,
+          "POD": 1.0,
+          "FAR": 0.6666666666666666,
+          "CSI": 0.3333333333333333
+        }
+      }
+    },
+    "july_determinate_common": {
+      "north_up": {
+        "M1": {
+          "n": 9,
+          "days": [
+            "20250701",
+            "20250702",
+            "20250704",
+            "20250718",
+            "20250719",
+            "20250720",
+            "20250721",
+            "20250722",
+            "20250723"
+          ],
+          "TP": 3,
+          "FP": 6,
+          "FN": 0,
+          "TN": 0,
+          "POD": 1.0,
+          "FAR": 0.6666666666666666,
+          "CSI": 0.3333333333333333
+        },
+        "M2": {
+          "n": 9,
+          "days": [
+            "20250701",
+            "20250702",
+            "20250704",
+            "20250718",
+            "20250719",
+            "20250720",
+            "20250721",
+            "20250722",
+            "20250723"
+          ],
+          "TP": 3,
+          "FP": 5,
+          "FN": 0,
+          "TN": 1,
+          "POD": 1.0,
+          "FAR": 0.625,
+          "CSI": 0.375
+        },
+        "M3": {
+          "n": 9,
+          "days": [
+            "20250701",
+            "20250702",
+            "20250704",
+            "20250718",
+            "20250719",
+            "20250720",
+            "20250721",
+            "20250722",
+            "20250723"
+          ],
+          "TP": 3,
+          "FP": 5,
+          "FN": 0,
+          "TN": 1,
+          "POD": 1.0,
+          "FAR": 0.625,
+          "CSI": 0.375
+        },
+        "M4": {
+          "n": 9,
+          "days": [
+            "20250701",
+            "20250702",
+            "20250704",
+            "20250718",
+            "20250719",
+            "20250720",
+            "20250721",
+            "20250722",
+            "20250723"
+          ],
+          "TP": 3,
+          "FP": 6,
+          "FN": 0,
+          "TN": 0,
+          "POD": 1.0,
+          "FAR": 0.6666666666666666,
+          "CSI": 0.3333333333333333
+        }
+      },
+      "south_up": {
+        "M1": {
+          "n": 9,
+          "days": [
+            "20250701",
+            "20250702",
+            "20250704",
+            "20250718",
+            "20250719",
+            "20250720",
+            "20250721",
+            "20250722",
+            "20250723"
+          ],
+          "TP": 3,
+          "FP": 6,
+          "FN": 0,
+          "TN": 0,
+          "POD": 1.0,
+          "FAR": 0.6666666666666666,
+          "CSI": 0.3333333333333333
+        },
+        "M2": {
+          "n": 9,
+          "days": [
+            "20250701",
+            "20250702",
+            "20250704",
+            "20250718",
+            "20250719",
+            "20250720",
+            "20250721",
+            "20250722",
+            "20250723"
+          ],
+          "TP": 3,
+          "FP": 5,
+          "FN": 0,
+          "TN": 1,
+          "POD": 1.0,
+          "FAR": 0.625,
+          "CSI": 0.375
+        },
+        "M3": {
+          "n": 9,
+          "days": [
+            "20250701",
+            "20250702",
+            "20250704",
+            "20250718",
+            "20250719",
+            "20250720",
+            "20250721",
+            "20250722",
+            "20250723"
+          ],
+          "TP": 3,
+          "FP": 5,
+          "FN": 0,
+          "TN": 1,
+          "POD": 1.0,
+          "FAR": 0.625,
+          "CSI": 0.375
+        },
+        "M4": {
+          "n": 9,
+          "days": [
+            "20250701",
+            "20250702",
+            "20250704",
+            "20250718",
+            "20250719",
+            "20250720",
+            "20250721",
+            "20250722",
+            "20250723"
+          ],
+          "TP": 3,
+          "FP": 6,
+          "FN": 0,
+          "TN": 0,
+          "POD": 1.0,
+          "FAR": 0.6666666666666666,
+          "CSI": 0.3333333333333333
+        }
+      }
+    }
+  },
+  "reference_six_day_reproduction": {
+    "CPTP": {
+      "days": [
+        "20250701",
+        "20250702",
+        "20250704",
+        "20250705",
+        "20250706",
+        "20250707"
+      ],
+      "counts": {
+        "TP": 1,
+        "FP": 4,
+        "FN": 0,
+        "TN": 1
+      },
+      "POD": 1.0,
+      "FAR": 0.8,
+      "CSI": 0.2
+    },
+    "north_up": {
+      "days": [
+        "20250701",
+        "20250702",
+        "20250704",
+        "20250705",
+        "20250706",
+        "20250707"
+      ],
+      "counts": {
+        "TP": 1,
+        "FP": 3,
+        "FN": 0,
+        "TN": 2
+      },
+      "POD": 1.0,
+      "FAR": 0.75,
+      "CSI": 0.25
+    },
+    "south_up": {
+      "days": [
+        "20250701",
+        "20250702",
+        "20250704",
+        "20250705",
+        "20250706",
+        "20250707"
+      ],
+      "counts": {
+        "TP": 1,
+        "FP": 2,
+        "FN": 0,
+        "TN": 3
+      },
+      "POD": 1.0,
+      "FAR": 0.6666666666666666,
+      "CSI": 0.3333333333333333
+    }
+  },
+  "reference_warning": "Historical scores are provenance only. They did not distinguish unknown radar area; not used as missing-safe fusion estimates."
+}
