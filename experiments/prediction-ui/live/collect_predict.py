@@ -99,7 +99,7 @@ def echo_features(values, indices):
 
 def lightning_events(raw, start, end):
     text = raw.decode('euc-kr', errors='strict')
-    if '#START7777' not in text or '#END7777' not in text:
+    if '#START7777' not in text or '#7777END' not in text:
         raise ProviderError('lightning: incomplete/unsupported response; missing data is not zero events')
     events = {}
     for line in text.splitlines():

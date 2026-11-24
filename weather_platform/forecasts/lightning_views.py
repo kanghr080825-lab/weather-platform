@@ -35,7 +35,9 @@ def frame(request):
     html = (bridge().HERE/'preview.html').read_text(encoding='utf-8')
     # Meta values are generated internally, not taken from user input.
     meta = '<meta name="current-api" content="/forecast/lightning/api/current"><meta name="current-csrf" content="'+get_token(request)+'">'
-    return HttpResponse(html.replace('<head>', '<head>'+meta, 1))
+    response = HttpResponse(html.replace('<head>', '<head>'+meta, 1))
+    response['Cache-Control'] = 'no-store'
+    return response
 
 
 @require_POST

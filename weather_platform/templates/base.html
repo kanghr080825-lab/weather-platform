@@ -115,8 +115,11 @@
 <footer class="site-foot">
   <div class="wrap foot-row">
     <div class="foot-brand">작전기상지원플랫폼<small>{{ PLATFORM_NAME }}</small></div>
-    <p>시연용 초안 — 표시되는 모든 수치·문서·영상은 합성 데이터입니다.<br>
+    {# BEGIN: jeraldinekr-max page-specific source notice #}
+    {% block footer_notice %}<p>시연용 초안 — 표시되는 모든 수치·문서·영상은 합성 데이터입니다.<br>
        국방망 폐쇄망 운용 기준 · 외부 CDN·외부 AI API 미사용 · 시각은 한국표준시(KST) 기준</p>
+    {% endblock %}
+    {# END: jeraldinekr-max page-specific source notice #}
   </div>
 </footer>
 {% block scripts %}{% endblock %}

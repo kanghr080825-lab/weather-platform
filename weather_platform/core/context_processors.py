@@ -34,11 +34,11 @@ MENU = [
         ]),
     ]),
     ("예보", [
+        ("기지예보", "forecasts:taf", "기지 예보(TAF)"),
+        ("지도기반예보", "forecasts:mapfc", "지점 지도 위에 위성·레이더 영상 중첩"),
         # BEGIN: jeraldinekr-max lightning prediction menu
         ("낙뢰예측 모델", "forecasts:lightning", "레이더·최근 낙뢰 기반 시험 앙상블"),
         # END: jeraldinekr-max lightning prediction menu
-        ("기지예보", "forecasts:taf", "기지 예보(TAF)"),
-        ("지도기반예보", "forecasts:mapfc", "지점 지도 위에 위성·레이더 영상 중첩"),
         ("기상전망", "climate:outlook", "월간 기상전망(PPT 슬라이드)"),
         ("기상예보모델", [
             ("GraphCast", None, "AI 기반 전구 예보모델 (구현 예정)"),

@@ -21,14 +21,14 @@ class LiveInputs(unittest.TestCase):
     def test_no_event_requires_complete_provider_response(self):
         start = dt.datetime(2025, 8, 13, tzinfo=KST)
         end = start+dt.timedelta(hours=6)
-        self.assertEqual(lightning_events(b'#START7777\n#END7777', start, end), [])
+        self.assertEqual(lightning_events(b'#START7777\n#7777END', start, end), [])
         with self.assertRaises(ProviderError):
             lightning_events(b'API ERROR: permission required', start, end)
 
     def test_right_closed_event_window_and_duplicate_ids(self):
         start = dt.datetime(2025, 8, 13, tzinfo=KST)
         end = start+dt.timedelta(hours=6)
-        raw = b'#START7777\n1 2025-08-13 00:00:00+09:00 0 WKB 127 37 0\n2 2025-08-13 06:00:00+09:00 0 WKB 127 37 0\n2 2025-08-13 06:00:00+09:00 0 WKB 127 37 0\n#END7777'
+        raw = b'#START7777\n1 2025-08-13 00:00:00+09:00 0 WKB 127 37 0\n2 2025-08-13 06:00:00+09:00 0 WKB 127 37 0\n2 2025-08-13 06:00:00+09:00 0 WKB 127 37 0\n#7777END'
         events = lightning_events(raw, start, end)
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0][0], end)
