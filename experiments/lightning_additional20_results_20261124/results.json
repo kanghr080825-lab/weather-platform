@@ -1,0 +1,491 @@
+{
+  "protocol": {
+    "question": "Does adding the newly collected national20day HSR/lightning data improve the existing learned six-head lightning ensemble?",
+    "CPTP_included": false,
+    "additional_roles": "Preserve preassigned roles:2023 twelve days added to classifier training;2024 eight days added to validation/calibration. Original2025 training8days and validation2days retained.",
+    "fixed_test_dates": [
+      "2025-08-13",
+      "2025-08-25",
+      "2025-08-26",
+      "2025-08-31"
+    ],
+    "architecture": "Clone exact existing estimator hyperparameters and random seeds; same174features, three algorithms per head, equal weights, six cumulative30/60min distance heads. Refit classifiers only on training rows.",
+    "calibration": "Same sigmoid logistic calibration procedure fitted only on expanded validation, followed by same frozen coherence projection algorithm.",
+    "thresholds": "Primary: same original procedure, validation-F1 thresholds fitted only on expanded validation. Also report candidate at old frozen thresholds to separate operating-point changes. No choice based on test.",
+    "comparison": "Unchanged saved existing model versus expanded-data candidate on EXACT SAME original test rows and labels, for all six heads; report TP FP FN TN POD FAR CSI AP Brier and per-day paired changes.",
+    "source_run": 45301734972,
+    "missing_policy": "Never create negative labels from missing sources. Verify gzip SHA256, CRC, byte length, product/grid/header timestamp; require every needed input frame. Exclude rows with any source header creation later than the origin, preserving original temporal policy. Native NULL features pass through the original model architecture's train-fitted imputer.",
+    "preservation": "Only new experiment paths, immutable original model and original datasets. Save new model separately. Do not replace the current model or deploy.",
+    "limits": [
+      "Occurrence-based selected20case dates, not representative national annual performance",
+      "Same previously inspected test4days, not new external validation",
+      "Stations and adjacent hours are correlated",
+      "Expanded validation includes preassigned2024dates while retained training includes2025dates; disjoint groups and all precede test, but not a strict train-before-validation chronological sequence",
+      "Actual delivery latency and historical station relocation remain independently unverified"
+    ],
+    "evaluation_path": "Exact saved-model deployed C-contiguous inference; original trained candidate bytes and all thresholds preserved."
+  },
+  "original_model_sha256": "ce7773e5ce11eb341d4a45bbd1ed28be52b5a94dc620d35feefbeccb3f9bb23e",
+  "candidate_model_sha256": "fa2dabb7536c19605534f454aeae6eedd69baa83cd7309a7c4c2d5a0f01cd4cd",
+  "original_record_test_reproduced": true,
+  "candidate_reload_parity": true,
+  "cohort": {
+    "train": {
+      "rows": 28156,
+      "dates": [
+        "2023-06-11",
+        "2023-06-14",
+        "2023-06-17",
+        "2023-06-27",
+        "2023-07-06",
+        "2023-07-11",
+        "2023-07-18",
+        "2023-07-26",
+        "2023-08-01",
+        "2023-08-11",
+        "2023-08-20",
+        "2023-08-23",
+        "2025-06-05",
+        "2025-06-21",
+        "2025-07-06",
+        "2025-07-17",
+        "2025-07-19",
+        "2025-07-24",
+        "2025-07-25",
+        "2025-07-26"
+      ],
+      "stations": 97
+    },
+    "validation": {
+      "rows": 18597,
+      "dates": [
+        "2024-06-05",
+        "2024-06-15",
+        "2024-06-23",
+        "2024-07-16",
+        "2024-07-24",
+        "2024-08-05",
+        "2024-08-10",
+        "2024-08-21",
+        "2025-07-29",
+        "2025-08-03"
+      ],
+      "stations": 97
+    },
+    "test": {
+      "rows": 7316,
+      "dates": [
+        "2025-08-13",
+        "2025-08-25",
+        "2025-08-26",
+        "2025-08-31"
+      ],
+      "stations": 97
+    }
+  },
+  "original_train_days": [
+    "2025-06-05",
+    "2025-06-21",
+    "2025-07-06",
+    "2025-07-17",
+    "2025-07-19",
+    "2025-07-24",
+    "2025-07-25",
+    "2025-07-26"
+  ],
+  "added_train_days": [
+    "2023-06-11",
+    "2023-06-14",
+    "2023-06-17",
+    "2023-06-27",
+    "2023-07-06",
+    "2023-07-11",
+    "2023-07-18",
+    "2023-07-26",
+    "2023-08-01",
+    "2023-08-11",
+    "2023-08-20",
+    "2023-08-23"
+  ],
+  "added_validation_days": [
+    "2024-06-05",
+    "2024-06-15",
+    "2024-06-23",
+    "2024-07-16",
+    "2024-07-24",
+    "2024-08-05",
+    "2024-08-10",
+    "2024-08-21"
+  ],
+  "unchanged_test_rows": 7316,
+  "results": {
+    "30m_0_30km": {
+      "test": {
+        "ExistingEnsemble": {
+          "n": 7316,
+          "positive": 437,
+          "threshold": 0.29010509693406117,
+          "TP": 345,
+          "FP": 267,
+          "FN": 92,
+          "TN": 6612,
+          "POD": 0.7894736842105263,
+          "FAR": 0.4362745098039216,
+          "CSI": 0.4900568181818182,
+          "AP": 0.7614163774169962,
+          "Brier": 0.029048974622704882
+        },
+        "Additional20Ensemble": {
+          "n": 7316,
+          "positive": 437,
+          "threshold": 0.43403949269801473,
+          "TP": 321,
+          "FP": 144,
+          "FN": 116,
+          "TN": 6735,
+          "POD": 0.7345537757437071,
+          "FAR": 0.3096774193548387,
+          "CSI": 0.5524956970740104,
+          "AP": 0.7929431898243001,
+          "Brier": 0.024875476528188924
+        },
+        "Additional20AtOldThreshold": {
+          "n": 7316,
+          "positive": 437,
+          "threshold": 0.29010509693406117,
+          "TP": 354,
+          "FP": 238,
+          "FN": 83,
+          "TN": 6641,
+          "POD": 0.8100686498855835,
+          "FAR": 0.40202702702702703,
+          "CSI": 0.5244444444444445,
+          "AP": 0.7929431898243001,
+          "Brier": 0.024875476528188924
+        }
+      },
+      "paired_changes": {
+        "false_alarms_removed": 132,
+        "false_alarms_added": 9,
+        "hits_added": 6,
+        "hits_lost": 30
+      }
+    },
+    "30m_30_50km": {
+      "test": {
+        "ExistingEnsemble": {
+          "n": 7316,
+          "positive": 752,
+          "threshold": 0.32410530387394826,
+          "TP": 630,
+          "FP": 567,
+          "FN": 122,
+          "TN": 5997,
+          "POD": 0.8377659574468085,
+          "FAR": 0.47368421052631576,
+          "CSI": 0.47763457164518575,
+          "AP": 0.7900101083069662,
+          "Brier": 0.05479556498271438
+        },
+        "Additional20Ensemble": {
+          "n": 7316,
+          "positive": 752,
+          "threshold": 0.4476979984446583,
+          "TP": 550,
+          "FP": 206,
+          "FN": 202,
+          "TN": 6358,
+          "POD": 0.7313829787234043,
+          "FAR": 0.2724867724867725,
+          "CSI": 0.5741127348643006,
+          "AP": 0.8195218019414741,
+          "Brier": 0.03956134374389976
+        },
+        "Additional20AtOldThreshold": {
+          "n": 7316,
+          "positive": 752,
+          "threshold": 0.32410530387394826,
+          "TP": 605,
+          "FP": 321,
+          "FN": 147,
+          "TN": 6243,
+          "POD": 0.8045212765957447,
+          "FAR": 0.3466522678185745,
+          "CSI": 0.5638397017707363,
+          "AP": 0.8195218019414741,
+          "Brier": 0.03956134374389976
+        }
+      },
+      "paired_changes": {
+        "false_alarms_removed": 363,
+        "false_alarms_added": 2,
+        "hits_added": 1,
+        "hits_lost": 81
+      }
+    },
+    "30m_within50km": {
+      "test": {
+        "ExistingEnsemble": {
+          "n": 7316,
+          "positive": 828,
+          "threshold": 0.4577904017641044,
+          "TP": 680,
+          "FP": 388,
+          "FN": 148,
+          "TN": 6100,
+          "POD": 0.821256038647343,
+          "FAR": 0.36329588014981273,
+          "CSI": 0.5592105263157895,
+          "AP": 0.8154691031396667,
+          "Brier": 0.053461644435112296
+        },
+        "Additional20Ensemble": {
+          "n": 7316,
+          "positive": 828,
+          "threshold": 0.4881139093369361,
+          "TP": 610,
+          "FP": 181,
+          "FN": 218,
+          "TN": 6307,
+          "POD": 0.7367149758454107,
+          "FAR": 0.22882427307206069,
+          "CSI": 0.6045589692765114,
+          "AP": 0.8361679426814083,
+          "Brier": 0.040778999507889095
+        },
+        "Additional20AtOldThreshold": {
+          "n": 7316,
+          "positive": 828,
+          "threshold": 0.4577904017641044,
+          "TP": 621,
+          "FP": 201,
+          "FN": 207,
+          "TN": 6287,
+          "POD": 0.75,
+          "FAR": 0.24452554744525548,
+          "CSI": 0.6034985422740525,
+          "AP": 0.8361679426814083,
+          "Brier": 0.040778999507889095
+        }
+      },
+      "paired_changes": {
+        "false_alarms_removed": 209,
+        "false_alarms_added": 2,
+        "hits_added": 3,
+        "hits_lost": 73
+      }
+    },
+    "60m_0_30km": {
+      "test": {
+        "ExistingEnsemble": {
+          "n": 7316,
+          "positive": 601,
+          "threshold": 0.42337487677074337,
+          "TP": 432,
+          "FP": 282,
+          "FN": 169,
+          "TN": 6433,
+          "POD": 0.718801996672213,
+          "FAR": 0.3949579831932773,
+          "CSI": 0.48924122310305773,
+          "AP": 0.7155259727007289,
+          "Brier": 0.044394293985355625
+        },
+        "Additional20Ensemble": {
+          "n": 7316,
+          "positive": 601,
+          "threshold": 0.39953876230063506,
+          "TP": 420,
+          "FP": 216,
+          "FN": 181,
+          "TN": 6499,
+          "POD": 0.6988352745424293,
+          "FAR": 0.33962264150943394,
+          "CSI": 0.5140758873929009,
+          "AP": 0.7573103912897454,
+          "Brier": 0.0369074071751499
+        },
+        "Additional20AtOldThreshold": {
+          "n": 7316,
+          "positive": 601,
+          "threshold": 0.42337487677074337,
+          "TP": 412,
+          "FP": 192,
+          "FN": 189,
+          "TN": 6523,
+          "POD": 0.6855241264559068,
+          "FAR": 0.31788079470198677,
+          "CSI": 0.519546027742749,
+          "AP": 0.7573103912897454,
+          "Brier": 0.0369074071751499
+        }
+      },
+      "paired_changes": {
+        "false_alarms_removed": 97,
+        "false_alarms_added": 31,
+        "hits_added": 17,
+        "hits_lost": 29
+      }
+    },
+    "60m_30_50km": {
+      "test": {
+        "ExistingEnsemble": {
+          "n": 7316,
+          "positive": 972,
+          "threshold": 0.39605015465499416,
+          "TP": 753,
+          "FP": 587,
+          "FN": 219,
+          "TN": 5757,
+          "POD": 0.7746913580246914,
+          "FAR": 0.4380597014925373,
+          "CSI": 0.4830019243104554,
+          "AP": 0.7627055787489164,
+          "Brier": 0.07248598005441288
+        },
+        "Additional20Ensemble": {
+          "n": 7316,
+          "positive": 972,
+          "threshold": 0.3943519478022931,
+          "TP": 710,
+          "FP": 317,
+          "FN": 262,
+          "TN": 6027,
+          "POD": 0.7304526748971193,
+          "FAR": 0.308666017526777,
+          "CSI": 0.5508145849495734,
+          "AP": 0.7803105715670521,
+          "Brier": 0.05688693479934945
+        },
+        "Additional20AtOldThreshold": {
+          "n": 7316,
+          "positive": 972,
+          "threshold": 0.39605015465499416,
+          "TP": 707,
+          "FP": 315,
+          "FN": 265,
+          "TN": 6029,
+          "POD": 0.727366255144033,
+          "FAR": 0.3082191780821918,
+          "CSI": 0.5493395493395493,
+          "AP": 0.7803105715670521,
+          "Brier": 0.05688693479934945
+        }
+      },
+      "paired_changes": {
+        "false_alarms_removed": 293,
+        "false_alarms_added": 23,
+        "hits_added": 10,
+        "hits_lost": 53
+      }
+    },
+    "60m_within50km": {
+      "test": {
+        "ExistingEnsemble": {
+          "n": 7316,
+          "positive": 1066,
+          "threshold": 0.5000553325799582,
+          "TP": 808,
+          "FP": 476,
+          "FN": 258,
+          "TN": 5774,
+          "POD": 0.7579737335834896,
+          "FAR": 0.3707165109034268,
+          "CSI": 0.5239948119325551,
+          "AP": 0.7850232848875374,
+          "Brier": 0.07409036107225678
+        },
+        "Additional20Ensemble": {
+          "n": 7316,
+          "positive": 1066,
+          "threshold": 0.4273516833885922,
+          "TP": 776,
+          "FP": 302,
+          "FN": 290,
+          "TN": 5948,
+          "POD": 0.7279549718574109,
+          "FAR": 0.28014842300556586,
+          "CSI": 0.5672514619883041,
+          "AP": 0.8023303079554497,
+          "Brier": 0.05879281353527056
+        },
+        "Additional20AtOldThreshold": {
+          "n": 7316,
+          "positive": 1066,
+          "threshold": 0.5000553325799582,
+          "TP": 730,
+          "FP": 216,
+          "FN": 336,
+          "TN": 6034,
+          "POD": 0.6848030018761726,
+          "FAR": 0.22832980972515857,
+          "CSI": 0.5694227769110765,
+          "AP": 0.8023303079554497,
+          "Brier": 0.05879281353527056
+        }
+      },
+      "paired_changes": {
+        "false_alarms_removed": 206,
+        "false_alarms_added": 32,
+        "hits_added": 18,
+        "hits_lost": 50
+      }
+    }
+  },
+  "source_manifest": {
+    "source_lightning_sha256": {
+      "2023": "1c47ec7d1c3b50052e4cb664c3322f1464c12116fb5057870847adbfac68da25",
+      "2024": "c76a296b1cf1e57f764e12deb47cb3bf89bf3168e7285f2536aafe3469d9f48a"
+    },
+    "official_HSR_coordinate_sha256": "35f2418c496c9017029c9a1894bb7e8209dd0d6ac1b049c4b90ece8385df894c",
+    "selected_dates": [
+      "2023-06-11",
+      "2023-06-14",
+      "2023-06-17",
+      "2023-06-27",
+      "2023-07-06",
+      "2023-07-11",
+      "2023-07-18",
+      "2023-07-26",
+      "2023-08-01",
+      "2023-08-11",
+      "2023-08-20",
+      "2023-08-23",
+      "2024-06-05",
+      "2024-06-15",
+      "2024-06-23",
+      "2024-07-16",
+      "2024-07-24",
+      "2024-08-05",
+      "2024-08-10",
+      "2024-08-21"
+    ],
+    "base_rows": 38501,
+    "coordinate_pairs": 98,
+    "independent_60min10km_raw_labels_match": true,
+    "source_selection": "Same inherited complete past-lightning + coordinates/time + national-sounding cohort policy as original experiment; no added weather predictors.",
+    "assets": {
+      "additional-base-labels.parquet": "f4adeaea9fd3a4b6cb92bc5a8b93785d1194d64ebcb73933cc195a6718eecefe",
+      "frozen-model.joblib": "ce7773e5ce11eb341d4a45bbd1ed28be52b5a94dc620d35feefbeccb3f9bb23e",
+      "model-parity-fixture.npz": "c5cfb2b2721010a246ae7e0283ab86db12cded9b17f3ee78952ae6d61f9589f9",
+      "national-rings.npz": "a8f30eb089cd93894f269113a3691f11240a316f86a71c1378e664921b2493ec",
+      "old-learning.parquet": "1bcaa0b678abaecc43d6a830c9e325c5971fdb38cc685b91407af464c7abf368"
+    }
+  },
+  "saved_model_parity": {
+    "saved_model_sha256": "fa2dabb7536c19605534f454aeae6eedd69baa83cd7309a7c4c2d5a0f01cd4cd",
+    "exact_inference_reload_max_abs_error": 4.440892098500626e-16,
+    "float32_C_vs_F_max_abs_error": 2.014495300017849e-07,
+    "C_vs_F_alert_differences": {
+      "30m_0_30km": 0,
+      "30m_30_50km": 0,
+      "30m_within50km": 0,
+      "60m_0_30km": 0,
+      "60m_30_50km": 0,
+      "60m_within50km": 0
+    },
+    "parameters_or_thresholds_changed": false,
+    "trained_source_run": 45372080498
+  },
+  "trained_source_run": 45372080498
+}

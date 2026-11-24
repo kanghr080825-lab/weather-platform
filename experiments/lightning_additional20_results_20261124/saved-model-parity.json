@@ -1,0 +1,15 @@
+{
+  "saved_model_sha256": "fa2dabb7536c19605534f454aeae6eedd69baa83cd7309a7c4c2d5a0f01cd4cd",
+  "exact_inference_reload_max_abs_error": 4.440892098500626e-16,
+  "float32_C_vs_F_max_abs_error": 2.014495300017849e-07,
+  "C_vs_F_alert_differences": {
+    "30m_0_30km": 0,
+    "30m_30_50km": 0,
+    "30m_within50km": 0,
+    "60m_0_30km": 0,
+    "60m_30_50km": 0,
+    "60m_within50km": 0
+  },
+  "parameters_or_thresholds_changed": false,
+  "trained_source_run": 45372080498
+}
