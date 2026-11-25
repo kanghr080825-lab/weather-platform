@@ -1,0 +1,38 @@
+# EXPERIMENT ONLY — CPTP observational input audit. Does not alter production app.
+name: "[실험·CPTP] 연직관측·낙뢰자료 점검"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/experiment-cptp-observation-audit.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  cptp-observation-audit:
+    name: "[실험] CPTP 관측자료 준비상태"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out CPTP experiment code only
+        uses: actions/checkout@v4
+        with:
+          ref: experiment/cptp-validation-20261124
+          persist-credentials: false
+      - name: Download preserved real radiosonde observations
+        uses: actions/download-artifact@v4
+        with:
+          name: radiosonde-diagnosis
+          run-id: 44443964819
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: preserved
+      - name: Audit observed input files (no synthetic skill scores)
+        run: python experiments/cptp/audit_preserved_inputs.py preserved
+      - name: Publish readiness report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: experiment-cptp-observation-audit
+          path: cptp-audit.json
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,593 @@
+{
+  "status": "success",
+  "historical": true,
+  "model_plan": "plan1",
+  "experimental": true,
+  "operational_probability_approved": false,
+  "history_note": "당시 관측자료로 재계산한 과거 예측 · 실제 당시 발행 예보가 아닙니다.",
+  "prediction_time": "2026-11-23T12:00:00+09:00",
+  "radar_time": "2026-11-23T11:50:00+09:00",
+  "calculated_at": "2026-11-25T09:59:54.736633+09:00",
+  "forecasts": {
+    "108": {
+      "STN": 108,
+      "time": "2026-11-23T12:00:00+09:00",
+      "latitude": 37.57142,
+      "longitude": 126.9658,
+      "rain_probability_60m": 0.04880270882088124,
+      "rain_amount_mm_60m": 0.02730020916608766,
+      "rain_occurrence_60m": false,
+      "rain_probability_120m": 0.15611921014179908,
+      "rain_amount_mm_120m": 0.25551809688748095,
+      "rain_occurrence_120m": false,
+      "rain_probability_240m": 0.21180530605839792,
+      "rain_amount_mm_240m": 1.6532493803805641,
+      "rain_occurrence_240m": false,
+      "probability_30m_0_30km": 0.0044214215135102,
+      "probability_30m_30_50km": 0.02143932992894474,
+      "probability_30m_within50km": 0.022576558281575107,
+      "probability_60m_0_30km": 0.025144398893058455,
+      "probability_60m_30_50km": 0.05639768863646388,
+      "probability_60m_within50km": 0.07679022369607298,
+      "occurrence_30m_within50km": false,
+      "occurrence_60m_within50km": false,
+      "probability_120m_0_30km": 0.09069681018621792,
+      "probability_120m_30_50km": 0.21133576424161682,
+      "probability_120m_within50km": 0.2755755553220269,
+      "occurrence_120m_within50km": false,
+      "probability_240m_0_30km": 0.2654087115560008,
+      "probability_240m_30_50km": 0.577838795325975,
+      "probability_240m_within50km": 0.577838795325975,
+      "occurrence_240m_within50km": true,
+      "rain_probability_30m": 2.056878565878391e-05,
+      "rain_amount_mm_30m": 0.0013973153317807085,
+      "rain_occurrence_30m": false,
+      "horizon_extension_version": "rain30-lightning2h4h-20261125"
+    },
+    "119": {
+      "STN": 119,
+      "time": "2026-11-23T12:00:00+09:00",
+      "latitude": 37.25746,
+      "longitude": 126.983,
+      "rain_probability_60m": 0.283100187298306,
+      "rain_amount_mm_60m": 0.5398463275394527,
+      "rain_occurrence_60m": false,
+      "rain_probability_120m": 0.45613802475941584,
+      "rain_amount_mm_120m": 1.1887045862462298,
+      "rain_occurrence_120m": true,
+      "rain_probability_240m": 0.6081380342407098,
+      "rain_amount_mm_240m": 1.1887045862462298,
+      "rain_occurrence_240m": true,
+      "probability_30m_0_30km": 0.00904738191911616,
+      "probability_30m_30_50km": 0.02046855789300467,
+      "probability_30m_within50km": 0.02046855789300467,
+      "probability_60m_0_30km": 0.03349161371346605,
+      "probability_60m_30_50km": 0.03889616214615374,
+      "probability_60m_within50km": 0.04682877687089033,
+      "occurrence_30m_within50km": false,
+      "occurrence_60m_within50km": false,
+      "probability_120m_0_30km": 0.0652275635183743,
+      "probability_120m_30_50km": 0.16974233563655805,
+      "probability_120m_within50km": 0.2094109001662029,
+      "occurrence_120m_within50km": false,
+      "probability_240m_0_30km": 0.15324546951032308,
+      "probability_240m_30_50km": 0.5121102162078207,
+      "probability_240m_within50km": 0.5121102162078207,
+      "occurrence_240m_within50km": true,
+      "rain_probability_30m": 0.017516731767998808,
+      "rain_amount_mm_30m": 0.18843149090078834,
+      "rain_occurrence_30m": false,
+      "horizon_extension_version": "rain30-lightning2h4h-20261125"
+    },
+    "133": {
+      "STN": 133,
+      "time": "2026-11-23T12:00:00+09:00",
+      "latitude": 36.37199,
+      "longitude": 127.3721,
+      "rain_probability_60m": 0.009272882422860697,
+      "rain_amount_mm_60m": 0.0,
+      "rain_occurrence_60m": false,
+      "rain_probability_120m": 0.018577062777900232,
+      "rain_amount_mm_120m": 0.036208096070369025,
+      "rain_occurrence_120m": false,
+      "rain_probability_240m": 0.03366652623313996,
+      "rain_amount_mm_240m": 0.09673549403278459,
+      "rain_occurrence_240m": false,
+      "probability_30m_0_30km": 0.0002605434669409556,
+      "probability_30m_30_50km": 0.002110696829747412,
+      "probability_30m_within50km": 0.002371240296688367,
+      "probability_60m_0_30km": 0.008394387659826013,
+      "probability_60m_30_50km": 0.006544184491575452,
+      "probability_60m_within50km": 0.01053713395474451,
+      "occurrence_30m_within50km": false,
+      "occurrence_60m_within50km": false,
+      "probability_120m_0_30km": 0.03704488201808571,
+      "probability_120m_30_50km": 0.2776629998453787,
+      "probability_120m_within50km": 0.2776629998453787,
+      "occurrence_120m_within50km": false,
+      "probability_240m_0_30km": 0.04816652631744627,
+      "probability_240m_30_50km": 0.2776629998453787,
+      "probability_240m_within50km": 0.2776629998453787,
+      "occurrence_240m_within50km": true,
+      "rain_probability_30m": 1.4584542415939078e-05,
+      "rain_amount_mm_30m": 0.0,
+      "rain_occurrence_30m": false,
+      "horizon_extension_version": "rain30-lightning2h4h-20261125"
+    },
+    "159": {
+      "STN": 159,
+      "time": "2026-11-23T12:00:00+09:00",
+      "latitude": 35.10468,
+      "longitude": 129.03203,
+      "rain_probability_60m": 0.00018837599685419992,
+      "rain_amount_mm_60m": 0.0,
+      "rain_occurrence_60m": false,
+      "rain_probability_120m": 0.0009755999530430283,
+      "rain_amount_mm_120m": 0.0,
+      "rain_occurrence_120m": false,
+      "rain_probability_240m": 0.0017390109995139822,
+      "rain_amount_mm_240m": 0.0,
+      "rain_occurrence_240m": false,
+      "probability_30m_0_30km": 2.9203074664949074e-06,
+      "probability_30m_30_50km": 1.3288576659314654e-05,
+      "probability_30m_within50km": 1.620728922792751e-05,
+      "probability_60m_0_30km": 1.378966266832946e-05,
+      "probability_60m_30_50km": 0.00012533441686696646,
+      "probability_60m_within50km": 0.00013912248463741387,
+      "occurrence_30m_within50km": false,
+      "occurrence_60m_within50km": false,
+      "probability_120m_0_30km": 0.001124132964856502,
+      "probability_120m_30_50km": 0.0026874144750690127,
+      "probability_120m_within50km": 0.00291298423486826,
+      "occurrence_120m_within50km": false,
+      "probability_240m_0_30km": 0.015034822853642387,
+      "probability_240m_30_50km": 0.023366175284842205,
+      "probability_240m_within50km": 0.030965546257800108,
+      "occurrence_240m_within50km": false,
+      "rain_probability_30m": 1.3014779430033988e-05,
+      "rain_amount_mm_30m": 0.0,
+      "rain_occurrence_30m": false,
+      "horizon_extension_version": "rain30-lightning2h4h-20261125"
+    }
+  },
+  "training": {
+    "message": "과거 관측 재계산 · 추가 시간 구간은 별도 학습 모델"
+  },
+  "source_features_sha256": "f7eef5b59e405746857324d4fa4a4fdd4df3cd1c1e4da49f90ce26cf47a949e5",
+  "supported_horizons": {
+    "rain": [
+      30,
+      60,
+      120,
+      240
+    ],
+    "lightning": [
+      30,
+      60,
+      120,
+      240
+    ]
+  },
+  "rain_target": "Measured AWS30min rain plus existing1/2/4h Plan1; experimental",
+  "extension_version": "rain30-lightning2h4h-20261125",
+  "map_observations": {
+    "reference_time": "2026-11-23T12:00:00+09:00",
+    "window_start": "2026-11-23T11:00:00+09:00",
+    "lightning": [
+      {
+        "time": "2026-11-23T11:00:35.873571+09:00",
+        "longitude": 125.7439,
+        "latitude": 38.0582
+      },
+      {
+        "time": "2026-11-23T11:00:42.030004+09:00",
+        "longitude": 125.8104,
+        "latitude": 38.1008
+      },
+      {
+        "time": "2026-11-23T11:02:00.088308+09:00",
+        "longitude": 125.4435,
+        "latitude": 38.0731
+      },
+      {
+        "time": "2026-11-23T11:02:08.117597+09:00",
+        "longitude": 125.9598,
+        "latitude": 38.2224
+      },
+      {
+        "time": "2026-11-23T11:02:49.092782+09:00",
+        "longitude": 125.6731,
+        "latitude": 38.1031
+      },
+      {
+        "time": "2026-11-23T11:03:17.340704+09:00",
+        "longitude": 125.7536,
+        "latitude": 38.106
+      },
+      {
+        "time": "2026-11-23T11:04:17.356432+09:00",
+        "longitude": 126.2655,
+        "latitude": 38.331
+      },
+      {
+        "time": "2026-11-23T11:04:17.387044+09:00",
+        "longitude": 126.3488,
+        "latitude": 38.4027
+      },
+      {
+        "time": "2026-11-23T11:04:17.393417+09:00",
+        "longitude": 126.2711,
+        "latitude": 38.3352
+      },
+      {
+        "time": "2026-11-23T11:06:00.226032+09:00",
+        "longitude": 125.9791,
+        "latitude": 38.2536
+      },
+      {
+        "time": "2026-11-23T11:07:37.044520+09:00",
+        "longitude": 125.9884,
+        "latitude": 38.2055
+      },
+      {
+        "time": "2026-11-23T11:09:11.904407+09:00",
+        "longitude": 125.9175,
+        "latitude": 38.2037
+      },
+      {
+        "time": "2026-11-23T11:11:24.304831+09:00",
+        "longitude": 126.2429,
+        "latitude": 38.2945
+      },
+      {
+        "time": "2026-11-23T11:11:25.018130+09:00",
+        "longitude": 126.2304,
+        "latitude": 38.3788
+      },
+      {
+        "time": "2026-11-23T11:11:25.119189+09:00",
+        "longitude": 126.2697,
+        "latitude": 38.4146
+      },
+      {
+        "time": "2026-11-23T11:12:54.320283+09:00",
+        "longitude": 125.9164,
+        "latitude": 38.1395
+      },
+      {
+        "time": "2026-11-23T11:14:10.566257+09:00",
+        "longitude": 125.5292,
+        "latitude": 38.0609
+      },
+      {
+        "time": "2026-11-23T11:14:10.873104+09:00",
+        "longitude": 125.7037,
+        "latitude": 38.1147
+      },
+      {
+        "time": "2026-11-23T11:14:11.255718+09:00",
+        "longitude": 125.7683,
+        "latitude": 38.1952
+      },
+      {
+        "time": "2026-11-23T11:14:51.456065+09:00",
+        "longitude": 126.248,
+        "latitude": 38.1417
+      },
+      {
+        "time": "2026-11-23T11:14:51.481830+09:00",
+        "longitude": 126.303,
+        "latitude": 38.0822
+      },
+      {
+        "time": "2026-11-23T11:14:52.358839+09:00",
+        "longitude": 125.9633,
+        "latitude": 38.1708
+      },
+      {
+        "time": "2026-11-23T11:15:30.678423+09:00",
+        "longitude": 125.4459,
+        "latitude": 38.0349
+      },
+      {
+        "time": "2026-11-23T11:16:50.073661+09:00",
+        "longitude": 125.9568,
+        "latitude": 38.2458
+      },
+      {
+        "time": "2026-11-23T11:16:50.102393+09:00",
+        "longitude": 125.9514,
+        "latitude": 38.1616
+      },
+      {
+        "time": "2026-11-23T11:18:20.539908+09:00",
+        "longitude": 125.818,
+        "latitude": 38.0866
+      },
+      {
+        "time": "2026-11-23T11:18:23.455370+09:00",
+        "longitude": 126.3556,
+        "latitude": 38.1869
+      },
+      {
+        "time": "2026-11-23T11:18:23.456778+09:00",
+        "longitude": 126.3654,
+        "latitude": 38.1682
+      },
+      {
+        "time": "2026-11-23T11:19:33.642239+09:00",
+        "longitude": 125.884,
+        "latitude": 38.1641
+      },
+      {
+        "time": "2026-11-23T11:19:33.643269+09:00",
+        "longitude": 126.0312,
+        "latitude": 38.1733
+      },
+      {
+        "time": "2026-11-23T11:21:33.143039+09:00",
+        "longitude": 125.9531,
+        "latitude": 38.1702
+      },
+      {
+        "time": "2026-11-23T11:23:03.293057+09:00",
+        "longitude": 125.8964,
+        "latitude": 38.1666
+      },
+      {
+        "time": "2026-11-23T11:24:53.431683+09:00",
+        "longitude": 125.8259,
+        "latitude": 38.0545
+      },
+      {
+        "time": "2026-11-23T11:24:53.565415+09:00",
+        "longitude": 125.8807,
+        "latitude": 38.1094
+      },
+      {
+        "time": "2026-11-23T11:25:58.599387+09:00",
+        "longitude": 125.9479,
+        "latitude": 38.1109
+      },
+      {
+        "time": "2026-11-23T11:25:58.769656+09:00",
+        "longitude": 125.965,
+        "latitude": 38.1641
+      },
+      {
+        "time": "2026-11-23T11:25:59.766360+09:00",
+        "longitude": 126.1383,
+        "latitude": 38.329
+      },
+      {
+        "time": "2026-11-23T11:26:00.093402+09:00",
+        "longitude": 126.2257,
+        "latitude": 38.3259
+      },
+      {
+        "time": "2026-11-23T11:26:00.379183+09:00",
+        "longitude": 126.423,
+        "latitude": 38.3612
+      },
+      {
+        "time": "2026-11-23T11:28:32.221150+09:00",
+        "longitude": 125.712,
+        "latitude": 38.0136
+      },
+      {
+        "time": "2026-11-23T11:28:32.222469+09:00",
+        "longitude": 125.8871,
+        "latitude": 38.0679
+      },
+      {
+        "time": "2026-11-23T11:28:32.224276+09:00",
+        "longitude": 125.8765,
+        "latitude": 38.0821
+      },
+      {
+        "time": "2026-11-23T11:28:32.242550+09:00",
+        "longitude": 125.8852,
+        "latitude": 38.0426
+      },
+      {
+        "time": "2026-11-23T11:30:01.311010+09:00",
+        "longitude": 125.5657,
+        "latitude": 38.018
+      },
+      {
+        "time": "2026-11-23T11:30:01.408035+09:00",
+        "longitude": 125.7219,
+        "latitude": 38.075
+      },
+      {
+        "time": "2026-11-23T11:31:06.858350+09:00",
+        "longitude": 126.1633,
+        "latitude": 38.2596
+      },
+      {
+        "time": "2026-11-23T11:32:14.194200+09:00",
+        "longitude": 125.7314,
+        "latitude": 38.0946
+      },
+      {
+        "time": "2026-11-23T11:33:24.865404+09:00",
+        "longitude": 125.7371,
+        "latitude": 38.0946
+      },
+      {
+        "time": "2026-11-23T11:33:26.218263+09:00",
+        "longitude": 126.4378,
+        "latitude": 38.3994
+      },
+      {
+        "time": "2026-11-23T11:33:26.229064+09:00",
+        "longitude": 126.4372,
+        "latitude": 38.3996
+      },
+      {
+        "time": "2026-11-23T11:33:26.791508+09:00",
+        "longitude": 126.645,
+        "latitude": 38.373
+      },
+      {
+        "time": "2026-11-23T11:33:26.595724+09:00",
+        "longitude": 126.4106,
+        "latitude": 38.4373
+      },
+      {
+        "time": "2026-11-23T11:35:52.144403+09:00",
+        "longitude": 125.667,
+        "latitude": 38.004
+      },
+      {
+        "time": "2026-11-23T11:36:40.474285+09:00",
+        "longitude": 126.3928,
+        "latitude": 38.2003
+      },
+      {
+        "time": "2026-11-23T11:36:40.474790+09:00",
+        "longitude": 126.3852,
+        "latitude": 38.1988
+      },
+      {
+        "time": "2026-11-23T11:36:40.786279+09:00",
+        "longitude": 126.4823,
+        "latitude": 38.1559
+      },
+      {
+        "time": "2026-11-23T11:36:43.623676+09:00",
+        "longitude": 125.9396,
+        "latitude": 38.0351
+      },
+      {
+        "time": "2026-11-23T11:36:43.697006+09:00",
+        "longitude": 125.9258,
+        "latitude": 38.0889
+      },
+      {
+        "time": "2026-11-23T11:36:43.699458+09:00",
+        "longitude": 126.0788,
+        "latitude": 38.1737
+      },
+      {
+        "time": "2026-11-23T11:38:01.880478+09:00",
+        "longitude": 126.2927,
+        "latitude": 38.3105
+      },
+      {
+        "time": "2026-11-23T11:38:02.534321+09:00",
+        "longitude": 126.1524,
+        "latitude": 38.4655
+      },
+      {
+        "time": "2026-11-23T11:38:02.551677+09:00",
+        "longitude": 126.1535,
+        "latitude": 38.4675
+      },
+      {
+        "time": "2026-11-23T11:38:02.573923+09:00",
+        "longitude": 126.153,
+        "latitude": 38.4676
+      },
+      {
+        "time": "2026-11-23T11:38:02.623873+09:00",
+        "longitude": 126.1538,
+        "latitude": 38.4685
+      },
+      {
+        "time": "2026-11-23T11:42:28.360917+09:00",
+        "longitude": 126.1436,
+        "latitude": 38.248
+      },
+      {
+        "time": "2026-11-23T11:42:28.570147+09:00",
+        "longitude": 126.2227,
+        "latitude": 38.2809
+      },
+      {
+        "time": "2026-11-23T11:42:28.578563+09:00",
+        "longitude": 126.2001,
+        "latitude": 38.2875
+      },
+      {
+        "time": "2026-11-23T11:44:13.415058+09:00",
+        "longitude": 126.1195,
+        "latitude": 38.1384
+      },
+      {
+        "time": "2026-11-23T11:44:13.769253+09:00",
+        "longitude": 125.7319,
+        "latitude": 38.1615
+      },
+      {
+        "time": "2026-11-23T11:49:44.642552+09:00",
+        "longitude": 126.6972,
+        "latitude": 38.3098
+      },
+      {
+        "time": "2026-11-23T11:52:05.730543+09:00",
+        "longitude": 126.0837,
+        "latitude": 38.0991
+      },
+      {
+        "time": "2026-11-23T11:52:05.793818+09:00",
+        "longitude": 126.1554,
+        "latitude": 38.1764
+      },
+      {
+        "time": "2026-11-23T11:52:05.958277+09:00",
+        "longitude": 125.963,
+        "latitude": 38.1561
+      },
+      {
+        "time": "2026-11-23T11:52:05.970783+09:00",
+        "longitude": 125.6279,
+        "latitude": 38.0077
+      },
+      {
+        "time": "2026-11-23T11:57:15.279184+09:00",
+        "longitude": 125.8772,
+        "latitude": 38.025
+      },
+      {
+        "time": "2026-11-23T11:57:15.279687+09:00",
+        "longitude": 125.8698,
+        "latitude": 38.0226
+      },
+      {
+        "time": "2026-11-23T11:57:15.295483+09:00",
+        "longitude": 126.1103,
+        "latitude": 38.1494
+      },
+      {
+        "time": "2026-11-23T11:57:15.298747+09:00",
+        "longitude": 126.1853,
+        "latitude": 38.1753
+      },
+      {
+        "time": "2026-11-23T11:57:15.311992+09:00",
+        "longitude": 126.1946,
+        "latitude": 38.1493
+      },
+      {
+        "time": "2026-11-23T11:57:15.304704+09:00",
+        "longitude": 126.1904,
+        "latitude": 38.1336
+      }
+    ],
+    "lightning_total_in_view": 80,
+    "lightning_displayed": 80,
+    "rain": [
+      {
+        "station": 95,
+        "longitude": 127.3042,
+        "latitude": 38.14787,
+        "amount_mm": 2.499999761581421,
+        "time": "2026-11-23T12:00:00+09:00"
+      }
+    ],
+    "rain_status": "available",
+    "kind": "observations_not_future_locations",
+    "event_types": "all source lightning event types"
+  }
+}

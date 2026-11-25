@@ -1,0 +1,135 @@
+{
+  "version": "rain30-20261125",
+  "stations": [
+    108,
+    119,
+    133,
+    159,
+    232,
+    244,
+    247,
+    254,
+    263,
+    264,
+    285,
+    289
+  ],
+  "label_source": "AWS RN-15m at t+15 and t+30; complete nonnegative minute coverage",
+  "split": {
+    "train": [
+      "2025-06-05",
+      "2025-06-21",
+      "2025-07-06",
+      "2025-07-17",
+      "2025-07-19",
+      "2025-07-24",
+      "2025-07-25",
+      "2025-07-26"
+    ],
+    "validation": [
+      "2025-07-29",
+      "2025-08-03"
+    ],
+    "test": [
+      "2025-08-13",
+      "2025-08-25",
+      "2025-08-26",
+      "2025-08-31"
+    ]
+  },
+  "failed_source_days": [
+    {
+      "station": 108,
+      "date": "2025-06-21",
+      "error_type": "ValueError"
+    },
+    {
+      "station": 108,
+      "date": "2025-08-31",
+      "error_type": "ValueError"
+    },
+    {
+      "station": 108,
+      "date": "2025-08-26",
+      "error_type": "ProviderError"
+    },
+    {
+      "station": 133,
+      "date": "2025-06-05",
+      "error_type": "ValueError"
+    },
+    {
+      "station": 133,
+      "date": "2025-06-21",
+      "error_type": "ValueError"
+    },
+    {
+      "station": 244,
+      "date": "2025-07-25",
+      "error_type": "ValueError"
+    },
+    {
+      "station": 244,
+      "date": "2025-08-25",
+      "error_type": "ValueError"
+    },
+    {
+      "station": 244,
+      "date": "2025-08-26",
+      "error_type": "ProviderError"
+    },
+    {
+      "station": 244,
+      "date": "2025-08-31",
+      "error_type": "ProviderError"
+    },
+    {
+      "station": 247,
+      "date": "2025-06-21",
+      "error_type": "ValueError"
+    },
+    {
+      "station": 254,
+      "date": "2025-08-31",
+      "error_type": "ProviderError"
+    },
+    {
+      "station": 263,
+      "date": "2025-06-05",
+      "error_type": "ProviderError"
+    },
+    {
+      "station": 263,
+      "date": "2025-06-21",
+      "error_type": "ProviderError"
+    },
+    {
+      "station": 263,
+      "date": "2025-07-06",
+      "error_type": "ProviderError"
+    }
+  ],
+  "rows": [
+    1071,
+    292,
+    612
+  ],
+  "wet_rows": [
+    242,
+    23,
+    36
+  ],
+  "test_Brier": 0.02871792072629912,
+  "climatology_Brier": 0.08329693533186695,
+  "test_RMSE": 0.8834048905118996,
+  "mean_baseline_RMSE": 1.7383705789157509,
+  "operational_probability_approved": false,
+  "deployed_test_Brier": 0.028989235618334396,
+  "deployed_test_RMSE": 0.9800321063351333,
+  "labels_sha256": "b286ced2396742aa20953ec5b997be095463a75ae5efc3dbaf01751b8c98cfe9",
+  "limitations": [
+    "Selected summer cases at12stations, not all seasons",
+    "Test dates reused from earlier experiments",
+    "Additional model versioned separately from daily original models"
+  ]
+}

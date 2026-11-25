@@ -1,0 +1,29 @@
+{
+  "date_kst": "2026-11-24",
+  "active_production_model_changed": false,
+  "plan1": {
+    "description": "10-year observation main + radar correction",
+    "metrics": "rain_ten_year_radar_metrics.json",
+    "models": [
+      {
+        "path": "models/rain_ten_year_experiment.joblib",
+        "sha256": "878545abd972bfdd88f0b6e3f733e8dd2a35039b376726dc05ed019e8f9c6bff"
+      },
+      {
+        "path": "models/rain_ten_year_radar_correction.joblib",
+        "sha256": "767393d3b172ca1845e4d947e069b361e52c41e4d205b68ad4a0c2eb91a3cc8a"
+      }
+    ],
+    "metrics_sha256": "54626e7dfca3bf849e7a24790a37dc35a633bc9e06b219f1bf3f4eeb0779691a"
+  },
+  "plan2": {
+    "description": "radar-only main + numerical probability/amount corrections trained with day-group OOF predictions",
+    "metrics": "rain_plan2_metrics.json",
+    "models": [
+      {
+        "path": "models/Rain_plan2_radar_main.joblib",
+        "sha256": "06f459827b38308f5d06870615db414a7b638b73bad291dbcd166e9e99830326"
+      }
+    ]
+  }
+}

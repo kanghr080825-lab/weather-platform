@@ -1,13 +1,27 @@
 from django.urls import path
 
+from imagery import analog
+
 from . import views
+# BEGIN: jeraldinekr-max existing lightning page endpoints
+from . import lightning_views
+# END: jeraldinekr-max existing lightning page endpoints
 
 app_name = "core"
 urlpatterns = [
+    path("planned/lightning/api/history/<str:date>", lightning_views.historical, name="lightning_historical"),
+    # BEGIN: jeraldinekr-max existing lightning page endpoints
+    path("planned/lightning/frame/", lightning_views.frame, name="lightning_frame"),
+    path("planned/lightning/api/current", lightning_views.current, name="lightning_current"),
+    path("planned/lightning/api/latest", lightning_views.latest, name="lightning_latest"),
+    path("planned/lightning/api/current/<str:job_id>", lightning_views.progress, name="lightning_progress"),
+    # END: jeraldinekr-max existing lightning page endpoints
     path("", views.home, name="home"),
     path("api/map", views.api_map, name="api_map"),
     path("api/aoi", views.api_aoi, name="api_aoi"),
     path("todo/<str:name>/", views.placeholder, name="placeholder"),
     path("mode/<str:mode>/", views.set_mode, name="set_mode"),
+    path("planned/analog-chart/", analog.page, name="analog_chart"),
+    path("planned/analog-chart/image/<str:stamp>/", analog.image, name="analog_chart_image"),
     path("planned/<slug:slug>/", views.planned, name="planned"),
 ]

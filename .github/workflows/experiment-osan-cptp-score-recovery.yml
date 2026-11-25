@@ -1,0 +1,78 @@
+name: "[실험] CPTP 20일 결과 낙뢰 정답 복구 검증"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/experiment-osan-cptp-score-recovery.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: experiment-osan-cptp-real-202507
+          run-id: 45348626632
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/cptp
+      - uses: actions/download-artifact@v4
+        with:
+          name: kma-lightning-2025-07
+          run-id: 44887319871
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/lightning
+      - name: Recover 09-15 KST coverage and calculate CPTP score
+        shell: bash
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          import pathlib,csv,json,gzip,datetime,math,re,collections
+          from zoneinfo import ZoneInfo
+          def dist(lat,lon):
+            a,b=map(math.radians,(37.0906,lat));dy=math.radians(lat-37.0906);dx=math.radians(lon-127.0297)
+            v=math.sin(dy/2)**2+math.cos(a)*math.cos(b)*math.sin(dx/2)**2
+            return 12742*math.asin(min(1,math.sqrt(v)))
+          lightning=collections.defaultdict(list);coverage=collections.defaultdict(set)
+          for f in pathlib.Path('input/lightning').rglob('*.txt.gz'):
+            m=re.fullmatch(r'lightning_(\d{8})(\d{4})_(\d{12})\.txt\.gz',f.name)
+            if not m:continue
+            day,hhmm=m.group(1),m.group(2)
+            coverage[day].add(int(hhmm[:2]))
+            with gzip.open(f,'rt',errors='replace') as h:
+              for line in h:
+                x=line.split()
+                if len(x)<7 or not x[0].isdigit():continue
+                try:
+                  dt=datetime.datetime.fromisoformat(x[1]+'T'+x[2]);lon,lat=float(x[5]),float(x[6])
+                  if dist(lat,lon)<=50:lightning[dt.strftime('%Y%m%d')].append(dt)
+                except (ValueError,IndexError):pass
+          csvfile=next(pathlib.Path('input/cptp').rglob('cptp-daily.csv'))
+          rows=list(csv.DictReader(csvfile.open()))
+          counts={k:0 for k in ('TP','FP','FN','TN')}
+          for r in rows:
+            day=r['date'];r['archive_coverage_09_to_15']=str(set(range(9,15)).issubset(coverage[day]))
+            r['observed_lightning_09_to_15']=''
+            r['verified_for_score']='False'
+            if r['predicted'] not in ('True','False') or r['archive_coverage_09_to_15']!='True':continue
+            obs=datetime.datetime.strptime(day+'0900','%Y%m%d%H%M').replace(tzinfo=ZoneInfo('Asia/Seoul'))
+            actual=any(obs<=dt<obs+datetime.timedelta(hours=6) for dt in lightning[day])
+            pred=r['predicted']=='True'
+            r['observed_lightning_09_to_15']=str(actual)
+            r['verified_for_score']='True'
+            counts['TP' if pred and actual else 'FP' if pred else 'FN' if actual else 'TN']+=1
+          tp,fp,fn=counts['TP'],counts['FP'],counts['FN']
+          summary={'soundings':len(rows),'cptp_calculated':sum(bool(r['CPTP']) for r in rows),'scored_days':sum(r['verified_for_score']=='True' for r in rows),'coverage_days':{d:sorted(v) for d,v in coverage.items() if d in {r['date'] for r in rows}},'counts':counts,'POD':tp/(tp+fn) if tp+fn else None,'FAR':fp/(tp+fp) if tp+fp else None,'CSI':tp/(tp+fp+fn) if tp+fp+fn else None,'limitations':'Preliminary CPTP approximation, 09-15 KST 6h labels; radar earlier 5min experiment is not same forecast target; official CPTP formula and full sounding QC require review.'}
+          with open('output/cptp-recovered-daily.csv','w',newline='') as f:
+            w=csv.DictWriter(f,fieldnames=rows[0].keys());w.writeheader();w.writerows(rows)
+          pathlib.Path('output/cptp-recovered-summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
+          print('RESULT',json.dumps(summary,ensure_ascii=False))
+          print('DAILY',json.dumps([{'date':r['date'],'CPTP':r['CPTP'],'error':r['error'],'observed':r['observed_lightning_09_to_15'],'scored':r['verified_for_score']} for r in rows[:8]],ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experiment-osan-cptp-score-recovery
+          path: output/
+          retention-days: 30

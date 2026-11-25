@@ -1,0 +1,22 @@
+{
+  "saved_model_probability_and_amount_replay_rows": 6572,
+  "cumulative_horizon_constraints": true,
+  "independent_raw_source_origin_samples": 42,
+  "independent_raw_hour_labels": 168,
+  "raw_sources": [
+    {
+      "file": "ASOS_national_202506.txt.gz",
+      "sha256": "f19becb798e9a7c0f573641ca882beb349202d72aae9813097f0ec43387ea170"
+    },
+    {
+      "file": "ASOS_national_202507.txt.gz",
+      "sha256": "5d4c9c68f469a7233b6a49254f1906f782299d37184e059fde02308ea5d825a7"
+    },
+    {
+      "file": "ASOS_national_202508.txt.gz",
+      "sha256": "7c921c51b6bb8c0ef8fa9293e30aa8ae0bd5cb57a1f0d4d9bfcc854811a183b2"
+    }
+  ],
+  "raw_hourly_sums_match_all_3_horizons": true,
+  "target_columns_not_used_for_inference": true
+}

@@ -72,7 +72,9 @@ try { var t = localStorage.getItem("wx-theme"); if (t === "dark" || t === "light
     </div>
     {% for m in messages %}<div class="flash flash-{{ m.tags }}">{{ m }}</div>{% endfor %}
     {% block content %}{% endblock %}
-    <footer class="foot">시연용 초안 — 표시되는 모든 수치·문서는 합성 데이터입니다. 국방망 폐쇄망 운용 기준(외부 CDN·외부 AI API 미사용).</footer>
+    {# BEGIN: jeraldinekr-max page-specific source notice #}
+    {% block footer_notice %}<footer class="foot">시연용 초안 — 표시되는 모든 수치·문서는 합성 데이터입니다. 국방망 폐쇄망 운용 기준(외부 CDN·외부 AI API 미사용).</footer>{% endblock %}
+    {# END: jeraldinekr-max page-specific source notice #}
   </main>
 </div>
 <script>

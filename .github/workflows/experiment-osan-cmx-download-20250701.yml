@@ -1,0 +1,65 @@
+name: "[실험] 오산 2025-07-01 CMX 실제 레이더 다운로드"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/experiment-osan-cmx-download-20250701.yml]
+permissions:
+  contents: read
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - name: Download actual CMX radar binary after sample validation
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib,os,json,re,urllib.parse,urllib.request,urllib.error,time,concurrent.futures,hashlib,collections
+          key=os.getenv('KMA_API_KEY','').strip()
+          if not key:raise SystemExit('Missing KMA_API_KEY')
+          out=pathlib.Path('output');rawdir=out/'cmx';rawdir.mkdir(parents=True,exist_ok=True)
+          listurl='https://apihub.kma.go.kr/api/typ01/url/rdr_cmp_file_list.php?'+urllib.parse.urlencode({'cmp':'CMX','tm':'20250701','authKey':key})
+          with urllib.request.urlopen(urllib.request.Request(listurl,headers={'User-Agent':'weather-platform-osan-cmx/1.0'}),timeout=45) as r:listing=r.read().decode('euc-kr',errors='replace')
+          stamps=sorted(set(re.findall(r'RDR_CMP_CMX_EXT_(20250701\d{4})\.bin\.gz',listing)))
+          if not stamps:raise SystemExit('No dated CMX filenames found in listing')
+          def fetch(tm):
+            url='https://apihub.kma.go.kr/api/typ04/url/rdr_cmp_file.php?'+urllib.parse.urlencode({'tm':tm,'data':'bin','cmp':'cmx','authKey':key})
+            for attempt in range(2):
+              try:
+                with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'weather-platform-osan-cmx/1.0'}),timeout=65) as r:
+                  code=r.status;ctype=r.headers.get('Content-Type','');payload=r.read(12000001)
+                if len(payload)>12000000:return {'tm':tm,'status':'TOO_LARGE','bytes':len(payload)}
+                sig=payload[:16].hex();text=payload[:300].decode('utf-8',errors='replace').lower()
+                valid=len(payload)>1024 and not any(w in text for w in ('error','invalid','unauthorized','permission denied','인증키','서비스 신청','api key'))
+                if valid:(rawdir/(tm+'.bin')).write_bytes(payload)
+                return {'tm':tm,'http':code,'content_type':ctype,'bytes':len(payload),'signature':sig,'saved':valid,'sha256':hashlib.sha256(payload).hexdigest() if valid else None}
+              except Exception as e:
+                if attempt==0:time.sleep(2);continue
+                return {'tm':tm,'error':type(e).__name__,'saved':False}
+          first=fetch('202507010900' if '202507010900' in stamps else stamps[0])
+          print('SAMPLE',json.dumps(first,ensure_ascii=False),flush=True)
+          results=[first];status='SAMPLE_ONLY'
+          if first.get('saved') and first['bytes']<=3000000:
+            pending=[t for t in stamps if t!=first['tm']]
+            with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+              for i,r in enumerate(pool.map(fetch,pending),1):
+                results.append(r)
+                if i%40==0:print('PROGRESS',i,len(pending),flush=True)
+            status='FULL_DAY_ATTEMPTED'
+          else:
+            status='SAMPLE_NOT_VALID_OR_TOO_LARGE'
+          summary={'date_kst':'2025-07-01','product':'CMX','listed_files':len(stamps),'status':status,'requested':len(results),'saved':sum(bool(x.get('saved')) for x in results),'saved_bytes':sum(x.get('bytes',0) for x in results if x.get('saved')),'sample':first,'errors':[x for x in results if not x.get('saved')][:20],'note':'Raw binary saved without decoding or dBZ interpretation; no model evaluation until documented binary format and grid mapping verified.'}
+          (out/'download-report.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
+          (out/'download-manifest.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
+          print('SUMMARY',json.dumps(summary,ensure_ascii=False),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: experiment-osan-cmx-20250701
+          path: output/
+          retention-days: 14
+          compression-level: 1

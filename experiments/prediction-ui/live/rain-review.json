@@ -1,0 +1,71 @@
+{
+  "target": "ASOS rain occurrence at next hourly observation, not rainfall amount or a newly learned cumulative30min target",
+  "scope": "Selected14 summer2025 case days; train8 validation2 test4; not operational or annual evaluation",
+  "model_used": "RadarAndLightning",
+  "weights": {
+    "LogisticRegression": 0.1,
+    "RandomForest": 0.1,
+    "HistGradientBoosting": 0.8
+  },
+  "threshold": 0.6668126777607839,
+  "comparisons": {
+    "RadarOnly": {
+      "n": 7138,
+      "positive": 695,
+      "prevalence": 0.09736620902213505,
+      "AP": 0.816893403252202,
+      "ROC_AUC": 0.9661465178315208,
+      "Brier": 0.03791348746156511,
+      "threshold": 0.5641925143082483,
+      "precision": 0.7806563039723662,
+      "recall": 0.6503597122302158,
+      "F1": 0.7095761381475667,
+      "CSI": 0.5498783454987834,
+      "false_alarm_ratio": 0.21934369602763384,
+      "false_alerts_per_1000_station_hours": 17.792098627066405,
+      "TP": 452,
+      "FP": 127,
+      "FN": 243,
+      "TN": 6316
+    },
+    "RadarAndLightning": {
+      "n": 7138,
+      "positive": 695,
+      "prevalence": 0.09736620902213505,
+      "AP": 0.8132247155287818,
+      "ROC_AUC": 0.9661112333166215,
+      "Brier": 0.038280188122004434,
+      "threshold": 0.6668126777607839,
+      "precision": 0.8123791102514507,
+      "recall": 0.60431654676259,
+      "F1": 0.693069306930693,
+      "CSI": 0.5303030303030303,
+      "false_alarm_ratio": 0.18762088974854932,
+      "false_alerts_per_1000_station_hours": 13.589240683664892,
+      "TP": 420,
+      "FP": 97,
+      "FN": 275,
+      "TN": 6346
+    },
+    "AllInputs": {
+      "n": 7138,
+      "positive": 695,
+      "prevalence": 0.09736620902213505,
+      "AP": 0.8179915887677685,
+      "ROC_AUC": 0.9669569450756327,
+      "Brier": 0.03680841146592962,
+      "threshold": 0.326159552784906,
+      "precision": 0.7291960507757405,
+      "recall": 0.7438848920863309,
+      "F1": 0.7364672364672364,
+      "CSI": 0.5828635851183765,
+      "false_alarm_ratio": 0.27080394922425954,
+      "false_alerts_per_1000_station_hours": 26.898290837769682,
+      "TP": 517,
+      "FP": 192,
+      "FN": 178,
+      "TN": 6251
+    }
+  },
+  "model_sha256": "e57ac987ac7f345f14ff89f7ee8cbbe2fffdc905755cfacb166e141af445bd6f"
+}
