@@ -64,8 +64,9 @@ def _opwx_page(request, path, title, subtitle):
 
 
 def opwx(request):
-    """작전기상 › 비행작전 › 비행기지 작전기상: rokaf-opwx '전체 현황'."""
-    return _opwx_page(request, "", "비행기지 작전기상",
+    """작전기상 › 비행작전 › 비행기지 작전기상: rokaf-opwx '전체 현황'.
+    embed=1: rokaf-opwx 의 왼쪽 메뉴·사이드바 없이 전체 현황 본문만 띄운다."""
+    return _opwx_page(request, "?embed=1", "비행기지 작전기상",
                       "공군 비행기지 12곳의 실황 색상 등급·비행 가능 여부·단기 예측 (rokaf-opwx 전체 현황 연동)")
 
 
