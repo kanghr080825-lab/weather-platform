@@ -1,32 +1,12 @@
 from django.core.paginator import Paginator
-from django.contrib.auth.views import LoginView
 from django.db.models import F
 from django.shortcuts import get_object_or_404, render
 from django.http import FileResponse, Http404
-from django.urls import reverse_lazy
 
-from core.middleware import demo_auto_login_enabled
 from core.utils import audit, get_profile, load_plugin, platform_setting
 
 from . import rag
-from .models import DataType, Document, DocType, REPOSITORY_PDF_SOURCE
-
-
-class DocumentLoginView(LoginView):
-    next_page = reverse_lazy("knowledge:search")
-
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        self.request.session.cycle_key()
-        self.request.session["knowledge_authenticated_user"] = str(form.get_user().pk)
-        return response
-
-
-def has_document_login(request):
-    return request.user.is_authenticated and (
-        not demo_auto_login_enabled()
-        or request.session.get("knowledge_authenticated_user") == str(request.user.pk)
-    )
+from .models import DataType, Document, DocType
 
 
 def search(request):
@@ -34,16 +14,15 @@ def search(request):
     q = request.GET.get("q", "").strip()[:200]
     types = request.GET.getlist("type")
     profile = get_profile(request.user)
-    document_login = has_document_login(request)
     hits = []
     ai_answer = ai_status = ""
     sources = []
     if q:
         store = load_plugin(platform_setting("SEARCH_BACKEND"))
         hits = store.search(q, clearance=profile.clearance, data_types=types or None, k=20,
-                            include_repository_pdfs=document_login)
+                            include_repository_pdfs=True)
         audit(request, "search", q, types=types, hits=len(hits))
-        if request.GET.get("ai") == "1" and document_login and rag.enabled():
+        if request.GET.get("ai") == "1" and rag.enabled():
             try:
                 evidence = rag.search(q, profile.clearance, types)
                 if evidence:
@@ -57,7 +36,6 @@ def search(request):
         "q": q, "types": types, "type_choices": DataType.choices,
         "hits": [(h, h.snippet(q)) for h in hits],
         "ai_enabled": rag.enabled(), "ai_answer": ai_answer,
-        "document_login": document_login,
         "ai_status": ai_status, "sources": sources, "ai_cloudflare": rag.uses_cloudflare(),
     })
 
@@ -95,10 +73,7 @@ def document_media(request, name):
 
 
 def can_read(request, doc):
-    return (
-        doc.classification <= get_profile(request.user).clearance
-        and (doc.source != REPOSITORY_PDF_SOURCE or has_document_login(request))
-    )
+    return doc.classification <= get_profile(request.user).clearance
 
 
 def _attachment(doc, **options):

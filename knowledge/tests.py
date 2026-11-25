@@ -12,7 +12,7 @@ from .search import BM25Store, Hit
 
 @override_settings(DEMO_AUTO_LOGIN=True, DEMO_AUTO_LOGIN_USER="demo-reader")
 class RepositoryPDFLoginTests(TestCase):
-    def test_demo_session_cannot_read_but_explicit_login_can(self):
+    def test_demo_session_can_search_without_an_extra_login(self):
         get_user_model().objects.create_user("demo-reader", password="test-password")
         doc = Document.objects.create(
             title="복사안개 PDF", body="복사안개 검색 본문", source=REPOSITORY_PDF_SOURCE,
@@ -26,15 +26,8 @@ class RepositoryPDFLoginTests(TestCase):
         with patch("knowledge.rag.enabled", return_value=True), patch(
             "knowledge.rag.search", return_value=[Hit(entry, 1.0)],
         ) as retrieve, patch("knowledge.rag.answer", return_value="검증 응답"):
-            self.assertNotContains(self.client.get(search, {"q": "복사안개", "ai": "1"}), doc.title)
-            self.assertEqual(self.client.get(detail).status_code, 404)
-            retrieve.assert_not_called()
-            self.assertRedirects(
-                self.client.post(reverse("knowledge:login"), {
-                    "username": "demo-reader", "password": "test-password",
-                }), search,
-            )
             response = self.client.get(search, {"q": "복사안개", "ai": "1"})
             self.assertContains(response, doc.title)
             self.assertContains(response, "검증 응답")
+            retrieve.assert_called_once()
             self.assertEqual(self.client.get(detail).status_code, 200)
