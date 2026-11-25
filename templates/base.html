@@ -6,7 +6,7 @@
 <title>{% block title %}{{ PLATFORM_NAME }}{% endblock %}</title>
 <script>/* 테마(1안 라이트 / 2안 다크)는 화면 깜빡임 없이 먼저 적용 */
 try { var t = localStorage.getItem("wx-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261124d">
+<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261125d">
 {% if BRAND_MARK %}<link rel="icon" type="image/png" href="{{ BRAND_MARK }}">{% endif %}
 {% block head %}{% endblock %}
 </head>

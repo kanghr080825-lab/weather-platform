@@ -262,6 +262,18 @@ textarea { width: 100%; }
 .map-info { padding: 10px 12px; border-top: 1px solid var(--line); font-size: 12.5px; }
 .map-info h3 { font-size: 14px; }
 .map-info p { margin: 0; }
+/* 관측 상황판 지도 카드: 지도 아래 남는 높이는 기지 판정 요약(또는 선택 지점 상세)이 채운다 */
+.dash-map .map-box { flex: 1 1 auto; min-height: 420px; }
+.dash-map #map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dash-map #stationPanel { flex: 0 0 210px; overflow-y: auto; }
+.dash-map #aoiPanel { flex: 0 1 auto; max-height: 50%; overflow-y: auto; }
+.dash-map.expanded #map { position: static; }
+.sum-count { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+.sum-table { width: 100%; }
+.sum-table th, .sum-table td { padding: 2px 4px; font-size: 12px; }
+.sum-row { cursor: pointer; }
+.sum-row:hover td { background: var(--chip-bg); }
+.sum-back { font-size: 12px; margin-bottom: 4px; }
 
 .digits { display: flex; justify-content: center; align-items: flex-end; gap: 4px; margin: 6px 0 4px; }
 .digits span { display: inline-grid; place-items: center; width: 32px; height: 42px; border-radius: 4px; background: var(--chip-bg);

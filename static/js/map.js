@@ -148,12 +148,38 @@
     }
     const sel = state.stations.find(s => s.code === selected);
     if (sel) showStation(sel);
+    else showSummary();
+  }
+
+  // 선택한 지점이 없을 때: 비행장 판정 요약 (지도 아래 남는 공간을 채운다). 행을 누르면 그 지점 상세.
+  const SUM_ORDER = {NOGO: 0, LIMITED: 1, UNKNOWN: 2, GO: 3};
+  function showSummary() {
+    const bases = state.stations.filter(s => s.airbase)
+      .sort((a, b) => (SUM_ORDER[a.grade] - SUM_ORDER[b.grade]) || a.name.localeCompare(b.name, "ko"));
+    const count = {GO: 0, LIMITED: 0, NOGO: 0, UNKNOWN: 0};
+    bases.forEach(s => { if (s.grade in count) count[s.grade] += 1; });
+    const names = {GO: "가", LIMITED: "제한", NOGO: "불가", UNKNOWN: "판단불가"};
+    const badges = ["NOGO", "LIMITED", "UNKNOWN", "GO"]
+      .map(g => `<span class="pill g-${g}">${names[g]} ${count[g]}</span>`).join("");
+    const rows = bases.map(s => {
+      const v = s.values || {};
+      return `<tr class="sum-row" data-code="${esc(s.code)}"><td>${esc(s.name)}</td>
+        <td><span class="pill g-${s.grade}">${esc(s.grade_label)}</span></td>
+        <td>${fmt(v.visibility_m, "m")}</td><td>${fmt(v.wind_speed_kt, "kt")}</td><td>${fmt(v.ceiling_ft, "ft")}</td></tr>`;
+    }).join("");
+    $("stationPanel").innerHTML = `
+      <h3>기지 판정 요약 <small class="muted">${esc(state.mission)} · ${hour.value === "0" ? "지금" : "+" + hour.value + "시간"}</small></h3>
+      <div class="sum-count">${badges}</div>
+      <table class="grid-table small sum-table"><tr><th>기지</th><th>판정</th><th>시정</th><th>풍속</th><th>운고</th></tr>${rows}</table>`;
+    $("stationPanel").querySelectorAll(".sum-row").forEach(tr =>
+      tr.addEventListener("click", () => { selected = tr.dataset.code; draw(); }));
   }
 
   function showStation(s) {
     const v = s.values || {};
     const q = encodeURIComponent(`${hour.value === "0" ? "지금" : "앞으로 " + hour.value + "시간 후"} ${s.name} ${state.mission} 가능한가?`);
     $("stationPanel").innerHTML = `
+      <button type="button" class="linkbtn sum-back">← 기지 판정 요약</button>
       <h3>${esc(s.name)} <small class="muted">${esc(s.icao || s.code)}</small>
         ${s.airbase ? `<span class="pill g-${s.grade}">${esc(state.mission)} ${esc(s.grade_label)}</span>` : ""}</h3>
       <div class="muted small">${esc(s.source || "자료 없음")} · 라벨 기온 ${s.vtemp}°(가상)</div>
@@ -163,6 +189,7 @@
       ${s.reasons.length ? `<ul class="reasons">${s.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}
       <div class="btns"><a class="btn" href="${URLS.station.replace("CODE", encodeURIComponent(s.code))}">시계열</a>
       <a class="btn primary" href="${URLS.chat}?q=${q}">AI에게 묻기</a></div>`;
+    $("stationPanel").querySelector(".sum-back").onclick = () => { selected = null; draw(); };
   }
 
   // 영역 드래그 → AOI 질의
