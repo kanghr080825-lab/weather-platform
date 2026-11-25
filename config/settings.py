@@ -154,8 +154,11 @@ PLATFORM = {
     "NAME": "지능형 전군 통합 기상지원 플랫폼",
     # template: LLM 없이 근거 기반 정형 답변 / openai_compatible: 국방망 내부 추론서버(vLLM 등)
     "LLM_BACKEND": os.environ.get("LLM_BACKEND", "template"),
-    # 작전기상 › 비행기지 작전기상: rokaf-opwx 대시보드 주소. 비우면 '이 서버와 같은 호스트:OPWX_PORT' 로 연결
-    "OPWX_URL": os.environ.get("OPWX_URL", ""),
+    # 작전기상 › 비행기지 작전기상·기상통계 › 기후 분석: rokaf-opwx 대시보드 주소.
+    # 환경변수 OPWX_URL 이 우선. 비어 있으면 Render 배포에서는 Render 의 rokaf-opwx 서비스,
+    # 로컬·LAN 에서는 '이 서버와 같은 호스트:OPWX_PORT' 로 연결
+    "OPWX_URL": os.environ.get("OPWX_URL") or (
+        "https://rokaf-opwx.onrender.com/" if RENDER_HOST else ""),
     "OPWX_PORT": int(os.environ.get("OPWX_PORT", "8010")),
     "LLM_ENDPOINT": os.environ.get("LLM_ENDPOINT", ""),
     "LLM_MODEL": os.environ.get("LLM_MODEL", ""),
