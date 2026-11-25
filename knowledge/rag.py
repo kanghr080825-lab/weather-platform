@@ -96,11 +96,15 @@ def answer(query, hits):
             {"role": "user", "content": json.dumps({"질문": query, "자료": passages}, ensure_ascii=False)},
     ]
     if uses_cloudflare():
-        result = _cloudflare("/v1/chat/completions", {
-            "model": os.environ.get("KNOWLEDGE_CLOUDFLARE_CHAT_MODEL", "@cf/qwen/qwen3.8-27b"),
-            "messages": messages, "stream": False, "max_tokens": 768,
-        })
-        return result["choices"][0]["message"]["content"]
+        model = os.environ.get("KNOWLEDGE_CLOUDFLARE_CHAT_MODEL", "@cf/qwen/qwen3.8-27b")
+        payload = {"model": model, "messages": messages, "stream": False, "max_tokens": 1024}
+        if model == "@cf/qwen/qwen3.8-27b":
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
+        result = _cloudflare("/v1/chat/completions", payload)
+        content = result["choices"][0]["message"].get("content")
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError("Cloudflare returned an empty answer.")
+        return content
     result = _ollama("/api/chat", {
         "model": os.environ.get("KNOWLEDGE_CHAT_MODEL", "qwen3:4b"),
         "stream": False, "think": False, "messages": messages,
