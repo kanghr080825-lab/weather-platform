@@ -3,6 +3,7 @@ import concurrent.futures
 import io
 import json
 import pathlib
+import sys
 import joblib
 import numpy as np
 import pandas as pd
@@ -61,22 +62,27 @@ def train():
     # Fixed requested cities plus wet training sites; no test-label station selection.
     stations = sorted(set([108, 119, 133, 159]+train_rows.groupby('STN').mm_1h.sum().nlargest(8).index.tolist()))
     d = d[d.STN.isin(stations)].copy()
-    d['mm_30m'] = np.nan
-    pairs = [(int(stn), date) for stn in stations for date in dates]
-    failed = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        pending = {pool.submit(fetch_day, pair): pair for pair in pairs}
-        for n, future in enumerate(concurrent.futures.as_completed(pending), 1):
-            try:
-                (stn, date), minute = future.result()
-            except Exception as exc:
-                failed.append({'station': pending[future][0], 'date': pending[future][1], 'error_type': type(exc).__name__})
-                print(f'AWS day {n}/{len(pairs)} unavailable', flush=True)
-                continue
-            rows = d[(d.STN == stn)&d.time.dt.strftime('%Y-%m-%d').eq(date)]
-            for i, row in rows.iterrows():
-                d.loc[i, 'mm_30m'] = rain_label(minute, row.time)
-            print(f'AWS day {n}/{len(pairs)}: station {stn}, {date}', flush=True)
+    if '--offline' in sys.argv:
+        truth = pd.read_parquet(HERE/'seeds/rain30_learning_labels.parquet')
+        d = d.merge(truth, on=['STN', 'time'], validate='one_to_one')
+        failed = []
+    else:
+        d['mm_30m'] = np.nan
+        pairs = [(int(stn), date) for stn in stations for date in dates]
+        failed = []
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            pending = {pool.submit(fetch_day, pair): pair for pair in pairs}
+            for n, future in enumerate(concurrent.futures.as_completed(pending), 1):
+                try:
+                    (stn, date), minute = future.result()
+                except Exception as exc:
+                    failed.append({'station': pending[future][0], 'date': pending[future][1], 'error_type': type(exc).__name__})
+                    print(f'AWS day {n}/{len(pairs)} unavailable', flush=True)
+                    continue
+                rows = d[(d.STN == stn)&d.time.dt.strftime('%Y-%m-%d').eq(date)]
+                for i, row in rows.iterrows():
+                    d.loc[i, 'mm_30m'] = rain_label(minute, row.time)
+                print(f'AWS day {n}/{len(pairs)}: station {stn}, {date}', flush=True)
     d = d.dropna(subset=['mm_30m'])
     extension = joblib.load(HERE/'horizon-extension.joblib')
     base = joblib.load(HERE/'rain-observations.joblib')

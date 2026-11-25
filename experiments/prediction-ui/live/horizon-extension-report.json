@@ -37,7 +37,7 @@
       "POD": 0.7707253886010362,
       "FAR": 0.5703971119133574,
       "CSI": 0.38092189500640206,
-      "deployed_test_Brier": 0.08336651194158945
+      "deployed_test_Brier": 0.08332416457718296
     },
     {
       "target": "120m_30_50km",
@@ -51,7 +51,7 @@
       "POD": 0.7814345991561181,
       "FAR": 0.5785161583978152,
       "CSI": 0.3770358306188925,
-      "deployed_test_Brier": 0.1261441124109318
+      "deployed_test_Brier": 0.12620334181476475
     },
     {
       "target": "120m_within50km",
@@ -79,7 +79,7 @@
       "POD": 0.7276341948310139,
       "FAR": 0.6590591523055426,
       "CSI": 0.3023543990086741,
-      "deployed_test_Brier": 0.15788314340236106
+      "deployed_test_Brier": 0.1577691975639273
     },
     {
       "target": "240m_30_50km",
@@ -93,7 +93,7 @@
       "POD": 0.766735679779158,
       "FAR": 0.5954115076474873,
       "CSI": 0.36024643320363164,
-      "deployed_test_Brier": 0.21926485566569634
+      "deployed_test_Brier": 0.21910799872504808
     },
     {
       "target": "240m_within50km",
@@ -110,5 +110,10 @@
       "deployed_test_Brier": 0.21778222100551015
     }
   ],
-  "deployed_projection_verified": true
+  "deployed_projection_verified": true,
+  "limitations": [
+    "Selected summer cases; other seasons unvalidated",
+    "Test dates reused from prior experiments",
+    "Additional heads are versioned separately from daily original-head retraining"
+  ]
 }

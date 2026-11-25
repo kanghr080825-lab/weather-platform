@@ -41,6 +41,11 @@ def apply_extension(result, frame):
             if p[2] > p[0]+p[1]:
                 deficit = (p[2]-p[0]-p[1])/2
                 p[0] += deficit; p[1] += deficit
+            prior_intersection = max(0., f[f'probability_{prior}m_0_30km']+f[f'probability_{prior}m_30_50km']-f[f'probability_{prior}m_within50km'])
+            deficit = max(0., p[2]+prior_intersection-p[0]-p[1])
+            add_a = min(deficit/2, p[2]-p[0])
+            add_b = min(deficit-add_a, p[2]-p[1])
+            p[0] += deficit-add_b; p[1] += add_b
             for b, v in zip(bands, p):
                 f[f'probability_{minutes}m_{b}'] = min(1., v)
             threshold = model['heads'][f'{minutes}m_within50km']['threshold']

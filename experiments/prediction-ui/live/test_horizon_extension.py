@@ -50,6 +50,9 @@ class AddedHorizons(unittest.TestCase):
         for m in [120, 240]:
             a, b, union = [f[f'probability_{m}m_{band}'] for band in bands]
             self.assertGreaterEqual(union, max(a, b)); self.assertLessEqual(union, a+b+1e-12)
+            prior = 60 if m == 120 else 120
+            old_intersection = f[f'probability_{prior}m_0_30km']+f[f'probability_{prior}m_30_50km']-f[f'probability_{prior}m_within50km']
+            self.assertGreaterEqual(a+b-union+1e-12, old_intersection)
             for band in bands: self.assertGreaterEqual(f[f'probability_{m}m_{band}'], f[f'probability_{60 if m==120 else 120}m_{band}'])
 
 if __name__ == '__main__': unittest.main()

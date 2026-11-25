@@ -7,7 +7,7 @@
   "history_note": "당시 관측자료로 재계산한 과거 예측 · 실제 당시 발행 예보가 아닙니다.",
   "prediction_time": "2026-11-24T12:00:00+09:00",
   "radar_time": "2026-11-24T11:50:00+09:00",
-  "calculated_at": "2026-11-25T09:46:04.936319+09:00",
+  "calculated_at": "2026-11-25T09:59:55.092758+09:00",
   "forecasts": {
     "108": {
       "STN": 108,
@@ -39,7 +39,10 @@
       "probability_240m_30_50km": 0.04098386385835895,
       "probability_240m_within50km": 0.04489752983349746,
       "occurrence_240m_within50km": false,
-      "horizon_extension_version": "lightning-2h4h-20261125"
+      "rain_probability_30m": 6.4610987010195725e-06,
+      "rain_amount_mm_30m": 0.0,
+      "rain_occurrence_30m": false,
+      "horizon_extension_version": "rain30-lightning2h4h-20261125"
     },
     "119": {
       "STN": 119,
@@ -71,7 +74,10 @@
       "probability_240m_30_50km": 0.45526724298711496,
       "probability_240m_within50km": 0.45526724298711496,
       "occurrence_240m_within50km": true,
-      "horizon_extension_version": "lightning-2h4h-20261125"
+      "rain_probability_30m": 9.474041447878732e-06,
+      "rain_amount_mm_30m": 0.0,
+      "rain_occurrence_30m": false,
+      "horizon_extension_version": "rain30-lightning2h4h-20261125"
     },
     "133": {
       "STN": 133,
@@ -95,15 +101,18 @@
       "probability_60m_within50km": 0.018165029406943912,
       "occurrence_30m_within50km": false,
       "occurrence_60m_within50km": false,
-      "probability_120m_0_30km": 0.050459300770359546,
-      "probability_120m_30_50km": 0.09184519645502798,
+      "probability_120m_0_30km": 0.05205017320460551,
+      "probability_120m_30_50km": 0.09343606888927394,
       "probability_120m_within50km": 0.14230449722538752,
       "occurrence_120m_within50km": false,
       "probability_240m_0_30km": 0.18292190353054089,
       "probability_240m_30_50km": 0.2740082774451159,
       "probability_240m_within50km": 0.27991097345194843,
       "occurrence_240m_within50km": true,
-      "horizon_extension_version": "lightning-2h4h-20261125"
+      "rain_probability_30m": 0.004538035270850905,
+      "rain_amount_mm_30m": 0.0,
+      "rain_occurrence_30m": false,
+      "horizon_extension_version": "rain30-lightning2h4h-20261125"
     },
     "159": {
       "STN": 159,
@@ -135,7 +144,10 @@
       "probability_240m_30_50km": 0.01994010959801293,
       "probability_240m_within50km": 0.0270199817805462,
       "occurrence_240m_within50km": false,
-      "horizon_extension_version": "lightning-2h4h-20261125"
+      "rain_probability_30m": 9.321893876218908e-06,
+      "rain_amount_mm_30m": 0.0,
+      "rain_occurrence_30m": false,
+      "horizon_extension_version": "rain30-lightning2h4h-20261125"
     }
   },
   "training": {
@@ -144,6 +156,7 @@
   "source_features_sha256": "061b6530067a44023d83c20ae639a169d14f79277293593e25b384fd417cb9d1",
   "supported_horizons": {
     "rain": [
+      30,
       60,
       120,
       240
@@ -155,7 +168,8 @@
       240
     ]
   },
-  "extension_version": "lightning-2h4h-20261125",
+  "rain_target": "Measured AWS30min rain plus existing1/2/4h Plan1; experimental",
+  "extension_version": "rain30-lightning2h4h-20261125",
   "map_observations": {
     "reference_time": "2026-11-24T12:00:00+09:00",
     "window_start": "2026-11-24T11:00:00+09:00",
