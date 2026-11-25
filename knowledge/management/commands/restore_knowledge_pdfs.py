@@ -25,6 +25,8 @@ class Command(BaseCommand):
     help = "Restore the five approved PDFs from the repository into the deployment."
 
     def handle(self, *args, **options):
+        if settings.DEMO_AUTO_LOGIN:
+            raise CommandError("Disable demo auto-login before importing restricted PDFs.")
         directory = Path(settings.BASE_DIR) / PDF_SOURCE
         for name, expected in [*SURFACE_PARTS, *((name, count) for name, (_, count) in DOCUMENTS.items())]:
             path = directory / name

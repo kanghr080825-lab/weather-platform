@@ -11,8 +11,12 @@ python manage.py migrate --noinput
 python manage.py seed_demo
 if [ "${KNOWLEDGE_AI_PROVIDER:-}" = "cloudflare" ] && [ "${KNOWLEDGE_RESTORE_REPO_PDFS:-1}" = "1" ]; then
   python manage.py check_knowledge_ai
-  python manage.py restore_knowledge_pdfs
-  python manage.py embed_knowledge
+  if [ "${DEMO_AUTO_LOGIN:-1}" = "0" ]; then
+    python manage.py restore_knowledge_pdfs
+    python manage.py embed_knowledge
+  else
+    echo "Knowledge PDFs require explicit login. Skipping import in demo auto-login mode."
+  fi
 elif [ "${KNOWLEDGE_AI_SMOKE_TEST:-0}" = "1" ]; then
   python manage.py check_knowledge_ai
 fi
