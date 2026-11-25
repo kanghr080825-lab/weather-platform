@@ -70,6 +70,6 @@ def opwx(request):
 
 
 def opwx_climate(request):
-    """일반기상 › 기상통계 › 기후 분석: rokaf-opwx '30년 기후 분석'."""
+    """일반기상 › 기상통계 › 기후 분석: rokaf-opwx '기후 분석'(로컬 30년, Render 배포판 10년)."""
     return _opwx_page(request, "climate/", "기후 분석",
-                      "공군 비행기지 12곳의 30년 작전기상 기후 — 비행 가능률·위험기상 일수·추세·바람장미 (rokaf-opwx 연동)")
+                      "공군 비행기지 12곳의 작전기상 기후 — 비행 가능률·위험기상 일수·추세·바람장미 (rokaf-opwx 연동)")
