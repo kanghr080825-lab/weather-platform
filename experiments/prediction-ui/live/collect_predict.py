@@ -20,6 +20,7 @@ from inference import predict_bundle, predict_rain_bundle
 from plan1_runtime import rain_predict
 from observation_features import surface_table, clean_surface, sounding_features, build_features
 from map_observations import coordinates as map_coordinates, layer as observation_layer
+from map_observations import layers as observation_layers
 
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = pathlib.Path('live-output')
@@ -248,6 +249,7 @@ def run(request, now=None):
             'rain_target': 'Plan1: ten-summer observation base plus radar correction; cumulative1/2/4h rain>=0.1mm and expected totalmm; no30min rain model',
             'model_plan': 'plan1', 'compute': 'cpu',
             'map_observations': map_data,
+            'map_observations_by_horizon': observation_layers(events, surface, metadata, anchor, rain_map_status),
             'threshold_policy': 'Historical validation-F1 thresholds for overall50km only; experimental, not official alerts',
             'limitations': ['Model trained on selected summer2025 cases, not validated for all seasons or arbitrary ten-minute origins.', 'Fixed August2025 reference station coordinates.', 'Actual latest input availability can lag the button click.']}
     from horizon_extension import apply_extension
