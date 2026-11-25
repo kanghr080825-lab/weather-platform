@@ -27,7 +27,7 @@ class LightningPageTests(TestCase):
         from .context_processors import MODES
         links = [item for mode in MODES.values() for _, _, items in mode['menu'] for item in items]
         lightning = [link for link in links if link[0] == '낙뢰예측모델']
-        self.assertEqual(lightning, [('낙뢰예측모델', 'core:planned', ('lightning',))])
+        self.assertEqual(lightning, [('낙뢰예측모델', 'forecasts:lightning', ())])
         response = self.client.get(reverse('core:planned', args=['ai-model']))
         self.assertContains(response, '화면 준비 중')
 
