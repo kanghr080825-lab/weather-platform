@@ -117,8 +117,10 @@ STORAGES = {
 SERVE_MEDIA = DEBUG or os.environ.get("DJANGO_SERVE_MEDIA", "0") == "1"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
-# 기상위성 원자료 폴더(GK2A 파일명 규칙). 비워 두면 seed_demo 가 합성 위성 영상을 만든다.
-SAT_DATA_DIR = os.environ.get("SAT_DATA_DIR", "")
+# 기상위성 원자료 폴더(GK2A 파일명 규칙). 환경변수가 없으면 저장소의 sample_data/gk2a (기상청 천리안2A 실제 영상 17장)를 쓴다.
+# 둘 다 없으면 seed_demo 가 합성 위성 영상을 만든다.
+_GK2A_SAMPLE = BASE_DIR / "sample_data" / "gk2a"
+SAT_DATA_DIR = os.environ.get("SAT_DATA_DIR", str(_GK2A_SAMPLE) if _GK2A_SAMPLE.is_dir() else "")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

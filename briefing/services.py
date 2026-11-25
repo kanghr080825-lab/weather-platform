@@ -200,11 +200,21 @@ def _cut(text, limit):
     return text if len(text) <= limit else text[:limit - 1] + "…"
 
 
+def _source_label(f):
+    """출처 표기. 실제 자료는 기관·위성명을 적고, 시연용 합성 영상은 '시연용 합성'으로 적는다(출처를 꾸며 붙이지 않는다)."""
+    source = (f.source or "").strip()
+    if not source or "샘플" in source or "합성" in source:
+        return "시연용 합성"
+    if source.startswith("천리안"):  # 천리안2A(GK-2A)는 기상청 위성
+        return "기상청 " + source.split("(")[0].strip()
+    return source.split("(")[0].strip()
+
+
 def _frame_caption(f):
     if f is None:
         return "영상 없음"
-    text = f"{f.product} · {timezone.localtime(f.valid_time):%H:%M} KST"
-    return f"{text} · {_cut(f.caption, 48)}" if f.caption else text
+    product = f.product.split("(")[0].strip()
+    return _cut(f"{product} · {timezone.localtime(f.valid_time):%m/%d %H:%M} KST · 출처 {_source_label(f)}", 52)
 
 
 def collect(day):
@@ -224,7 +234,7 @@ def collect(day):
     put("p1.date", "표지 날짜", fmt_date(day))
     put("p2.sat.cap", "위성 영상 설명", _frame_caption(sat))
     put("p2.rad.cap", "레이더 영상 설명", _frame_caption(rad))
-    put("p2.summary", "실황 요약", (_cut(rad.caption, 150) if rad and rad.caption else "실황 요약을 입력하세요."))
+    put("p2.summary", "실황 요약", (_cut(rad.caption, 80) if rad and rad.caption else "실황 요약을 입력하세요."))
 
     for (lab, key, start, end), date_ in zip(_windows(now), (today, tomorrow)):
         pts = forecast_series(st, start, end) if st else []
@@ -313,11 +323,11 @@ def build_view(doc, *, frozen, editable):
 
     pages.append({"no": 2, "title": "일기 실황", "items": [
         {"t": "text", "x": 0, "y": 0, "w": PAGE_W, "h": 70, "cls": "hdr", "f": S("일기 실황")},
-        {"t": "img", "x": 20, "y": 90, "w": 460, "h": 370, "src": img(ctx["sat"]), "alt": "위성 영상"},
-        {"t": "text", "x": 20, "y": 466, "w": 460, "h": 30, "cls": "cap", "f": F("p2.sat.cap")},
-        {"t": "img", "x": 500, "y": 90, "w": 440, "h": 370, "src": img(ctx["rad"]), "alt": "레이더 영상"},
-        {"t": "text", "x": 500, "y": 466, "w": 440, "h": 30, "cls": "cap", "f": F("p2.rad.cap")},
-        {"t": "text", "x": 20, "y": 510, "w": 920, "h": 70, "cls": "box", "f": F("p2.summary")},
+        {"t": "img", "x": 20, "y": 86, "w": 468, "h": 420, "src": img(ctx["sat"]), "alt": "위성 영상"},
+        {"t": "text", "x": 20, "y": 510, "w": 468, "h": 24, "cls": "cap", "f": F("p2.sat.cap")},
+        {"t": "img", "x": 508, "y": 86, "w": 432, "h": 420, "src": img(ctx["rad"]), "alt": "레이더 영상"},
+        {"t": "text", "x": 508, "y": 510, "w": 432, "h": 24, "cls": "cap", "f": F("p2.rad.cap")},
+        {"t": "text", "x": 20, "y": 542, "w": 920, "h": 48, "cls": "box", "f": F("p2.summary")},
     ]})
 
     def day_block(x, key, lab):
