@@ -197,7 +197,7 @@ def run(request, now=None):
     if set(bundle['features'])-set(frame.columns):
         raise ProviderError('Model feature schema mismatch')
     sfc_raw = fetch('ASOS', 'https://apihub.kma.go.kr/api/typ01/url/kma_sfctm3.php',
-        {'tm1': (anchor-dt.timedelta(hours=10)).strftime('%Y%m%d%H%M'), 'tm2': anchor.strftime('%Y%m%d%H%M'), 'stn': '0', 'help': '1'}, 16*1024**2)
+        {'tm1': min(anchor-dt.timedelta(hours=10), anchor.replace(hour=0, minute=0, second=0, microsecond=0)).strftime('%Y%m%d%H%M'), 'tm2': anchor.strftime('%Y%m%d%H%M'), 'stn': '0', 'help': '1'}, 16*1024**2)
     (OUT/'raw'/'asos-last10h.txt').write_bytes(sfc_raw)
     surface = clean_surface(surface_table(sfc_raw))
     utc_cutoff = (anchor-dt.timedelta(hours=3)).astimezone(dt.timezone.utc)

@@ -120,6 +120,19 @@ def build_features(frame, surface, sounding, origin):
         raise ValueError('Current ASOS station observation missing')
     if airport_frame:
         extra['surface_aux_available'] = source_ids.isin(current.index).astype(float)
+        totals = {}
+        for station in set(source_ids):
+            value = current.loc[station].get('RN_DAY', np.nan) if station in current.index else np.nan
+            if timestamp == timestamp.normalize() and station in current.index:
+                value = 0.
+            elif not np.isfinite(value) and timestamp.minute == timestamp.second == 0 and 'RN' in surface:
+                # Exact hourly, non-overlapping observed intervals from00:00.
+                times = pd.date_range(timestamp.normalize()+pd.Timedelta(hours=1), timestamp, freq='h')
+                hourly = surface[surface.STN.eq(station)].set_index('time').RN.reindex(times)
+                if len(times) and hourly.notna().all() and (hourly >= 0).all():
+                    value = float(hourly.sum())
+            totals[station] = float(value) if np.isfinite(value) and value >= 0 else np.nan
+        extra['observed_day_rain_mm'] = source_ids.map(totals)
     for col in current:
         if col not in ['TM', 'time']:
             extra[col] = source_ids.map(current[col])

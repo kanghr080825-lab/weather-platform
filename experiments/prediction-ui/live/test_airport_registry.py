@@ -39,6 +39,18 @@ class FixedAirports(unittest.TestCase):
         self.assertLess(html.index('aria-label="예측 조건"'), html.index('id="station-map"'))
         self.assertGreater(html.index('aria-label="예측 조건"'), html.index('<article class="station-map"'))
 
+    def test_daily_sum_requires_complete_nonnegative_hourly_observations(self):
+        airport = AIRPORTS[0]
+        origin = dt.datetime(2026,11,25,3,tzinfo=KST)
+        frame = pd.DataFrame({'STN':[int(airport['id'])]})
+        surface = pd.DataFrame({'STN':[airport['surface_aux_station']]*3, 'time':pd.date_range('2026-11-25 01:00', periods=3, freq='h'), 'RN':[1.,2.,0.], 'RN_DAY':[np.nan]*3})
+        built = build_features(frame,surface,{},origin)
+        self.assertEqual(built.observed_day_rain_mm.iloc[0],3.)
+        for missing in [surface.drop(index=0), surface.assign(RN=[np.nan,2.,0.]), surface.assign(RN=[-9.,2.,0.])]:
+            self.assertTrue(pd.isna(build_features(frame,missing,{},origin).observed_day_rain_mm.iloc[0]))
+        direct = surface.assign(RN_DAY=[np.nan,np.nan,8.5])
+        self.assertEqual(build_features(frame,direct,{},origin).observed_day_rain_mm.iloc[0],8.5)
+
     def test_historical_case_uses_exact_airport_coordinates(self):
         result = json.loads((HERE.parent/'history/2025-07-17.json').read_text(encoding='utf-8'))
         self.assertEqual(result['target_registry_version'], VERSION)

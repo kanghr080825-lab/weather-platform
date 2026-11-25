@@ -37,7 +37,7 @@ def daily_rain_observation(features, station, reference):
         observed = datetime.fromisoformat(str(row['time']))
         origin = (origin if origin.tzinfo else origin.replace(tzinfo=kst)).astimezone(kst)
         observed = (observed if observed.tzinfo else observed.replace(tzinfo=kst)).astimezone(kst)
-        amount = float(row['RN_DAY'])
+        amount = float(row.get('observed_day_rain_mm', row['RN_DAY']))
         if origin != observed or not math.isfinite(amount) or amount < 0:
             return None
         # At exactly00:00 the new day's accumulation interval has zero length.
