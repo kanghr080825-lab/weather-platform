@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ doc.draft.title }} · {{ PLATFORM_NAME }}{% endblock %}
+{% block heading %}일일 기상 브리핑 · {{ doc.date|date:"Y.m.d" }}{% endblock %}
+{% block sub %}<span class="pill st-{{ status }}">{{ doc.draft.get_status_display }}</span> · v{{ doc.draft.version }} · {% if editable %}편집 모드 — 칸을 눌러 고치고, 도구로 그리거나 배경을 바꿀 수 있습니다{% elif frozen %}검토·승인본 (읽기 전용){% else %}열람 전용 (편집은 예보관만){% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/briefing.css' %}?v=20261124b">{% endblock %}
+{% block content %}
+{% csrf_token %}
+{{ base_map|safe }}
+
+{% if editable %}
+<div class="bf-bar" id="bfBar" role="toolbar" aria-label="편집 도구">
+  <div class="bf-group">
+    <button type="button" class="tool on" data-tool="select" title="선택 · 배경 이동 (V)">선택</button>
+    <button type="button" class="tool" data-tool="pen" title="펜 (P)">펜</button>
+    <button type="button" class="tool" data-tool="line" title="직선 (L)">직선</button>
+    <button type="button" class="tool" data-tool="arrow" title="화살표 (A)">화살표</button>
+    <button type="button" class="tool" data-tool="rect" title="사각형 (R)">사각형</button>
+    <button type="button" class="tool" data-tool="ell" title="타원 (E)">타원</button>
+    <button type="button" class="tool" data-tool="text" title="글자 (T)">글자</button>
+    <button type="button" class="tool" data-tool="eraser" title="지우개 (X)">지우개</button>
+  </div>
+  <div class="bf-group">
+    <label>색 <input type="color" id="bfColor" value="#e2574c"></label>
+    <label>굵기 <input type="range" id="bfWidth" min="1" max="24" value="4"> <output id="bfWidthOut">4</output></label>
+    <label>글자 <select id="bfFont"><option value="16">16</option><option value="24" selected>24</option><option value="32">32</option><option value="48">48</option></select></label>
+  </div>
+  <div class="bf-group">
+    <button type="button" class="tool" id="bfUndo" title="실행 취소 (Ctrl+Z)">↶ 취소</button>
+    <button type="button" class="tool" id="bfRedo" title="다시 실행 (Ctrl+Y)">↷ 다시</button>
+    <button type="button" class="tool" id="bfClear" title="이 쪽의 그림 모두 지우기">쪽 지우기</button>
+  </div>
+  <div class="bf-group bf-cover" id="bfCover" title="1쪽 배경 이미지">
+    <label class="tool file">배경 업로드<input type="file" id="bfFile" accept="image/png,image/jpeg,image/webp"></label>
+    <label>배경 크기 <input type="range" id="bfScale" min="0.3" max="4" step="0.05" value="1"> <output id="bfScaleOut">100%</output></label>
+    <button type="button" class="tool" id="bfCoverReset">기본 배경</button>
+  </div>
+  <div class="bf-group">
+    <label>확대 <select id="bfZoom"><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
+    <button type="button" class="tool" id="bfPrint">인쇄·PDF</button>
+  </div>
+  <p class="bf-hint">현재 쪽 <b id="bfPageNo">1</b> · 저장 <span id="bfSave">대기</span> · 단축키 V 선택 P 펜 L 직선 A 화살표 R 사각형 E 타원 T 글자 X 지우개 · Ctrl+Z 취소 · Ctrl+Y 다시</p>
+</div>
+{% else %}
+<div class="bf-bar bf-bar-ro">
+  <div class="bf-group">
+    <label>확대 <select id="bfZoom"><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option></select></label>
+    <button type="button" class="tool" id="bfPrint">인쇄·PDF</button>
+  </div>
+  <p class="bf-hint">{% if frozen %}검토·승인본입니다. 칸 값은 검토 요청 시점에 고정되었습니다.{% else %}열람 전용입니다.{% endif %}</p>
+</div>
+{% endif %}
+
+<div class="bf-actions card">
+  <form method="post" action="{% url 'briefing:action' doc.pk %}" class="bf-action-form">{% csrf_token %}
+    <input name="comment" maxlength="500" placeholder="검토 의견 / 반려 사유" class="grow">
+    {% if editable and status == "draft" or editable and status == "rejected" %}<button name="action" value="submit" class="btn primary">검토 요청</button>{% endif %}
+    {% if can_approve %}
+      {% if status == "draft" or status == "in_review" %}
+        <button name="action" value="approve" class="btn primary">승인</button>
+        <button name="action" value="reject" class="btn danger">반려</button>
+      {% endif %}
+      {% if status == "approved" %}<button name="action" value="publish" class="btn primary">배포</button>{% endif %}
+    {% endif %}
+  </form>
+  <p class="muted small">{% if not can_approve %}승인·반려·배포는 예보관만 할 수 있습니다. {% endif %}<a href="{% url 'review:detail' doc.draft.pk %}">검토 화면(본문·이력)</a> · 칸 값은 DB에서 조회한 자동값이며, 고친 칸은 노란 밑줄로 표시됩니다.</p>
+</div>
+
+<div class="bf-deck" id="bfDeck">
+{% for page in pages %}
+  <section class="slide-wrap" data-page="{{ page.no }}" aria-label="{{ page.no }}쪽 {{ page.title }}">
+    <div class="slide">
+      <div class="slide-inner">
+        {% for item in page.items %}
+          {% if item.t == "bg" %}
+            <div class="bg{% if item.custom %} custom{% endif %}" id="bfBg" data-default="{% static 'briefing/cover_default.svg' %}" data-x="{{ item.transform.x }}" data-y="{{ item.transform.y }}" data-s="{{ item.transform.scale }}">
+              <img src="{{ item.src }}" alt="" draggable="false" id="bfBgImg">
+            </div>
+          {% elif item.t == "text" %}
+            <div class="blk txt {{ item.cls }}" style="left:{{ item.x }}px;top:{{ item.y }}px;width:{{ item.w }}px;height:{{ item.h }}px">{% include "briefing/_field.html" with f=item.f %}</div>
+          {% elif item.t == "img" %}
+            <figure class="blk img" style="left:{{ item.x }}px;top:{{ item.y }}px;width:{{ item.w }}px;height:{{ item.h }}px">
+              {% if item.src %}<img src="{{ item.src }}" alt="{{ item.alt }}">{% else %}<div class="noimg">{{ item.alt }} 없음</div>{% endif %}
+            </figure>
+          {% elif item.t == "table" %}
+            <div class="blk tbl" style="left:{{ item.x }}px;top:{{ item.y }}px;width:{{ item.w }}px;height:{{ item.h }}px">
+              <table>
+                <colgroup>{% for w in item.cols %}<col style="width:{{ w }}px">{% endfor %}</colgroup>
+                {% if item.head %}<thead><tr>{% for c in item.head %}<th>{% include "briefing/_field.html" with f=c %}</th>{% endfor %}</tr></thead>{% endif %}
+                <tbody>{% for row in item.rows %}<tr>{% for c in row %}<td>{% include "briefing/_field.html" with f=c %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+              </table>
+            </div>
+          {% elif item.t == "raw" %}
+            <div class="blk raw" style="left:{{ item.x }}px;top:{{ item.y }}px;width:{{ item.w }}px;height:{{ item.h }}px">{{ item.html|safe }}</div>
+          {% endif %}
+        {% endfor %}
+        <svg class="draw" viewBox="0 0 {{ view.page_w }} {{ view.page_h }}" data-page="{{ page.no }}" role="presentation" aria-hidden="true"></svg>
+      </div>
+    </div>
+  </section>
+{% endfor %}
+</div>
+{{ drawings|json_script:"bfDrawings" }}
+{{ meta|json_script:"bfMeta" }}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/briefing.js' %}?v=20261124c"></script>{% endblock %}

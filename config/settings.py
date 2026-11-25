@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "assistant",     # 대화형(CUI) 에이전트
     "review",        # 예보관 검토·승인·배포 워크플로
     "climate",       # 기상통계: 조건별통계·기온분석·강수량 분석·다중지점 통계 (일 기후자료)
+    "briefing",      # 일일 기상 브리핑 (5장): 자동 초안·칸 편집·그리기·배경 업로드
 ]
 
 MIDDLEWARE = [

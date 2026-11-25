@@ -18,6 +18,7 @@ urlpatterns = [
     path("assistant/", include("assistant.urls")),
     path("review/", include("review.urls")),
     path("climate/", include("climate.urls")),
+    path("briefing/", include("briefing.urls")),
 ]
 
 if settings.DEBUG:

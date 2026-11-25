@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}일일 기상 브리핑 · {{ PLATFORM_NAME }}{% endblock %}
+{% block heading %}일일 기상 브리핑{% endblock %}
+{% block sub %}5쪽 정형 브리핑 · DB 자동 초안 · 칸 편집 · 그리기 · 배경 업로드 · 예보관 승인·배포{% endblock %}
+{% block content %}
+<div class="card">
+  {% if can_create %}
+  <form method="post" action="{% url 'briefing:create' %}">{% csrf_token %}
+    <button class="btn primary">{% if has_today %}오늘 브리핑 열기{% else %}오늘 브리핑 초안 만들기{% endif %}</button>
+    <span class="muted small">기준일 {{ today|date:"Y.m.d" }} · 칸 값은 DB에서 즉시 채워집니다.</span>
+  </form>
+  {% else %}
+  <p class="muted small">브리핑 생성·편집·승인·배포는 예보관만 할 수 있습니다. 작성된 브리핑은 열람할 수 있습니다.</p>
+  {% endif %}
+</div>
+<div class="table-scroll">
+<table class="grid-table small">
+  <tr><th>기준일</th><th>제목</th><th>상태</th><th>버전</th><th>마지막 수정</th></tr>
+  {% for d in docs %}
+  <tr>
+    <td><a href="{% url 'briefing:editor' d.pk %}">{{ d.date|date:"Y-m-d" }}</a></td>
+    <td>{{ d.draft.title }}</td>
+    <td><span class="pill st-{{ d.draft.status }}">{{ d.draft.get_status_display }}</span></td>
+    <td>v{{ d.draft.version }}</td>
+    <td>{{ d.updated_at|date:"m-d H:i" }}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="5" class="muted">아직 브리핑이 없습니다.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}
