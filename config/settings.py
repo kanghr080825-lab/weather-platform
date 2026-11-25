@@ -131,6 +131,8 @@ LOGOUT_REDIRECT_URL = "login"
 # 시연 모드: 로그인 화면 없이 시연 계정으로 자동 로그인 (끄려면 DEMO_AUTO_LOGIN=0)
 DEMO_AUTO_LOGIN = os.environ.get("DEMO_AUTO_LOGIN", "1") == "1"
 DEMO_AUTO_LOGIN_USER = os.environ.get("DEMO_AUTO_LOGIN_USER", "forecaster")
+# 브리핑 2쪽 위성·레이더: 1이면 가상(시연용) 영상, 0이면 DB의 최신 영상 (없으면 가상 영상)
+BRIEFING_VIRTUAL_IMAGERY = os.environ.get("BRIEFING_VIRTUAL_IMAGERY", "1") == "1"
 
 # ---- 보안 (설계서 9장) ----
 SESSION_COOKIE_HTTPONLY = True

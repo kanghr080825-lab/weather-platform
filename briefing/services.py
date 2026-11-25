@@ -7,6 +7,7 @@ import html
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from django.conf import settings
 from django.templatetags.static import static
 from django.utils import timezone
 
@@ -210,6 +211,18 @@ def _source_label(f):
     return source.split("(")[0].strip()
 
 
+# 실제 영상이 없거나 시연 설정(BRIEFING_VIRTUAL_IMAGERY)일 때 2쪽에 넣는 가상 영상
+VIRTUAL_SAT = "briefing/sample_sat.svg"
+VIRTUAL_RAD = "briefing/sample_rad.svg"
+VIRTUAL_SAT_CAPTION = "가상 위성 영상 · 적외 · 시연용 합성"
+VIRTUAL_RAD_CAPTION = "가상 레이더 합성 · CAPPI 1.5km · 시연용 합성"
+VIRTUAL_SUMMARY = "서해 중부에서 중부지방으로 이어지는 구름대·강수대가 북동진 중 (가상 영상 기준 시연 문구)"
+
+
+def virtual_imagery():
+    return getattr(settings, "BRIEFING_VIRTUAL_IMAGERY", True)
+
+
 def _frame_caption(f):
     if f is None:
         return "영상 없음"
@@ -223,8 +236,11 @@ def collect(day):
     today = timezone.localdate(now)
     tomorrow = today + timedelta(days=1)
     st = ref_station()
-    sat = (latest_frames(ImageKind.SATELLITE, count=1) or [None])[-1]
-    rad = (latest_frames(ImageKind.RADAR, count=1) or [None])[-1]
+    if virtual_imagery():
+        sat = rad = None  # 시연용: 브리핑 2쪽은 가상 위성·레이더 영상을 쓴다
+    else:
+        sat = (latest_frames(ImageKind.SATELLITE, count=1) or [None])[-1]
+        rad = (latest_frames(ImageKind.RADAR, count=1) or [None])[-1]
     vals = {}
 
     def put(key, label, value, cls=""):
@@ -232,9 +248,9 @@ def collect(day):
 
     put("p1.title", "표지 제목", "기상")
     put("p1.date", "표지 날짜", fmt_date(day))
-    put("p2.sat.cap", "위성 영상 설명", _frame_caption(sat))
-    put("p2.rad.cap", "레이더 영상 설명", _frame_caption(rad))
-    put("p2.summary", "실황 요약", (_cut(rad.caption, 80) if rad and rad.caption else "실황 요약을 입력하세요."))
+    put("p2.sat.cap", "위성 영상 설명", _frame_caption(sat) if sat else VIRTUAL_SAT_CAPTION)
+    put("p2.rad.cap", "레이더 영상 설명", _frame_caption(rad) if rad else VIRTUAL_RAD_CAPTION)
+    put("p2.summary", "실황 요약", (_cut(rad.caption, 80) if rad and rad.caption else VIRTUAL_SUMMARY))
 
     for (lab, key, start, end), date_ in zip(_windows(now), (today, tomorrow)):
         pts = forecast_series(st, start, end) if st else []
@@ -306,8 +322,10 @@ def build_view(doc, *, frozen, editable):
     def S(text, cls=""):
         return {"static": text, "cls": cls}
 
-    def img(frame):
-        return frame.image.url if frame is not None and frame.image else ""
+    def img(frame, fallback):
+        if frame is not None and frame.image:
+            return frame.image.url
+        return static(fallback)
 
     cover = doc.cover_transform or {"x": 0, "y": 0, "scale": 1}
     pages = []
@@ -323,9 +341,9 @@ def build_view(doc, *, frozen, editable):
 
     pages.append({"no": 2, "title": "일기 실황", "items": [
         {"t": "text", "x": 0, "y": 0, "w": PAGE_W, "h": 70, "cls": "hdr", "f": S("일기 실황")},
-        {"t": "img", "x": 20, "y": 86, "w": 468, "h": 420, "src": img(ctx["sat"]), "alt": "위성 영상"},
+        {"t": "img", "x": 20, "y": 86, "w": 468, "h": 420, "src": img(ctx["sat"], VIRTUAL_SAT), "alt": "위성 영상"},
         {"t": "text", "x": 20, "y": 510, "w": 468, "h": 24, "cls": "cap", "f": F("p2.sat.cap")},
-        {"t": "img", "x": 508, "y": 86, "w": 432, "h": 420, "src": img(ctx["rad"]), "alt": "레이더 영상"},
+        {"t": "img", "x": 508, "y": 86, "w": 432, "h": 420, "src": img(ctx["rad"], VIRTUAL_RAD), "alt": "레이더 영상"},
         {"t": "text", "x": 508, "y": 510, "w": 432, "h": 24, "cls": "cap", "f": F("p2.rad.cap")},
         {"t": "text", "x": 20, "y": 542, "w": 920, "h": 48, "cls": "box", "f": F("p2.summary")},
     ]})
