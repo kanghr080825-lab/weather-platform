@@ -81,12 +81,13 @@ class SampleDataTests(BriefingBase):
         MissionProfile.objects.create(name="훈련비행", keywords="비행훈련")
         st = Station.objects.create(code="K-2", icao="RKTN", name="대구", lat=35.894, lon=128.659,
                                     runways="13,31", branch="AF", is_airbase=True)
-        valid = datetime(2026, 11, 25, 18, 0, tzinfo=kst).astimezone(ZoneInfo("UTC"))
+        # 날짜를 내일로 잡아 예보 시각이 항상 현재보다 뒤에 오도록 한다 (고정 날짜는 시간이 지나면 조회 구간에서 빠진다)
+        day = timezone.localdate() + timedelta(days=1)
+        valid = datetime(day.year, day.month, day.day, 18, 0, tzinfo=kst).astimezone(ZoneInfo("UTC"))
         ForecastPoint.objects.create(station=st, issue_time=valid - timedelta(hours=6), valid_time=valid,
                                      wind_dir=270, wind_speed_kt=8, visibility_m=9000, ceiling_ft=4000)
-        day = datetime(2026, 11, 25, tzinfo=kst).date()
-        Sch.objects.create(date=day, start=datetime(2026, 11, 25, 18, 6).time(),
-                           end=datetime(2026, 11, 25, 18, 30).time(), base=st, subject="테스트", airspace="TEST-SLOT")
+        Sch.objects.create(date=day, start=datetime(day.year, day.month, day.day, 18, 6).time(),
+                           end=datetime(day.year, day.month, day.day, 18, 30).time(), base=st, subject="테스트", airspace="TEST-SLOT")
         row = next(r for r in services.schedule_rows(day) if r["airspace"] == "TEST-SLOT")
         self.assertNotEqual(row["weather"], "자료 없음")
         self.assertIn("kt", row["weather"])
