@@ -75,7 +75,7 @@ def latest(request):
 
 @require_GET
 def historical(request, date):
-    if date not in {'2026-11-23', '2026-11-24', '2025-07-17'}:
+    if date not in {'2025-07-17'}:
         return JsonResponse({'status': 'unavailable'}, status=404)
     path = bridge().HERE/'history'/(date+'.json')
     if not path.exists():

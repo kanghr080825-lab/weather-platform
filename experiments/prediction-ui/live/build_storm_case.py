@@ -20,6 +20,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 
 
 def build(workspace):
+    raise RuntimeError("City target generation retired: use build_airport_case.py for the locked15airports")
     root = pathlib.Path(workspace)
     origin = dt.datetime(2025, 7, 17, 13, tzinfo=KST)
     names = {'254': '순창군', '247': '남원', '289': '산청', '285': '합천', '159': '부산'}

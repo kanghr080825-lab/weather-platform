@@ -110,14 +110,19 @@ def sounding_features(payload, observed, origin):
 
 
 def build_features(frame, surface, sounding, origin):
+    from airport_registry import BY_ID
     extra = {}
     timestamp = pd.Timestamp(origin).tz_localize(None)
     current = surface[surface.time == timestamp].set_index('STN')
-    if not set(frame.STN).issubset(current.index):
+    source_ids = frame.STN.map(lambda value: BY_ID.get(str(int(value)), {}).get('surface_aux_station', int(value)))
+    airport_frame = all(str(int(value)) in BY_ID for value in frame.STN)
+    if not airport_frame and not set(source_ids).issubset(current.index):
         raise ValueError('Current ASOS station observation missing')
+    if airport_frame:
+        extra['surface_aux_available'] = source_ids.isin(current.index).astype(float)
     for col in current:
         if col not in ['TM', 'time']:
-            extra[col] = frame.STN.map(current[col])
+            extra[col] = source_ids.map(current[col])
     for col, value in sounding.items():
         extra[col] = value
     extra['hour_sin'] = np.sin(2*np.pi*origin.hour/24); extra['hour_cos'] = np.cos(2*np.pi*origin.hour/24)

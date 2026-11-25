@@ -21,6 +21,7 @@ from plan1_runtime import rain_predict
 from observation_features import surface_table, clean_surface, sounding_features, build_features
 from map_observations import coordinates as map_coordinates, layer as observation_layer
 from map_observations import layers as observation_layers
+from airport_registry import sites as airport_sites, decorate as airport_result
 
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = pathlib.Path('live-output')
@@ -165,7 +166,7 @@ def run(request, now=None):
         raw = fetch('lightning', 'https://apihub.kma.go.kr/api/typ01/url/lgt_kma_nx1.php', {'tm1': begin.strftime('%Y%m%d%H%M'), 'tm2': end.strftime('%Y%m%d%H%M'), 'help': '0'}, 8*1024**2)
         (OUT/'raw'/f'lightning-{begin:%Y%m%d%H%M}.txt').write_bytes(raw)
         events.extend(lightning_events(raw, begin, end))
-    sites = json.loads((HERE/'stations.json').read_text())
+    sites = airport_sites()
     rings = np.load(HERE/'rings.npz')
     rows = []
     for station, coord in sites.items():
@@ -251,13 +252,13 @@ def run(request, now=None):
             'map_observations': map_data,
             'map_observations_by_horizon': observation_layers(events, surface, metadata, anchor, rain_map_status),
             'threshold_policy': 'Historical validation-F1 thresholds for overall50km only; experimental, not official alerts',
-            'limitations': ['Model trained on selected summer2025 cases, not validated for all seasons or arbitrary ten-minute origins.', 'Fixed August2025 reference station coordinates.', 'Actual latest input availability can lag the button click.']}
+            'limitations': ['Model trained on selected summer2025 cases, not validated for all seasons or arbitrary ten-minute origins.', 'Fixed15officialairportcoordinates; ground features use explicitly labelled nearby ASOS auxiliary observations.', 'Actual latest input availability can lag the button click.']}
     from horizon_extension import apply_extension
     result = apply_extension(result, frame)
     if historical:
         result['historical'] = True
         result['history_note'] = '당시 관측자료로 재계산한 과거 예측 · 실제 당시 발행 예보가 아닙니다.'
-    return result
+    return airport_result(result, frame)
 
 
 def main():

@@ -16,6 +16,7 @@ KST = dt.timezone(dt.timedelta(hours=9))
 
 
 def build(root):
+    raise RuntimeError("Legacy city replay generation retired: targets are fixed to15airports")
     destination = HERE.parent/'history'; destination.mkdir(exist_ok=True)
     base, rain, lightning = [joblib.load(HERE/name) for name in ['rain-observations.joblib', 'rain-radar-correction.joblib', 'model.joblib']]
     for day in ['2026-11-23', '2026-11-24']:

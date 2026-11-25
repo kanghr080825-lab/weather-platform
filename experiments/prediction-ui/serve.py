@@ -26,6 +26,7 @@ LOCK = threading.Lock()
 CACHE = HERE/'.live-cache'
 LATEST_CHECK = 0
 RESULT_MAX_BYTES = 16*1024**2
+TARGET_REGISTRY_VERSION = "airports-15-v1"
 
 
 class BridgeError(Exception):
@@ -153,11 +154,19 @@ def execute(job_id):
         update(job_id, status='error', message=str(exc) if isinstance(exc, BridgeError) else f'연결 처리 실패: {type(exc).__name__}')
 
 
+def cached_airport_result(path):
+    if path.exists():
+        result = json.loads(path.read_text(encoding='utf-8'))
+        if result.get('target_registry_version') == TARGET_REGISTRY_VERSION:
+            return result
+    return {'status': 'unavailable', 'message': '고정된15개 공항의 최신 예측을 준비 중입니다.'}
+
+
 def latest_result():
     global LATEST_CHECK
     path = CACHE/'latest-result.json'
     if time.time()-LATEST_CHECK < 120:
-        return json.loads(path.read_text(encoding='utf-8')) if path.exists() else {'status': 'unavailable'}
+        return cached_airport_result(path)
     LATEST_CHECK = time.time()
     try:
         token = github_token()
@@ -174,7 +183,7 @@ def latest_result():
                 if info.file_size > RESULT_MAX_BYTES:
                     continue
                 result = json.loads(archive.read(info))
-            if result.get('status') == 'success' and result.get('model_plan') == 'plan1':
+            if result.get('status') == 'success' and result.get('model_plan') == 'plan1' and result.get('target_registry_version') == TARGET_REGISTRY_VERSION:
                 CACHE.mkdir(exist_ok=True)
                 temporary = CACHE/('latest-'+uuid.uuid4().hex+'.tmp')
                 temporary.write_text(json.dumps(result, ensure_ascii=False), encoding='utf-8')
@@ -184,7 +193,7 @@ def latest_result():
         error = str(exc) if isinstance(exc, BridgeError) else type(exc).__name__
         if not path.exists():
             return {'status': 'unavailable', 'message': '최신 예측 조회 실패: '+error}
-    return json.loads(path.read_text(encoding='utf-8')) if path.exists() else {'status': 'unavailable', 'message': '자동 수집 결과가 아직 없거나 서버 연결 설정이 필요합니다.'}
+    return cached_airport_result(path)
 
 
 def clean_expired():
