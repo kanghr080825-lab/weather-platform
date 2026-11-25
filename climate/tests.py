@@ -3,7 +3,7 @@ from datetime import date
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from core.models import Branch, Classification, Role, Station, UserProfile
@@ -121,6 +121,7 @@ class ClimateViewTests(ClimateFixtureMixin, TestCase):
         UserProfile.objects.create(user=self.user, role=Role.FORECASTER, clearance=Classification.RESTRICTED)
         self.client.force_login(self.user)
 
+    @override_settings(DEMO_AUTO_LOGIN=False)
     def test_login_required(self):
         self.client.logout()
         for name in PAGES:

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -165,6 +165,7 @@ class EndToEndTests(TestCase):
                                          visibility_m=2000 if h < 2 else 8000, wind_dir=60, wind_speed_kt=3)
         self.user = make_user("fc", Role.FORECASTER)
 
+    @override_settings(DEMO_AUTO_LOGIN=False)
     def test_login_required(self):
         self.assertEqual(self.client.get(reverse("core:home")).status_code, 302)
 

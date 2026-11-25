@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 
@@ -17,6 +17,7 @@ class LightningPageTests(TestCase):
         self.client.force_login(self.user)
         self.bridge = SimpleNamespace(HERE=pathlib.Path(settings.BASE_DIR)/'experiments'/'prediction-ui', LOCK=threading.Lock(), JOBS={}, execute=lambda job: None)
 
+    @override_settings(DEMO_AUTO_LOGIN=False)
     def test_login_required(self):
         self.client.logout()
         response = self.client.get(reverse('core:planned', args=['lightning']))

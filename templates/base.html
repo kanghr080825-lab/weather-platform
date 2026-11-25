@@ -66,7 +66,7 @@ try { var t = localStorage.getItem("wx-theme"); if (t === "dark" || t === "light
         <span class="badge role-{{ profile.role }}">{{ profile.get_role_display }}</span>
         <span>{{ user.first_name|default:user.username }}</span>
         <span class="muted">취급 {{ profile.get_clearance_display }}</span>
-        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn">로그아웃</button></form>
+        {% if not DEMO_AUTO_LOGIN %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn">로그아웃</button></form>{% endif %}
       </div>
       {% endif %}
     </div>

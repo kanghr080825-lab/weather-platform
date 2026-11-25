@@ -128,6 +128,10 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "core:home"
 LOGOUT_REDIRECT_URL = "login"
 
+# 시연 모드: 로그인 화면 없이 시연 계정으로 자동 로그인 (끄려면 DEMO_AUTO_LOGIN=0)
+DEMO_AUTO_LOGIN = os.environ.get("DEMO_AUTO_LOGIN", "1") == "1"
+DEMO_AUTO_LOGIN_USER = os.environ.get("DEMO_AUTO_LOGIN_USER", "forecaster")
+
 # ---- 보안 (설계서 9장) ----
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_AGE = 60 * 60 * 8

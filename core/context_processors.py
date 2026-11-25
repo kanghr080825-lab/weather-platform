@@ -98,4 +98,5 @@ def platform(request):
         "UI_MODES": [(key, m["label"]) for key, m in MODES.items()],
         "MENU": menus[mode][0],
         "profile": get_profile(getattr(request, "user", None)),
+        "DEMO_AUTO_LOGIN": getattr(settings, "DEMO_AUTO_LOGIN", False),
     }
