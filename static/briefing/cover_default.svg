@@ -1,19 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" preserveAspectRatio="xMidYMid slice">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0b2f6b"/>
-      <stop offset="1" stop-color="#3f8fd8"/>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b5fc1"/>
+      <stop offset=".55" stop-color="#2f7de1"/>
+      <stop offset="1" stop-color="#7bb8f6"/>
     </linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff6cf" stop-opacity=".95"/>
+      <stop offset=".45" stop-color="#ffe28a" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ffe28a" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <rect width="960" height="600" fill="url(#bg)"/>
-  <circle cx="800" cy="110" r="190" fill="#ffffff" fill-opacity=".07"/>
-  <circle cx="160" cy="520" r="260" fill="#ffffff" fill-opacity=".05"/>
-  <g stroke="#ffffff" stroke-opacity=".14" stroke-width="1.5" fill="none">
-    <path d="M0 420 L960 330"/>
-    <path d="M0 470 L960 380"/>
-    <path d="M0 520 L960 430"/>
-    <path d="M240 600 L520 330"/>
-    <path d="M480 600 L600 330"/>
-    <path d="M720 600 L680 330"/>
+  <rect width="960" height="600" fill="url(#sky)"/>
+  <circle cx="800" cy="120" r="170" fill="url(#sun)"/>
+  <circle cx="800" cy="120" r="46" fill="#fff8dc" fill-opacity=".9"/>
+  <g fill="#ffffff">
+    <g fill-opacity=".22">
+      <ellipse cx="170" cy="120" rx="120" ry="34"/>
+      <ellipse cx="240" cy="98" rx="70" ry="40"/>
+      <ellipse cx="120" cy="104" rx="56" ry="30"/>
+    </g>
+    <g fill-opacity=".16">
+      <ellipse cx="150" cy="330" rx="130" ry="32"/>
+      <ellipse cx="200" cy="308" rx="72" ry="38"/>
+    </g>
+    <g fill-opacity=".95">
+      <path d="M0 520 C 120 470 220 500 320 480 C 430 458 520 500 640 478 C 760 456 860 492 960 470 L960 600 L0 600 Z" fill-opacity=".18"/>
+      <path d="M0 560 C 140 520 260 548 380 530 C 500 512 600 552 720 534 C 820 520 900 540 960 528 L960 600 L0 600 Z" fill-opacity=".28"/>
+    </g>
   </g>
 </svg>

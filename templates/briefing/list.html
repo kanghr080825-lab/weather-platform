@@ -1,32 +1,33 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}일일 기상 브리핑 · {{ PLATFORM_NAME }}{% endblock %}
 {% block heading %}일일 기상 브리핑{% endblock %}
 {% block sub %}5쪽 정형 브리핑 · DB 자동 초안 · 칸 편집 · 그리기 · 배경 업로드 · 예보관 승인·배포{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/briefing.css' %}?v=20261125nw">{% endblock %}
 {% block content %}
-<div class="card">
+<section class="bfl-hero" aria-label="오늘 브리핑">
+  <div>
+    <h2>{{ today|date:"n월 j일" }} ({{ today|date:"D" }}) 브리핑</h2>
+    <p>{% if can_create %}칸 값은 DB에서 즉시 채워집니다. 표지 · 일기 실황 · 기상 예보 · 임무 영향 · 주간 예보 5쪽으로 구성됩니다.{% else %}브리핑 생성·편집·승인·배포는 예보관만 할 수 있습니다. 작성된 브리핑은 열람할 수 있습니다.{% endif %}</p>
+  </div>
   {% if can_create %}
   <form method="post" action="{% url 'briefing:create' %}">{% csrf_token %}
     <button class="btn primary">{% if has_today %}오늘 브리핑 열기{% else %}오늘 브리핑 초안 만들기{% endif %}</button>
-    <span class="muted small">기준일 {{ today|date:"Y.m.d" }} · 칸 값은 DB에서 즉시 채워집니다.</span>
   </form>
-  {% else %}
-  <p class="muted small">브리핑 생성·편집·승인·배포는 예보관만 할 수 있습니다. 작성된 브리핑은 열람할 수 있습니다.</p>
   {% endif %}
-</div>
-<div class="table-scroll">
-<table class="grid-table small">
-  <tr><th>기준일</th><th>제목</th><th>상태</th><th>버전</th><th>마지막 수정</th></tr>
+</section>
+
+{% if docs %}
+<div class="bfl-grid">
   {% for d in docs %}
-  <tr>
-    <td><a href="{% url 'briefing:editor' d.pk %}">{{ d.date|date:"Y-m-d" }}</a></td>
-    <td>{{ d.draft.title }}</td>
-    <td><span class="pill st-{{ d.draft.status }}">{{ d.draft.get_status_display }}</span></td>
-    <td>v{{ d.draft.version }}</td>
-    <td>{{ d.updated_at|date:"m-d H:i" }}</td>
-  </tr>
-  {% empty %}
-  <tr><td colspan="5" class="muted">아직 브리핑이 없습니다.</td></tr>
+  <a class="bfl-card" href="{% url 'briefing:editor' d.pk %}">
+    <span class="d">{{ d.date|date:"Y.m.d" }} ({{ d.date|date:"D" }})</span>
+    <span class="t">{{ d.draft.title }}</span>
+    <span class="m"><span class="pill st-{{ d.draft.status }}">{{ d.draft.get_status_display }}</span> v{{ d.draft.version }} · 수정 {{ d.updated_at|date:"m-d H:i" }}</span>
+  </a>
   {% endfor %}
-</table>
 </div>
+{% else %}
+<div class="bfl-empty">아직 브리핑이 없습니다.{% if can_create %} 위의 버튼으로 오늘 브리핑 초안을 만들어 보세요.{% endif %}</div>
+{% endif %}
 {% endblock %}
