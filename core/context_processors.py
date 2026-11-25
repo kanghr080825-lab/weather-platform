@@ -20,7 +20,8 @@ MODES = {
                                    ("낙뢰예측모델", "forecasts:lightning", ()),
                                    ("유사일기도모델", "core:planned", ("analog-chart",))]),
             ("기상통계", "stats", [("조건별통계", "climate:conditional", ()), ("기온분석", "climate:temperature", ()),
-                                 ("강수량 분석", "climate:precipitation", ()), ("다중지점 통계", "climate:multi", ())]),
+                                 ("강수량 분석", "climate:precipitation", ()), ("다중지점 통계", "climate:multi", ()),
+                                 ("기후 분석", "operations:opwx_climate", ())]),
             ("AI기상비서", "ai", [("기상지식", "knowledge:search", ()),
                                      ("브리핑도우미", "briefing:list", ())]),
         ],
@@ -28,7 +29,7 @@ MODES = {
     "ops": {
         "label": "작전기상",
         "menu": [
-            ("비행작전", "plane", [("AMOS", "observations:amos", ()), ("작전영향평가", "operations:impact", ())]),
+            ("비행작전", "plane", [("비행기지 작전기상", "operations:opwx", ()), ("AMOS", "observations:amos", ()), ("작전영향평가", "operations:impact", ())]),
             ("조도정보", "sun", [("조도정보", "operations:sun", ())]),
             ("해외공수임무", "globe", [("해외공수임무", "core:planned", ("airlift",))]),
             ("FIRE CODE", "fire", [("FIRE CODE", "core:planned", ("fire-code",))]),
@@ -97,4 +98,5 @@ def platform(request):
         "UI_MODES": [(key, m["label"]) for key, m in MODES.items()],
         "MENU": menus[mode][0],
         "profile": get_profile(getattr(request, "user", None)),
+        "DEMO_AUTO_LOGIN": getattr(settings, "DEMO_AUTO_LOGIN", False),
     }

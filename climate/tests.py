@@ -3,7 +3,7 @@ from datetime import date
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from core.models import Branch, Classification, Role, Station, UserProfile
@@ -121,6 +121,7 @@ class ClimateViewTests(ClimateFixtureMixin, TestCase):
         UserProfile.objects.create(user=self.user, role=Role.FORECASTER, clearance=Classification.RESTRICTED)
         self.client.force_login(self.user)
 
+    @override_settings(DEMO_AUTO_LOGIN=False)
     def test_login_required(self):
         self.client.logout()
         for name in PAGES:
@@ -138,7 +139,7 @@ class ClimateViewTests(ClimateFixtureMixin, TestCase):
     def test_menu_has_climate_group(self):
         r = self.client.get(reverse("climate:conditional"))
         groups = {g["title"]: [link["label"] for link in g["links"]] for g in r.context["MENU"]}
-        self.assertEqual(groups["기상통계"], ["조건별통계", "기온분석", "강수량 분석", "다중지점 통계"])
+        self.assertEqual(groups["기상통계"], ["조건별통계", "기온분석", "강수량 분석", "다중지점 통계", "기후 분석"])
 
     def test_conditional_result_and_csv(self):
         params = {"stations": "KMA-108", "item1": "ta_max", "op1": "ge", "val1": "33"}

@@ -59,7 +59,12 @@
     activePage = no;
     const label = $("bfPageNo");
     if (label) label.textContent = no;
+    deck.querySelectorAll(".slide-wrap").forEach((w) => w.classList.toggle("active", +w.dataset.page === no));
+    document.querySelectorAll(".bf-chip[data-page]").forEach((c) => c.classList.toggle("on", +c.dataset.page === no));
   }
+  document.querySelectorAll(".bf-chip[data-page]").forEach((c) => {
+    c.addEventListener("click", () => setActive(+c.dataset.page));
+  });
   deck.querySelectorAll(".slide-wrap").forEach((w) => {
     w.addEventListener("pointerdown", () => setActive(+w.dataset.page));
   });

@@ -117,14 +117,20 @@ STORAGES = {
 SERVE_MEDIA = DEBUG or os.environ.get("DJANGO_SERVE_MEDIA", "0") == "1"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
-# 기상위성 원자료 폴더(GK2A 파일명 규칙). 비워 두면 seed_demo 가 합성 위성 영상을 만든다.
-SAT_DATA_DIR = os.environ.get("SAT_DATA_DIR", "")
+# 기상위성 원자료 폴더(GK2A 파일명 규칙). 환경변수가 없으면 저장소의 sample_data/gk2a (기상청 천리안2A 실제 영상 17장)를 쓴다.
+# 둘 다 없으면 seed_demo 가 합성 위성 영상을 만든다.
+_GK2A_SAMPLE = BASE_DIR / "sample_data" / "gk2a"
+SAT_DATA_DIR = os.environ.get("SAT_DATA_DIR", str(_GK2A_SAMPLE) if _GK2A_SAMPLE.is_dir() else "")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "core:home"
 LOGOUT_REDIRECT_URL = "login"
+
+# 시연 모드: 로그인 화면 없이 시연 계정으로 자동 로그인 (끄려면 DEMO_AUTO_LOGIN=0)
+DEMO_AUTO_LOGIN = os.environ.get("DEMO_AUTO_LOGIN", "1") == "1"
+DEMO_AUTO_LOGIN_USER = os.environ.get("DEMO_AUTO_LOGIN_USER", "forecaster")
 
 # ---- 보안 (설계서 9장) ----
 SESSION_COOKIE_HTTPONLY = True
@@ -146,6 +152,9 @@ PLATFORM = {
     "NAME": "지능형 전군 통합 기상지원 플랫폼",
     # template: LLM 없이 근거 기반 정형 답변 / openai_compatible: 국방망 내부 추론서버(vLLM 등)
     "LLM_BACKEND": os.environ.get("LLM_BACKEND", "template"),
+    # 작전기상 › 비행기지 작전기상: rokaf-opwx 대시보드 주소. 비우면 '이 서버와 같은 호스트:OPWX_PORT' 로 연결
+    "OPWX_URL": os.environ.get("OPWX_URL", ""),
+    "OPWX_PORT": int(os.environ.get("OPWX_PORT", "8010")),
     "LLM_ENDPOINT": os.environ.get("LLM_ENDPOINT", ""),
     "LLM_MODEL": os.environ.get("LLM_MODEL", ""),
     "LLM_TIMEOUT": int(os.environ.get("LLM_TIMEOUT", "30")),

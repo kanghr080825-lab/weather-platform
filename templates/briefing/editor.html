@@ -3,10 +3,25 @@
 {% block title %}{{ doc.draft.title }} · {{ PLATFORM_NAME }}{% endblock %}
 {% block heading %}일일 기상 브리핑 · {{ doc.date|date:"Y.m.d" }}{% endblock %}
 {% block sub %}<span class="pill st-{{ status }}">{{ doc.draft.get_status_display }}</span> · v{{ doc.draft.version }} · {% if editable %}편집 모드 — 칸을 눌러 고치고, 도구로 그리거나 배경을 바꿀 수 있습니다{% elif frozen %}검토·승인본 (읽기 전용){% else %}열람 전용 (편집은 예보관만){% endif %}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'css/briefing.css' %}?v=20261124b">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/briefing.css' %}?v=20261125nw">{% endblock %}
 {% block content %}
 {% csrf_token %}
 {{ base_map|safe }}
+
+<section class="bf-hero" aria-label="브리핑 요약">
+  <div>
+    <div class="bf-hero-kicker">일일 기상 브리핑 · {{ pages|length }}쪽</div>
+    <div class="bf-hero-date">{{ doc.date|date:"Y년 n월 j일" }} ({{ doc.date|date:"D" }})</div>
+  </div>
+  <div class="bf-hero-meta">
+    <span class="pill st-{{ status }}">{{ doc.draft.get_status_display }}</span>
+    <span class="tag">v{{ doc.draft.version }}</span>
+    <span class="tag">{% if editable %}편집 모드{% elif frozen %}검토·승인본{% else %}열람 전용{% endif %}</span>
+  </div>
+  <nav class="bf-chips" aria-label="쪽 바로가기">
+    {% for page in pages %}<a class="bf-chip{% if forloop.first %} on{% endif %}" href="#bf-p{{ page.no }}" data-page="{{ page.no }}"><b>{{ page.no }}</b>{{ page.title }}</a>{% endfor %}
+  </nav>
+</section>
 
 {% if editable %}
 <div class="bf-bar" id="bfBar" role="toolbar" aria-label="편집 도구">
@@ -68,7 +83,9 @@
 
 <div class="bf-deck" id="bfDeck">
 {% for page in pages %}
-  <section class="slide-wrap" data-page="{{ page.no }}" aria-label="{{ page.no }}쪽 {{ page.title }}">
+  <section class="slide-wrap{% if forloop.first %} active{% endif %}" id="bf-p{{ page.no }}" data-page="{{ page.no }}" aria-label="{{ page.no }}쪽 {{ page.title }}">
+   <div class="slide-col">
+    <header class="slide-label"><span class="no">{{ page.no }}</span>{{ page.title }}<span class="sub">{{ doc.date|date:"Y.m.d" }}</span></header>
     <div class="slide">
       <div class="slide-inner">
         {% for item in page.items %}
@@ -97,10 +114,11 @@
         <svg class="draw" viewBox="0 0 {{ view.page_w }} {{ view.page_h }}" data-page="{{ page.no }}" role="presentation" aria-hidden="true"></svg>
       </div>
     </div>
+   </div>
   </section>
 {% endfor %}
 </div>
 {{ drawings|json_script:"bfDrawings" }}
 {{ meta|json_script:"bfMeta" }}
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/briefing.js' %}?v=20261124c"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/briefing.js' %}?v=20261125nw"></script>{% endblock %}
