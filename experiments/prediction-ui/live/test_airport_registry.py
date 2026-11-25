@@ -5,7 +5,7 @@ import unittest
 import joblib
 import numpy as np
 import pandas as pd
-from airport_registry import AIRPORTS, BY_ID, ICAOS, VERSION, decorate
+from airport_registry import AIRPORTS, BY_ID, ICAOS, VERSION, decorate, daily_rain_observation
 from observation_features import build_features
 from collect_predict import KST
 import datetime as dt
@@ -14,6 +14,22 @@ HERE = Path(__file__).resolve().parent
 
 
 class FixedAirports(unittest.TestCase):
+    def test_daily_rain_uses_same_origin_observation_and_preserves_missing(self):
+        frame = pd.DataFrame({'STN':[9001], 'time':[pd.Timestamp('2026-11-25 10:00')], 'RN_DAY':[12.3], 'surface_aux_available':[1.]})
+        self.assertEqual(daily_rain_observation(frame, '9001', '2026-11-25T01:00:00+00:00'), 12.3)
+        self.assertIsNone(daily_rain_observation(frame, '9001', '2026-11-25T11:00:00+09:00'))
+        for invalid in [np.nan, np.inf, -9.]:
+            frame['RN_DAY'] = invalid
+            self.assertIsNone(daily_rain_observation(frame, '9001', '2026-11-25T10:00:00+09:00'))
+        frame['RN_DAY'] = 0.
+        self.assertEqual(daily_rain_observation(frame, '9001', '2026-11-25T10:00:00+09:00'), 0.)
+        frame['surface_aux_available'] = 0.
+        self.assertIsNone(daily_rain_observation(frame, '9001', '2026-11-25T10:00:00+09:00'))
+        frame['surface_aux_available'] = 1.
+        frame['time'] = pd.Timestamp('2026-11-25 00:00')
+        frame['RN_DAY'] = 20.
+        self.assertEqual(daily_rain_observation(frame, '9001', '2026-11-25T00:00:00+09:00'), 0.)
+
     def test_exact_user_locked_airport_list_and_frontend_catalog(self):
         expected = {'RKSI','RKSS','RKPK','RKPC','RKTN','RKTU','RKJB','RKNY','RKJJ','RKPU','RKJY','RKPS','RKTH','RKJK','RKNW'}
         self.assertEqual(ICAOS, expected); self.assertEqual(len(AIRPORTS), 15)

@@ -1,5 +1,7 @@
 """User-locked set of 15 airport targets; ASOS inputs are auxiliary, not airport observations."""
 import json
+import math
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 VERSION = 'airports-15-v1'
@@ -19,6 +21,31 @@ def sites():
     return {a['id']: {'latitude': a['latitude'], 'longitude': a['longitude']} for a in AIRPORTS}
 
 
+def daily_rain_observation(features, station, reference):
+    """Same-origin ASOS day total, kept separate from forecast amounts."""
+    if features is None or not {'STN', 'time', 'RN_DAY'}.issubset(features.columns):
+        return None
+    rows = features[features.STN.eq(int(station))]
+    if len(rows) != 1:
+        return None
+    row = rows.iloc[0]
+    if 'surface_aux_available' in row and row.surface_aux_available != 1:
+        return None
+    try:
+        kst = timezone(timedelta(hours=9))
+        origin = datetime.fromisoformat(str(reference))
+        observed = datetime.fromisoformat(str(row['time']))
+        origin = (origin if origin.tzinfo else origin.replace(tzinfo=kst)).astimezone(kst)
+        observed = (observed if observed.tzinfo else observed.replace(tzinfo=kst)).astimezone(kst)
+        amount = float(row['RN_DAY'])
+        if origin != observed or not math.isfinite(amount) or amount < 0:
+            return None
+        # At exactly00:00 the new day's accumulation interval has zero length.
+        return 0.0 if origin.hour == origin.minute == origin.second == 0 else round(amount, 3)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
 def decorate(result, features=None):
     if set(result['forecasts']) != set(BY_ID):
         raise ValueError('Forecast targets must remain the15 fixed airports')
@@ -31,6 +58,8 @@ def decorate(result, features=None):
         forecast['surface_input_kind'] = 'nearby_asos_auxiliary_not_airport_observation'
         forecast['surface_aux_station'] = airport['surface_aux_station']
         forecast['surface_aux_distance_km'] = airport['surface_aux_distance_km']
+        forecast['rain_day_observed_mm'] = daily_rain_observation(features, key, forecast.get('time', result.get('prediction_time')))
+        forecast['rain_day_observation_kind'] = 'nearby_asos_auxiliary_not_airport_observation'
         if features is not None and 'surface_aux_available' in features:
             row = features[features.STN.eq(int(key))]
             forecast['surface_input_available'] = bool(row.surface_aux_available.iloc[0])
