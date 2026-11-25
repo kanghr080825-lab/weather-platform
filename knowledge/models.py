@@ -2,6 +2,8 @@ from django.db import models
 
 from core.models import Classification, QCFlag, Station
 
+REPOSITORY_PDF_SOURCE = "localLLM_data"
+
 
 class DocType(models.TextChoices):
     REGULATION = "regulation", "규정·지침"

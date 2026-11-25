@@ -8,9 +8,9 @@ from django.core.management.base import BaseCommand, CommandError
 from pypdf import PdfReader, PdfWriter
 
 from core.models import Classification
+from knowledge.models import REPOSITORY_PDF_SOURCE
 
 
-PDF_SOURCE = "localLLM_data"
 DOCUMENTS = {
     "고층기상관측지침(2026.1).pdf": (date(2026, 1, 1), 202),
     "예보업무규정(2025.6.13.).pdf": (date(2025, 6, 13), 43),
@@ -25,9 +25,7 @@ class Command(BaseCommand):
     help = "Restore the five approved PDFs from the repository into the deployment."
 
     def handle(self, *args, **options):
-        if settings.DEMO_AUTO_LOGIN:
-            raise CommandError("Disable demo auto-login before importing restricted PDFs.")
-        directory = Path(settings.BASE_DIR) / PDF_SOURCE
+        directory = Path(settings.BASE_DIR) / REPOSITORY_PDF_SOURCE
         for name, expected in [*SURFACE_PARTS, *((name, count) for name, (_, count) in DOCUMENTS.items())]:
             path = directory / name
             if not path.is_file() or len(PdfReader(path).pages) != expected:
@@ -46,5 +44,5 @@ class Command(BaseCommand):
     def import_pdf(self, path, published):
         call_command(
             "import_knowledge_pdfs", path, published=published,
-            classification=Classification.RESTRICTED, source=PDF_SOURCE,
+            classification=Classification.PUBLIC, source=REPOSITORY_PDF_SOURCE,
         )

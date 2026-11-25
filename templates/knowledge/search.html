@@ -6,8 +6,11 @@
   <input name="q" value="{{ q }}" placeholder="예: 복사안개 발생 조건" class="grow" maxlength="200">
   {% for val, label in type_choices %}<label><input type="checkbox" name="type" value="{{ val }}" {% if val in types %}checked{% endif %}> {{ label }}</label>{% endfor %}
   <button class="btn primary">검색</button>
-  {% if ai_enabled %}<button class="btn" name="ai" value="1">AI 답변</button>{% endif %}
+  {% if ai_enabled and document_login %}<button class="btn" name="ai" value="1">AI 답변</button>{% endif %}
 </form>
+{% if not document_login %}
+<p><a class="btn" href="{% url 'knowledge:login' %}?next={{ request.get_full_path|urlencode }}">PDF 검색과 AI 답변에 로그인</a></p>
+{% endif %}
 {% if ai_enabled and ai_cloudflare %}
 <p class="muted">AI 답변을 요청하면 질문과 전송이 승인된 문서의 근거 구절이 Cloudflare로 전송됩니다.</p>
 {% endif %}

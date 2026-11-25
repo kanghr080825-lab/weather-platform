@@ -5,7 +5,7 @@ from urllib.request import Request, urlopen
 import numpy as np
 from django.db.models import Q
 
-from .models import DataType, Document, IndexEntry
+from .models import DataType, Document, IndexEntry, REPOSITORY_PDF_SOURCE
 from .search import Hit
 
 
@@ -28,7 +28,7 @@ def allowed_documents(clearance):
         ]
         filters = Q(pk__in=ids)
         if os.environ.get("KNOWLEDGE_RESTORE_REPO_PDFS", "1") == "1":
-            filters |= Q(source="localLLM_data")
+            filters |= Q(source=REPOSITORY_PDF_SOURCE)
         docs = docs.filter(filters)
     return docs
 

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import IndexEntry
+from .models import IndexEntry, REPOSITORY_PDF_SOURCE
 
 # 문서에 숨겨진 지시문(프롬프트 인젝션) 의심 패턴 — 색인 단계에서 차단 (설계서 9장 AI 보안)
 INJECTION_PATTERNS = [
@@ -57,8 +57,11 @@ class Hit:
 class BM25Store:
     k1, b = 1.4, 0.75
 
-    def search(self, query, *, clearance=0, data_types=None, station=None, since=None, k=5, recency_weight=0.1):
+    def search(self, query, *, clearance=0, data_types=None, station=None, since=None, k=5,
+               recency_weight=0.1, include_repository_pdfs=False):
         qs = IndexEntry.objects.filter(classification__lte=clearance, blocked=False)
+        if not include_repository_pdfs:
+            qs = qs.exclude(source_model="knowledge.Document", source=REPOSITORY_PDF_SOURCE)
         if data_types:
             qs = qs.filter(data_type__in=data_types)
         if station is not None:
