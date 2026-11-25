@@ -1,0 +1,6 @@
+/* AI기상모델(GraphCast) 영역 예보도 */
+.gc-canvas-wrap { overflow-x: auto; margin: 6px 0; }
+#gcCanvas { display: block; max-width: 100%; border: 1px solid var(--line, #d6dee8); background: #f4f6f9; }
+.gc-legend { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.gc-bar { flex: 1; max-width: 360px; height: 12px; border: 1px solid var(--line, #d6dee8); border-radius: 3px; }
+.gc-hi { white-space: nowrap; }

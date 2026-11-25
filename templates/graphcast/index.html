@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load static %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/graphcast.css' %}?v=20261125a">{% endblock %}
+{% block heading %}AI기상모델 · GraphCast{% endblock %}
+{% block sub %}미국 NOAA 공개 자료 (GraphCast 계열){% if init_kst %} · 초기 {{ run.init_time|date:"m/d H" }}시 UTC ({{ init_kst|date:"m/d H" }}시 KST){% endif %}{% endblock %}
+{% block content %}
+<div class="card">
+  <p class="small">{{ status_text }}</p>
+  <p class="muted small">원천: NOAA 공개 버킷 GRAP_v100_GFS (GraphCast, GFS 초기장), 하루 2회 갱신. 원천 0.25° 격자를 0.5° 로 줄여 동아시아(중국 동부·한반도·일본) 영역을 표출합니다. 원천 목록에 CC0 와 CC BY-NC-SA 4.0 이 함께 적혀 있어 사용 범위 확인이 필요합니다.</p>
+</div>
+
+
+<div class="card" id="gcMap" data-url="{% url 'graphcast:field' %}" data-coast="{% static 'data/east_asia_coast.json' %}">
+  <h3>영역 예보도</h3>
+  <div class="filters">
+    <label>항목 <select id="gcVar">{% for key, label in var_choices %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+    <label>예보시각 <select id="gcLead">{% for c in lead_choices %}<option value="{{ c.h }}" {% if c.h == default_lead %}selected{% endif %}>{{ c.label }}</option>{% endfor %}</select></label>
+  </div>
+  <div class="gc-canvas-wrap"><canvas id="gcCanvas" aria-label="영역 예보도"></canvas></div>
+  <div id="gcLegend" class="gc-legend small"></div>
+  <p id="gcInfo" class="muted small">항목과 예보시각을 고르면 영역도가 바뀝니다. 흰 점은 기상관측 지점입니다(한반도·북한). 해안선: Natural Earth 1:50m (퍼블릭 도메인).</p>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/graphcast.js' %}?v=20261125a"></script>{% endblock %}

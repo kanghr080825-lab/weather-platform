@@ -16,7 +16,7 @@ MODES = {
                                        ("공군관측(리스트)", "observations:current_af", ()),
                                        ("AMOS", "observations:amos", ())]),
             ("위성/레이다", "satellite", [("기상위성", "imagery:satellite", ()), ("레이다", "imagery:radar", ())]),
-            ("기상모델", "model", [("수치예보모델", "forecasts:nwp", ()), ("AI기상모델", "core:planned", ("ai-model",)),
+            ("기상모델", "model", [("수치예보모델", "forecasts:nwp", ()), ("AI기상모델", "graphcast:index", ()),
                                    ("낙뢰예측모델", "forecasts:lightning", ()),
                                    ("유사일기도모델", "core:planned", ("analog-chart",))]),
             ("기상통계", "stats", [("조건별통계", "climate:conditional", ()), ("기온분석", "climate:temperature", ()),
@@ -39,9 +39,6 @@ MODES = {
 
 # 아직 화면이 없는 신규 메뉴의 안내 문구 (core:planned)
 PLANNED = {
-    "ai-model": ("AI기상모델", "기상모델",
-                 "AI 기반 기상예측모델 결과를 수치예보모델과 같은 지점 시계열·영역 표출 형식으로 제공합니다.",
-                 ["수치예보모델 화면", "지점 시계열(메테오그램)"]),
     "analog-chart": ("유사일기도모델", "기상모델",
                      "현재 일기도 배치와 비슷한 과거 일기도를 찾아 당시 실황·예보와 함께 보여줍니다.",
                      ["기상지식", "수치예보모델 화면"]),

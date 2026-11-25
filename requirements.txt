@@ -3,6 +3,9 @@ numpy>=1.26
 Pillow>=10
 gunicorn>=22        # 운영 WSGI 서버 (Render 배포)
 whitenoise>=6.7     # 운영 모드 정적 파일 제공
+h5py>=3.10          # AI기상모델: GraphCast netCDF(HDF5) 부분 읽기
+fsspec>=2024.6      # AI기상모델: 공개 버킷 HTTP 부분 읽기
+aiohttp>=3.9        # fsspec 의 HTTP 연결
 # 운영 전환 시 (설계서 10장)
 # psycopg[binary]      # PostgreSQL
 # pgvector             # 벡터 검색

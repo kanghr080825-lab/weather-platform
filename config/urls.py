@@ -19,6 +19,7 @@ urlpatterns = [
     path("review/", include("review.urls")),
     path("climate/", include("climate.urls")),
     path("briefing/", include("briefing.urls")),
+    path("graphcast/", include("graphcast.urls")),
 ]
 
 if settings.DEBUG:
