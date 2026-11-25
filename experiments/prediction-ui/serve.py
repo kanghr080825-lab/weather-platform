@@ -19,7 +19,7 @@ import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = 'kanghr080825-lab/weather-platform'
-BRANCH = 'codex/lightning-homepage-integration-20261124'
+BRANCH = 'main'
 REQUEST_PATH = 'experiments/prediction-ui/live/request.json'
 JOBS = {}
 LOCK = threading.Lock()
@@ -179,8 +179,10 @@ def latest_result():
                 temporary.write_text(json.dumps(result, ensure_ascii=False), encoding='utf-8')
                 temporary.replace(path)
                 return result
-    except Exception:
-        pass
+    except Exception as exc:
+        error = str(exc) if isinstance(exc, BridgeError) else type(exc).__name__
+        if not path.exists():
+            return {'status': 'unavailable', 'message': '최신 예측 조회 실패: '+error}
     return json.loads(path.read_text(encoding='utf-8')) if path.exists() else {'status': 'unavailable', 'message': '자동 수집 결과가 아직 없거나 서버 연결 설정이 필요합니다.'}
 
 

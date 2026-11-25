@@ -25,7 +25,7 @@ def labels(data, hours, band):
         keys = pd.MultiIndex.from_arrays([data.STN, data.time+pd.Timedelta(hours=k)])
         parts.append(indexed[f'y6_60m_{band}'].reindex(keys).to_numpy())
     values = np.column_stack(parts)
-    return np.where(np.isfinite(values).all(axis=1), np.nanmax(values, axis=1), np.nan)
+    return np.where(np.isfinite(values).all(axis=1), np.max(values, axis=1), np.nan)
 
 
 def train():

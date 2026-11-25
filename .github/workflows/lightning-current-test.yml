@@ -2,7 +2,7 @@
 name: Current lightning prediction test
 on:
   push:
-    branches: [codex/lightning-homepage-integration-20261124]
+    branches: [main]
     paths: [experiments/prediction-ui/live/request.json]
 permissions:
   contents: read

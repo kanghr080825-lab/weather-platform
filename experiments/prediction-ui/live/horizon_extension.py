@@ -22,6 +22,13 @@ def apply_extension(result, frame):
         p = head['model'].predict_proba(x)[:, 1]
         p = head['calibrator'].predict_proba(logit(np.clip(p, 1e-5, 1-1e-5)).reshape(-1, 1))[:, 1]
         scores[target] = p
+    rain_probability = rain_amount = None
+    if 'rain30' in model:
+        rain = model['rain30']
+        rx = frame[rain['features']].to_numpy(dtype='float32')
+        rp = rain['classifier'].predict_proba(rx)[:, 1]
+        rain_probability = rain['calibrator'].predict_proba(logit(np.clip(rp, 1e-5, 1-1e-5)).reshape(-1, 1))[:, 1]
+        rain_amount = np.maximum(0., rain['regressor'].predict(rx))
     bands = ['0_30km', '30_50km', 'within50km']
     for i, station in enumerate(frame.STN):
         f = result['forecasts'][str(int(station))]
@@ -38,7 +45,14 @@ def apply_extension(result, frame):
                 f[f'probability_{minutes}m_{b}'] = min(1., v)
             threshold = model['heads'][f'{minutes}m_within50km']['threshold']
             f[f'occurrence_{minutes}m_within50km'] = bool(p[2] >= threshold)
+        if 'rain30' in model:
+            rp = float(rain_probability[i]); ra = float(rain_amount[i])
+            f['rain_probability_30m'] = min(rp, f['rain_probability_60m'])
+            f['rain_amount_mm_30m'] = min(ra, f['rain_amount_mm_60m'])
+            f['rain_occurrence_30m'] = bool(f['rain_probability_30m'] >= rain['threshold'])
         f['horizon_extension_version'] = model['version']
-    result['supported_horizons'] = {'rain': [60, 120, 240], 'lightning': [30, 60, 120, 240]}
+    result['supported_horizons'] = {'rain': ([30, 60, 120, 240] if 'rain30' in model else [60, 120, 240]), 'lightning': [30, 60, 120, 240]}
+    if 'rain30' in model:
+        result['rain_target'] = 'Measured AWS30min rain plus existing1/2/4h Plan1; experimental'
     result['extension_version'] = model['version']
     return result

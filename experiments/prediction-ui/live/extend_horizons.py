@@ -9,7 +9,7 @@ import collect_predict as c
 def main():
     root = pathlib.Path('horizon-output'); root.mkdir(exist_ok=True)
     history = c.HERE.parent/'history'; history.mkdir(exist_ok=True)
-    for date in ['2026-11-23', '2026-11-24', 'latest']:
+    for date in ['latest']:
         out = root/date; out.mkdir(exist_ok=True); (out/'raw').mkdir(exist_ok=True)
         c.OUT = out; c.LEDGER.clear()
         when = dt.datetime.now(c.KST) if date == 'latest' else dt.datetime.fromisoformat(date+'T12:00:00+09:00')
