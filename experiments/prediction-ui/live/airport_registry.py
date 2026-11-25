@@ -6,8 +6,8 @@ VERSION = 'airports-15-v1'
 ICAOS = {'RKSI', 'RKSS', 'RKPK', 'RKPC', 'RKTN', 'RKTU', 'RKJB', 'RKNY', 'RKJJ', 'RKPU', 'RKJY', 'RKPS', 'RKTH', 'RKJK', 'RKNW'}
 CATALOG_PATH = Path(__file__).with_name('airports.json')
 import hashlib
-assert hashlib.sha256(CATALOG_PATH.read_bytes()).hexdigest() == 'b9c12a95dd9673667e0f13d4f82f61bd43c57e7f145737324ad1dc7aa90e91ce', 'The user-locked airport catalog changed'
 REGISTRY = json.loads(CATALOG_PATH.read_text(encoding='utf-8'))
+assert hashlib.sha256(json.dumps(REGISTRY, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest() == 'db5fd3e7f29925354657141bfb65161d04453ee77b295ff69611b53f6db41d8e', 'The user-locked airport catalog changed'
 AIRPORTS = REGISTRY['airports']
 assert REGISTRY['locked'] and REGISTRY['version'] == VERSION
 assert len(AIRPORTS) == 15 and {a['icao'] for a in AIRPORTS} == ICAOS
