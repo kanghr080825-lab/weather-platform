@@ -2,7 +2,6 @@ Django>=5.2,<7
 numpy>=1.26
 Pillow>=10
 pypdf>=6,<7
-google-auth[requests]>=2.40,<3
 gunicorn>=22        # 운영 WSGI 서버 (Render 배포)
 whitenoise>=6.7     # 운영 모드 정적 파일 제공
 h5py>=3.10          # AI기상모델: GraphCast netCDF(HDF5) 부분 읽기

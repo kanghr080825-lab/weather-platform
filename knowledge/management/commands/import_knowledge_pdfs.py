@@ -20,7 +20,6 @@ class Command(BaseCommand):
         parser.add_argument("pdf", type=Path)
         parser.add_argument("--published", required=True, type=date.fromisoformat)
         parser.add_argument("--classification", type=int, choices=Classification.values, required=True)
-        parser.add_argument("--drive-id")
 
     def handle(self, *args, **options):
         path = options["pdf"]
@@ -44,21 +43,13 @@ class Command(BaseCommand):
         stored_name = None
         doc = None
         previous_name = None
-        source = f"drive:{options['drive_id']}" if options["drive_id"] else None
         try:
             with transaction.atomic():
-                candidates = Document.objects.select_for_update().filter(doc_type=DocType.REGULATION)
-                if source:
-                    candidates = candidates.filter(source=source)
-                else:
-                    candidates = candidates.filter(title=path.stem, published_at=published)
-                doc = candidates.order_by("pk").first()
+                doc = Document.objects.select_for_update().filter(
+                    title=path.stem, doc_type=DocType.REGULATION, published_at=published,
+                ).order_by("pk").first()
                 if doc is None:
                     doc = Document(title=path.stem, doc_type=DocType.REGULATION, published_at=published)
-                if source:
-                    doc.source = source
-                    doc.title = path.stem
-                    doc.published_at = published
                 previous_name = doc.attachment.name
                 doc.classification = options["classification"]
                 doc.body = "\f" + "\f".join(pages)
