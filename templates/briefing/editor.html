@@ -3,20 +3,18 @@
 {% block title %}{{ doc.draft.title }} · {{ PLATFORM_NAME }}{% endblock %}
 {% block heading %}일일 기상 브리핑 · {{ doc.date|date:"Y.m.d" }}{% endblock %}
 {% block sub %}<span class="pill st-{{ status }}">{{ doc.draft.get_status_display }}</span> · v{{ doc.draft.version }} · {% if editable %}편집 모드 — 칸을 눌러 고치고, 도구로 그리거나 배경을 바꿀 수 있습니다{% elif frozen %}검토·승인본 (읽기 전용){% else %}열람 전용 (편집은 예보관만){% endif %}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'css/briefing.css' %}?v=20261125nw">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/briefing.css' %}?v=20261125pf">{% endblock %}
 {% block content %}
 {% csrf_token %}
 {{ base_map|safe }}
 
 <section class="bf-hero" aria-label="브리핑 요약">
-  <div>
-    <div class="bf-hero-kicker">일일 기상 브리핑 · {{ pages|length }}쪽</div>
-    <div class="bf-hero-date">{{ doc.date|date:"Y년 n월 j일" }} ({{ doc.date|date:"D" }})</div>
-  </div>
-  <div class="bf-hero-meta">
+  <div class="bf-hero-row">
+    <h3>일일 기상 브리핑</h3>
+    <span class="ai-tag">AI 초안</span>
     <span class="pill st-{{ status }}">{{ doc.draft.get_status_display }}</span>
-    <span class="tag">v{{ doc.draft.version }}</span>
-    <span class="tag">{% if editable %}편집 모드{% elif frozen %}검토·승인본{% else %}열람 전용{% endif %}</span>
+    <span class="meta">v{{ doc.draft.version }} · {% if editable %}편집 모드{% elif frozen %}검토·승인본{% else %}열람 전용{% endif %} · {{ pages|length }}쪽</span>
+    <span class="bf-hero-date">{{ doc.date|date:"Y.m.d" }} ({{ doc.date|date:"D" }})</span>
   </div>
   <nav class="bf-chips" aria-label="쪽 바로가기">
     {% for page in pages %}<a class="bf-chip{% if forloop.first %} on{% endif %}" href="#bf-p{{ page.no }}" data-page="{{ page.no }}"><b>{{ page.no }}</b>{{ page.title }}</a>{% endfor %}
@@ -121,4 +119,4 @@
 {{ drawings|json_script:"bfDrawings" }}
 {{ meta|json_script:"bfMeta" }}
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/briefing.js' %}?v=20261125nw"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/briefing.js' %}?v=20261125pf"></script>{% endblock %}
