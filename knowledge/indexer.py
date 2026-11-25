@@ -4,6 +4,7 @@
 """
 import re
 
+from django.db import transaction
 from django.urls import reverse
 
 from .models import DataType, DocType, IndexEntry
@@ -28,6 +29,7 @@ def chunk_text(text, size=CHUNK_CHARS):
     return chunks
 
 
+@transaction.atomic
 def _replace(source_model, source_id, rows):
     IndexEntry.objects.filter(source_model=source_model, source_id=source_id).delete()
     objs = []
@@ -41,9 +43,20 @@ def _replace(source_model, source_id, rows):
 def index_document(doc):
     dtype = DataType.CASE if doc.doc_type == DocType.CASE else DataType.DOC
     url = reverse("knowledge:detail", args=[doc.pk])
-    rows = [dict(data_type=dtype, title=doc.title, url=url, text=c, valid_time=doc.published_at,
-                 station=doc.station, source=doc.source or doc.get_doc_type_display(),
-                 classification=doc.classification) for c in chunk_text(doc.body)]
+    paginated = doc.body.startswith("\f")
+    pages = doc.body[1:].split("\f") if paginated else [doc.body]
+    rows = []
+    for page, body in enumerate(pages, start=1):
+        page_url = url
+        if paginated and doc.attachment:
+            page_url = reverse("knowledge:pdf", args=[doc.pk]) + f"#page={page}"
+        for chunk in chunk_text(body):
+            rows.append(dict(
+                data_type=dtype, title=doc.title, url=page_url, text=chunk,
+                valid_time=doc.published_at, station=doc.station,
+                source=doc.source or doc.get_doc_type_display(),
+                classification=doc.classification,
+            ))
     return _replace("knowledge.Document", doc.pk, rows)
 
 

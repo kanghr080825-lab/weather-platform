@@ -7,4 +7,5 @@ urlpatterns = [
     path("search/", views.search, name="search"),
     path("board/", views.board, name="board"),
     path("doc/<int:pk>/", views.detail, name="detail"),
+    path("doc/<int:pk>/pdf/", views.pdf, name="pdf"),
 ]

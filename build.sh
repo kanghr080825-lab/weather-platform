@@ -9,3 +9,6 @@ pip install -r requirements.txt
 python manage.py collectstatic --noinput
 python manage.py migrate --noinput
 python manage.py seed_demo
+if [ "${KNOWLEDGE_AI_SMOKE_TEST:-0}" = "1" ]; then
+  python manage.py check_knowledge_ai || echo "Knowledge AI check failed. Inspect the build log."
+fi
