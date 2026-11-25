@@ -31,7 +31,7 @@ try { var t = localStorage.getItem("wx-theme"); if (t === "dark" || t === "light
       {% if g.single %}
       <a class="menu-top{% if g.active %} active{% endif %}" href="{{ g.links.0.href }}">{% include "partials/icon.html" with name=g.icon %}{{ g.title }}</a>
       {% else %}
-      <details class="menu-group" {% if g.active or forloop.first %}open{% endif %}>
+      <details class="menu-group" open>
         <summary class="menu-top{% if g.active %} active{% endif %}">{% include "partials/icon.html" with name=g.icon %}<span>{{ g.title }}</span></summary>
         {% for link in g.links %}
         <a href="{{ link.href }}" class="menu-sub{% if link.active %} active{% endif %}">{{ link.label }}</a>
