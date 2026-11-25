@@ -20,6 +20,7 @@ class Command(BaseCommand):
         parser.add_argument("pdf", type=Path)
         parser.add_argument("--published", required=True, type=date.fromisoformat)
         parser.add_argument("--classification", type=int, choices=Classification.values, required=True)
+        parser.add_argument("--source", default="")
 
     def handle(self, *args, **options):
         path = options["pdf"]
@@ -52,6 +53,8 @@ class Command(BaseCommand):
                     doc = Document(title=path.stem, doc_type=DocType.REGULATION, published_at=published)
                 previous_name = doc.attachment.name
                 doc.classification = options["classification"]
+                if options["source"]:
+                    doc.source = options["source"]
                 doc.body = "\f" + "\f".join(pages)
                 with path.open("rb") as stream:
                     doc.attachment.save(path.name, File(stream), save=False)

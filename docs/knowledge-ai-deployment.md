@@ -18,5 +18,8 @@ python manage.py embed_knowledge
 문서를 변경하거나 재색인하면 `embed_knowledge`를 다시 실행합니다.
 
 Render 무료 서비스에서는 재시작과 배포 시 변경된 로컬 파일이 사라집니다.
-PDF와 벡터를 유지하려면 영구 저장소를 연결하거나 비공개 원본에서 복원하는
-빌드 절차를 구성해야 합니다.
+승인된 PDF는 비공개 GitHub 저장소의 `localLLM_data/`에서 관리합니다.
+Render에서 Cloudflare를 선택하면 빌드가 예제 호출을 확인하고 대상 PDF를
+열람 제한 등급으로 복원하고 임베딩을 생성합니다. 지상기상관측지침은 두 파일을
+합친 뒤 색인해 PDF 페이지 번호를 1부터 329까지 유지합니다.
+`KNOWLEDGE_RESTORE_REPO_PDFS=0`으로 자동 복원을 끌 수 있습니다.

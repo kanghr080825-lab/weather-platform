@@ -3,6 +3,7 @@ import os
 from urllib.request import Request, urlopen
 
 import numpy as np
+from django.db.models import Q
 
 from .models import DataType, Document, IndexEntry
 from .search import Hit
@@ -25,7 +26,10 @@ def allowed_documents(clearance):
             int(part) for part in os.environ.get("KNOWLEDGE_CLOUDFLARE_DOCUMENT_IDS", "").split(",")
             if part.strip().isascii() and part.strip().isdecimal()
         ]
-        docs = docs.filter(pk__in=ids)
+        filters = Q(pk__in=ids)
+        if os.environ.get("KNOWLEDGE_RESTORE_REPO_PDFS", "1") == "1":
+            filters |= Q(source="localLLM_data")
+        docs = docs.filter(filters)
     return docs
 
 
