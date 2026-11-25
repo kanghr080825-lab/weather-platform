@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 
+from django.conf import settings
 from django.shortcuts import render
 from django.utils import timezone
 
@@ -51,3 +52,24 @@ def sun(request):
         "stations": stations, "station": station, "year": year, "month": month, "rows": rows, "today": today,
         "months": range(1, 13),
     })
+
+
+def _opwx_page(request, path, title, subtitle):
+    """rokaf-opwx 대시보드의 한 화면을 플랫폼 안(iframe)에 띄운다.
+    주소는 PLATFORM['OPWX_URL'], 비어 있으면 '이 서버와 같은 호스트:OPWX_PORT'."""
+    base = settings.PLATFORM.get("OPWX_URL") or (
+        f"{request.scheme}://{request.get_host().rsplit(':', 1)[0]}:{settings.PLATFORM.get('OPWX_PORT', 8010)}/")
+    return render(request, "operations/opwx.html",
+                  {"opwx_url": base.rstrip("/") + "/" + path, "title": title, "subtitle": subtitle})
+
+
+def opwx(request):
+    """작전기상 › 비행작전 › 비행기지 작전기상: rokaf-opwx '전체 현황'."""
+    return _opwx_page(request, "", "비행기지 작전기상",
+                      "공군 비행기지 12곳의 실황 색상 등급·비행 가능 여부·단기 예측 (rokaf-opwx 전체 현황 연동)")
+
+
+def opwx_climate(request):
+    """일반기상 › 기상통계 › 기후 분석: rokaf-opwx '30년 기후 분석'."""
+    return _opwx_page(request, "climate/", "기후 분석",
+                      "공군 비행기지 12곳의 30년 작전기상 기후 — 비행 가능률·위험기상 일수·추세·바람장미 (rokaf-opwx 연동)")
