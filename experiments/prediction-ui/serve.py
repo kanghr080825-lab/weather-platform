@@ -25,6 +25,7 @@ JOBS = {}
 LOCK = threading.Lock()
 CACHE = HERE/'.live-cache'
 LATEST_CHECK = 0
+RESULT_MAX_BYTES = 16*1024**2
 
 
 class BridgeError(Exception):
@@ -135,7 +136,7 @@ def execute(job_id):
                 file.unlink()
         with zipfile.ZipFile(io.BytesIO(archive)) as zipped:
             info = zipped.getinfo('result.json')
-            if info.file_size > 1024**2:
+            if info.file_size > RESULT_MAX_BYTES:
                 raise BridgeError('예측 결과 크기가 올바르지 않습니다.')
             result = json.loads(zipped.read(info))
         if result.get('request_id') != job_id:
@@ -170,7 +171,7 @@ def latest_result():
             raw = github(f"actions/artifacts/{artifact['id']}/zip", token, binary=True)
             with zipfile.ZipFile(io.BytesIO(raw)) as archive:
                 info = archive.getinfo('result.json')
-                if info.file_size > 1024**2:
+                if info.file_size > RESULT_MAX_BYTES:
                     continue
                 result = json.loads(archive.read(info))
             if result.get('status') == 'success' and result.get('model_plan') == 'plan1':

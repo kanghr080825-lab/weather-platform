@@ -1,5 +1,11 @@
 import datetime as dt
 import unittest
+import importlib.util
+import io
+import json
+import pathlib
+import tempfile
+import zipfile
 import pandas as pd
 from map_observations import layer, layers, in_map
 
@@ -42,5 +48,21 @@ class ObservationWindows(unittest.TestCase):
         data = layer([], self.surface, self.coords, self.origin, minutes=30, future=True)
         self.assertEqual(data['rain'], [])
         self.assertEqual(data['rain_status'], 'minute_observations_unavailable')
+
+    def test_latest_bridge_accepts_complete_observation_payload_over_one_megabyte(self):
+        spec = importlib.util.spec_from_file_location('map_window_bridge_test', pathlib.Path(__file__).resolve().parents[1]/'serve.py')
+        bridge = importlib.util.module_from_spec(spec); spec.loader.exec_module(bridge)
+        result = {'status': 'success', 'model_plan': 'plan1', 'forecasts': {}, 'observations': 'x'*(1024**2+100)}
+        raw = io.BytesIO()
+        with zipfile.ZipFile(raw, 'w', zipfile.ZIP_DEFLATED) as z:
+            z.writestr('result.json', json.dumps(result))
+        def github(path, token, binary=False):
+            if binary: return raw.getvalue()
+            if path.startswith('actions/runs?'): return {'workflow_runs': [{'id': 1, 'path': '.github/workflows/weather-hourly-plan1.yml'}]}
+            return {'artifacts': [{'id': 2, 'name': 'weather-hourly-plan1-1', 'expired': False}]}
+        bridge.github = github; bridge.github_token = lambda: 'test-token'
+        with tempfile.TemporaryDirectory() as directory:
+            bridge.CACHE = pathlib.Path(directory)
+            self.assertEqual(bridge.latest_result()['observations'], result['observations'])
 
 if __name__ == '__main__': unittest.main()
