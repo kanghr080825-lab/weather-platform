@@ -211,12 +211,12 @@ def _source_label(f):
     return source.split("(")[0].strip()
 
 
-# 실제 영상이 없거나 시연 설정(BRIEFING_VIRTUAL_IMAGERY)일 때 2쪽에 넣는 가상 영상
-VIRTUAL_SAT = "briefing/sample_sat.svg"
-VIRTUAL_RAD = "briefing/sample_rad.svg"
-VIRTUAL_SAT_CAPTION = "가상 위성 영상 · 적외 · 시연용 합성"
-VIRTUAL_RAD_CAPTION = "가상 레이더 합성 · CAPPI 1.5km · 시연용 합성"
-VIRTUAL_SUMMARY = "서해 중부에서 중부지방으로 이어지는 구름대·강수대가 북동진 중 (가상 영상 기준 시연 문구)"
+# 실제 영상이 없거나 시연 설정(BRIEFING_VIRTUAL_IMAGERY)일 때 2쪽에 넣는 시연용 영상 (기상청 공개 영상 캡처)
+VIRTUAL_SAT = "briefing/demo_sat.jpg"
+VIRTUAL_RAD = "briefing/demo_rad.jpg"
+VIRTUAL_SAT_CAPTION = "천리안2A 천연색 RGB · 11/25 16:32 KST · 출처 기상청"
+VIRTUAL_RAD_CAPTION = "레이더 강수량(mm/h) · 11/25 · 출처 기상청"
+VIRTUAL_SUMMARY = "충남~전남 서해안 약한 비(0.5~5mm/h, 국지 7mm/h), 제주 남쪽·동해 중부 해상 산발 에코"
 
 
 def virtual_imagery():
