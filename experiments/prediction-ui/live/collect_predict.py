@@ -133,7 +133,10 @@ def lightning_events(raw, start, end):
 def run(request, now=None):
     clicked = dt.datetime.fromisoformat(request['requested_at']).astimezone(KST)
     now = now or dt.datetime.now(KST)
-    if abs((now-clicked).total_seconds()) > 15*60:
+    historical = request.get('historical') is True
+    if historical and clicked.strftime('%Y-%m-%d') not in {'2026-11-23', '2026-11-24'}:
+        raise ProviderError('Unsupported historical date')
+    if not historical and abs((now-clicked).total_seconds()) > 15*60:
         raise ProviderError('Request expired; click latest again')
     aligned = clicked.replace(minute=0, second=0, microsecond=0)
     cache = {}
@@ -238,7 +241,7 @@ def run(request, now=None):
             index = bundle['target_order'].index(key)
             forecast['occurrence_'+key] = bool(probabilities_row[index] >= bundle['thresholds'][index])
         forecasts[str(row['STN'])] = forecast
-    return {'status': 'success', 'request_id': request['id'], 'requested_at': clicked.isoformat(),
+    result = {'status': 'success', 'request_id': request['id'], 'requested_at': clicked.isoformat(),
             'prediction_time': anchor.isoformat(), 'calculated_at': dt.datetime.now(KST).isoformat(),
             'radar_time': (anchor-dt.timedelta(minutes=10)).isoformat(), 'forecasts': forecasts,
             'experimental': True, 'operational_probability_approved': False,
@@ -247,6 +250,12 @@ def run(request, now=None):
             'map_observations': map_data,
             'threshold_policy': 'Historical validation-F1 thresholds for overall50km only; experimental, not official alerts',
             'limitations': ['Model trained on selected summer2025 cases, not validated for all seasons or arbitrary ten-minute origins.', 'Fixed August2025 reference station coordinates.', 'Actual latest input availability can lag the button click.']}
+    from horizon_extension import apply_extension
+    result = apply_extension(result, frame)
+    if historical:
+        result['historical'] = True
+        result['history_note'] = '당시 관측자료로 재계산한 과거 예측 · 실제 당시 발행 예보가 아닙니다.'
+    return result
 
 
 def main():

@@ -28,3 +28,13 @@ jobs:
           name: horizon-training-evidence
           path: horizon-output/
           retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weather-horizons-${{ github.run_id }}
+          path: horizon-output/latest/result.json
+          retention-days: 1
+      - name: Preserve measured historical previews
+        run: |
+          git add experiments/prediction-ui/history/
+          git -c user.name=Codex -c user.email=codex@openai.com commit -m "Save November 23 and 24 observed-input forecast replays"
+          git push origin HEAD

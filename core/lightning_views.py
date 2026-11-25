@@ -71,3 +71,13 @@ def latest(request):
     response['Cache-Control'] = 'no-store'
     return response
 # END: jeraldinekr-max lightning model homepage integration
+
+
+@require_GET
+def historical(request, date):
+    if date not in {'2026-11-23', '2026-11-24'}:
+        return JsonResponse({'status': 'unavailable'}, status=404)
+    path = bridge().HERE/'history'/(date+'.json')
+    if not path.exists():
+        return JsonResponse({'status': 'unavailable', 'message': '과거 예측 자료를 준비 중입니다.'}, status=404)
+    return JsonResponse(json.loads(path.read_text(encoding='utf-8')))

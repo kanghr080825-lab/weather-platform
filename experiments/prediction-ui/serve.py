@@ -161,10 +161,10 @@ def latest_result():
     try:
         token = github_token()
         runs = github('actions/runs?status=completed&per_page=20', token)['workflow_runs']
-        allowed = ['.github/workflows/lightning-current-test.yml', '.github/workflows/weather-hourly-plan1.yml']
+        allowed = ['.github/workflows/lightning-current-test.yml', '.github/workflows/weather-hourly-plan1.yml', '.github/workflows/forecast-horizons.yml']
         for run in [r for r in runs if r['path'] in allowed][:5]:
             artifacts = github(f"actions/runs/{run['id']}/artifacts", token)['artifacts']
-            artifact = next((a for a in artifacts if not a['expired'] and a['name'].startswith(('current-lightning-', 'weather-hourly-plan1-'))), None)
+            artifact = next((a for a in artifacts if not a['expired'] and a['name'].startswith(('current-lightning-', 'weather-hourly-plan1-', 'weather-horizons-'))), None)
             if artifact is None:
                 continue
             raw = github(f"actions/artifacts/{artifact['id']}/zip", token, binary=True)

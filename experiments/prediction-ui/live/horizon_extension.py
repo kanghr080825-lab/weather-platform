@@ -1,0 +1,44 @@
+"""Additional, independently trained forecast heads; existing heads stay frozen."""
+from functools import lru_cache
+from pathlib import Path
+import joblib
+import numpy as np
+from scipy.special import logit
+
+
+@lru_cache(maxsize=1)
+def bundle():
+    path = Path(__file__).with_name('horizon-extension.joblib')
+    return joblib.load(path) if path.exists() else None
+
+
+def apply_extension(result, frame):
+    model = bundle()
+    if model is None:
+        return result
+    x = frame[model['features']].to_numpy(dtype='float32')
+    scores = {}
+    for target, head in model['heads'].items():
+        p = head['model'].predict_proba(x)[:, 1]
+        p = head['calibrator'].predict_proba(logit(np.clip(p, 1e-5, 1-1e-5)).reshape(-1, 1))[:, 1]
+        scores[target] = p
+    bands = ['0_30km', '30_50km', 'within50km']
+    for i, station in enumerate(frame.STN):
+        f = result['forecasts'][str(int(station))]
+        for minutes in [120, 240]:
+            p = [float(scores[f'{minutes}m_{b}'][i]) for b in bands]
+            prior = 60 if minutes == 120 else 120
+            p = [max(v, f[f'probability_{prior}m_{b}']) for v, b in zip(p, bands)]
+            p[2] = max(p[2], p[0], p[1])
+            # Union cannot exceed the sum of the two disjoint spatial bands.
+            if p[2] > p[0]+p[1]:
+                deficit = (p[2]-p[0]-p[1])/2
+                p[0] += deficit; p[1] += deficit
+            for b, v in zip(bands, p):
+                f[f'probability_{minutes}m_{b}'] = min(1., v)
+            threshold = model['heads'][f'{minutes}m_within50km']['threshold']
+            f[f'occurrence_{minutes}m_within50km'] = bool(p[2] >= threshold)
+        f['horizon_extension_version'] = model['version']
+    result['supported_horizons'] = {'rain': [60, 120, 240], 'lightning': [30, 60, 120, 240]}
+    result['extension_version'] = model['version']
+    return result

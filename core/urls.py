@@ -9,6 +9,7 @@ from . import lightning_views
 
 app_name = "core"
 urlpatterns = [
+    path("planned/lightning/api/history/<str:date>", lightning_views.historical, name="lightning_historical"),
     # BEGIN: jeraldinekr-max existing lightning page endpoints
     path("planned/lightning/frame/", lightning_views.frame, name="lightning_frame"),
     path("planned/lightning/api/current", lightning_views.current, name="lightning_current"),

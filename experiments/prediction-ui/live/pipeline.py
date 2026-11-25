@@ -138,6 +138,8 @@ def execute(request, store=None, out=None):
                     training.update(known_rows=len(known), required='at least224 mature rows across4dates; then class-diverse holdout checks')
             except Exception as exc:
                 training = {'status': 'training_failed_existing_models_kept', 'message': '재학습 실패로 기존 모델을 유지합니다.', 'error_type': type(exc).__name__}
+        from horizon_extension import apply_extension
+        result = apply_extension(result, features)
         result['training'] = training; result['model_version'] = pointer['version']; result['storage'] = 'GitHub Actions'; result['raw_retention_hours'] = 24
         result['calculated_at'] = dt.datetime.now(collector.KST).isoformat()
         if retraining_due(request):

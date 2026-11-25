@@ -1,0 +1,107 @@
+{
+  "version": "lightning-2h4h-20261125",
+  "label_source": "union of exact contiguous validated 1h event labels",
+  "split": {
+    "train": [
+      "2025-06-05",
+      "2025-06-21",
+      "2025-07-06",
+      "2025-07-17",
+      "2025-07-19",
+      "2025-07-24",
+      "2025-07-25",
+      "2025-07-26"
+    ],
+    "validation": [
+      "2025-07-29",
+      "2025-08-03"
+    ],
+    "test": [
+      "2025-08-13",
+      "2025-08-25",
+      "2025-08-26",
+      "2025-08-31"
+    ]
+  },
+  "operational_probability_approved": false,
+  "metrics": [
+    {
+      "target": "120m_0_30km",
+      "train_rows": 8225,
+      "validation_rows": 1667,
+      "test_rows": 6318,
+      "test_positive": 772,
+      "threshold": 0.2602443972117953,
+      "test_Brier": 0.08337735324370851,
+      "climatology_Brier": 0.1072751851292971,
+      "POD": 0.7707253886010362,
+      "FAR": 0.5703971119133574,
+      "CSI": 0.38092189500640206
+    },
+    {
+      "target": "120m_30_50km",
+      "train_rows": 8225,
+      "validation_rows": 1667,
+      "test_rows": 6318,
+      "test_positive": 1185,
+      "threshold": 0.23470597341098023,
+      "test_Brier": 0.12485013415228814,
+      "climatology_Brier": 0.15309417564422845,
+      "POD": 0.7814345991561181,
+      "FAR": 0.5785161583978152,
+      "CSI": 0.3770358306188925
+    },
+    {
+      "target": "120m_within50km",
+      "train_rows": 8225,
+      "validation_rows": 1667,
+      "test_rows": 6318,
+      "test_positive": 1280,
+      "threshold": 0.4371198468605993,
+      "test_Brier": 0.12573725801263547,
+      "climatology_Brier": 0.16299287052046543,
+      "POD": 0.734375,
+      "FAR": 0.47131608548931386,
+      "CSI": 0.4438149197355996
+    },
+    {
+      "target": "240m_0_30km",
+      "train_rows": 5420,
+      "validation_rows": 719,
+      "test_rows": 4783,
+      "test_positive": 1006,
+      "threshold": 0.17756214065058387,
+      "test_Brier": 0.15563992078823122,
+      "climatology_Brier": 0.16955385996640868,
+      "POD": 0.7276341948310139,
+      "FAR": 0.6590591523055426,
+      "CSI": 0.3023543990086741
+    },
+    {
+      "target": "240m_30_50km",
+      "train_rows": 5420,
+      "validation_rows": 719,
+      "test_rows": 4783,
+      "test_positive": 1449,
+      "threshold": 0.1598690941986151,
+      "test_Brier": 0.219500643370018,
+      "climatology_Brier": 0.22383619588927162,
+      "POD": 0.766735679779158,
+      "FAR": 0.5954115076474873,
+      "CSI": 0.36024643320363164
+    },
+    {
+      "target": "240m_within50km",
+      "train_rows": 5420,
+      "validation_rows": 719,
+      "test_rows": 4783,
+      "test_positive": 1548,
+      "threshold": 0.1496374003521501,
+      "test_Brier": 0.20984875241734746,
+      "climatology_Brier": 0.23563486517455579,
+      "POD": 0.7939276485788114,
+      "FAR": 0.5698284914245713,
+      "CSI": 0.3869647355163728
+    }
+  ]
+}
