@@ -25,7 +25,16 @@ class AnalogAnalysisTests(TestCase):
         self.client.force_login(get_user_model().objects.create_user("chart-reader"))
         with patch("imagery.analog.analog_drive.configured", return_value=True), patch(
             "imagery.analog.analog_drive.catalog",
-            return_value=({"2026030100": {}, "2026111915": {}, "2026111918": {}, "2026111921": {}}, {}),
+            return_value=(
+                dict.fromkeys(("2026030100", "2026111915", "2026111918", "2026111921", "2026112021")),
+                {"neighbors": {
+                    "2026030100": [["2026111921", .9]],
+                    "2026111915": [["2026030100", .9]],
+                    "2026111918": [["2026030100", .9]],
+                    "2026111921": [["2026030100", .9]],
+                    "2026112021": [["2026111921", .9]],
+                }},
+            ),
         ):
             url = reverse("core:analog_chart")
             march = self.client.get(url, {"date": "2026-03-01"})
@@ -35,6 +44,9 @@ class AnalogAnalysisTests(TestCase):
             earlier = self.client.get(url, {"date": "2026-11-20", "t": "2026111915"})
             self.assertContains(earlier, "이미지 자동 분석")
             self.assertNotContains(earlier, "980 hPa")
+            self.assertEqual(earlier.context["available_days"], ["2026-03-01", "2026-11-20"])
+            missing = self.client.get(url, {"date": "2026-11-21"})
+            self.assertNotEqual(missing.context["day"], "2026-11-21")
 
 
 class ParseNameTests(TestCase):

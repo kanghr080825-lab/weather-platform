@@ -138,12 +138,17 @@ def page(request):
     except analog_drive.DriveError:
         logger.exception("Could not load the analog chart catalog")
         return render(request, "imagery/analog.html", {"source_unavailable": True}, status=503)
-    times = sorted(available)
+    chart_times = {stamp: chart_time(stamp) for stamp in sorted(available)}
+    neighbors = index.get("neighbors", {})
     days = {}
-    for stamp in times:
-        days.setdefault(chart_time(stamp).date(), []).append(stamp)
+    for stamp, timestamp in chart_times.items():
+        if any(
+            candidate in chart_times and abs(chart_times[candidate] - timestamp) > timedelta(hours=24)
+            for candidate, _ in neighbors.get(stamp, ())
+        ):
+            days.setdefault(timestamp.date(), []).append(stamp)
     if not days:
-        return render(request, "imagery/analog.html")
+        return render(request, "imagery/analog.html", {"no_matches": bool(available)})
 
     today = timezone.localdate(timezone=KST)
     default_day = min(days, key=lambda day: (abs(day - today), day > today))
@@ -152,19 +157,22 @@ def page(request):
         day = date.fromisoformat(requested) if requested else default_day
     except ValueError:
         day = default_day
-    options = days.get(day, [])
+    if day not in days:
+        day = default_day
+    options = days[day]
     stamp = request.GET.get("t")
     selected = stamp if stamp in options else (options[-1] if options else None)
     matches = []
     if selected:
         selected_time = chart_time(selected)
-        for candidate, score in index.get("neighbors", {}).get(selected, []):
+        for candidate, score in neighbors.get(selected, []):
             if candidate in available and abs(chart_time(candidate) - selected_time) > timedelta(hours=24):
                 matches.append({**chart(candidate), "score": f"{score:.3f}"})
             if len(matches) == 5:
                 break
     return render(request, "imagery/analog.html", {
         "day": day.isoformat(),
+        "available_days": [value.isoformat() for value in days],
         "min_day": min(days).isoformat(), "max_day": max(days).isoformat(),
         "options": [chart(value) for value in options],
         "selected": chart(selected) if selected else None,
