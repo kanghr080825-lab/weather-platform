@@ -9,8 +9,9 @@
 {% elif min_day %}
 <form class="card analog-toolbar" method="get">
   <div class="analog-fields">
-    <label for="analog-date">날짜</label>
-    <input id="analog-date" type="date" name="date" value="{{ day }}" min="{{ min_day }}" max="{{ max_day }}" required>
+    <label for="analog-date-picker">날짜</label>
+    <input id="analog-date" type="hidden" name="date" value="{{ day }}">
+    <button id="analog-date-picker" class="btn" type="button" aria-haspopup="dialog">{{ day }} ▾</button>
     <label for="analog-time">시각</label>
     <select id="analog-time" name="t" {% if not options %}disabled{% endif %}>
       {% for option in options %}
@@ -21,6 +22,18 @@
     <a class="btn" href="{% url 'core:analog_chart' %}">가장 최근 자료</a>
   </div>
 </form>
+<dialog class="analog-calendar" id="analog-calendar" aria-labelledby="analog-calendar-title">
+  <h2 id="analog-calendar-title">날짜 선택</h2>
+  <div class="analog-calendar-nav">
+    <button class="btn" type="button" data-month-step="-1" aria-label="이전 달">‹</button>
+    <label for="analog-month" class="small">연월</label>
+    <select id="analog-month"></select>
+    <button class="btn" type="button" data-month-step="1" aria-label="다음 달">›</button>
+  </div>
+  <div class="analog-calendar-grid" id="analog-calendar-grid"></div>
+  <button class="btn" type="button" id="analog-calendar-close">닫기</button>
+</dialog>
+{{ available_days|json_script:"analog-available-days" }}
 {% if selected %}
 <section class="card analog-reference" aria-labelledby="analog-reference-heading">
   <div class="analog-section-head">
@@ -71,17 +84,12 @@
 {% else %}
 <div class="card"><p>선택한 날짜에 일기도가 없습니다. 다른 날짜를 조회해 주세요.</p></div>
 {% endif %}
+{% elif no_matches %}
+<div class="card"><p>조회할 수 있는 유사일기도가 없습니다.</p></div>
 {% else %}
 <div class="card"><p>표시할 기상청 지상일기도 원본을 찾을 수 없습니다.</p></div>
 {% endif %}
 {% endblock %}
 {% block scripts %}
-<script>
-  document.querySelectorAll(".analog-toolbar input, .analog-toolbar select").forEach(function (field) {
-    field.addEventListener("change", function () {
-      if (field.name === "date") field.form.elements.t.disabled = true;
-      field.form.requestSubmit();
-    });
-  });
-</script>
+{% if min_day %}<script src="{% static 'js/analog-calendar.js' %}" defer></script>{% endif %}
 {% endblock %}
