@@ -1,4 +1,4 @@
-name: ASOS one-year historical observations
+name: ASOS recent seven-day observation trial
 on:
   push:
     branches: [main]
@@ -18,30 +18,8 @@ jobs:
       max-parallel: 1
       matrix:
         include:
-          - start: '2026-11-01'
+          - start: '2026-11-23'
             end: '2026-11-30'
-          - start: '2026-10-01'
-            end: '2026-11-01'
-          - start: '2026-09-01'
-            end: '2026-10-01'
-          - start: '2026-08-01'
-            end: '2026-09-01'
-          - start: '2026-07-01'
-            end: '2026-08-01'
-          - start: '2026-06-01'
-            end: '2026-07-01'
-          - start: '2026-05-01'
-            end: '2026-06-01'
-          - start: '2026-04-01'
-            end: '2026-05-01'
-          - start: '2026-03-01'
-            end: '2026-04-01'
-          - start: '2026-02-01'
-            end: '2026-03-01'
-          - start: '2026-01-01'
-            end: '2026-02-01'
-          - start: '2025-12-01'
-            end: '2026-01-01'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -57,7 +35,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: asos-history-${{ matrix.start }}
+          name: asos-seven-day-${{ matrix.start }}
           path: backfill-output/*.sqlite3
           retention-days: 90
           if-no-files-found: error
