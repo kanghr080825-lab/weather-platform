@@ -1,0 +1,36 @@
+name: ASOS observation storage test
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/observation-sample.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: weather-plan1-operations
+  cancel-in-progress: false
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r experiments/prediction-ui/live/requirements-observation-db.txt
+      - name: Collect and save real ASOS observations only
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          WEATHER_TRIGGER: hourly
+          WEATHER_DB_PHASE: observe
+        run: python experiments/prediction-ui/live/pipeline_db_first.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weather-state-plan1
+          path: live-output/checkpoint.zip
+          retention-days: 90
+          if-no-files-found: error
+      - run: cat live-output/observation-db-status.json
