@@ -1,0 +1,35 @@
+name: Verify Google Drive connection
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/drive-connection-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install google-auth requests
+      - name: Verify Drive upload and readback
+        env:
+          GOOGLE_DRIVE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_DRIVE_CREDENTIALS_JSON }}
+        working-directory: experiments/prediction-ui/live
+        run: |
+          python - <<'PY'
+          import json, os
+          from drive_store import DriveStore
+          config = json.load(open('drive-config.json'))
+          store = DriveStore(config)
+          folder = config['review_folder_id']
+          name = 'drive-connection-test-' + os.environ['GITHUB_RUN_ID'] + '.txt'
+          payload = b'weather archive connection test'
+          store.write(folder, name, payload, mime='text/plain', kind='connection-test')
+          assert store.read(folder, name) == payload
+          print('Drive upload and readback verified')
+          PY
