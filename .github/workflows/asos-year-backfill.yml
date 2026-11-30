@@ -12,7 +12,7 @@ permissions:
 jobs:
   backfill:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -48,7 +48,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r experiments/prediction-ui/live/requirements-observation-db.txt
-      - name: Collect historical observations only
+      - name: Collect historical observations with cached station coordinates
         env:
           KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
           BACKFILL_START: ${{ matrix.start }}
