@@ -192,7 +192,7 @@ class EndToEndTests(TestCase):
         r = self.client.get(reverse("forecasts:lightning"))
         self.assertEqual(r.status_code, 200)
         groups = {g["title"]: [link["label"] for link in g["links"]] for g in r.context["MENU"]}
-        self.assertIn("낙뢰예측모델", groups["기상모델"])
+        self.assertIn("낙뢰예측모델", groups["기상예보모델"])
 
     def test_lightning_frame_is_offline_static_page(self):
         self.client.force_login(self.user)
@@ -207,14 +207,14 @@ class EndToEndTests(TestCase):
         r = self.client.get(reverse("core:planned", args=["analog-chart"]))
         self.assertEqual(r.status_code, 200)
         groups = {g["title"]: [link["label"] for link in g["links"]] for g in r.context["MENU"]}
-        self.assertIn("유사일기도모델", groups["기상모델"])
-        self.assertNotIn("유사사례검색", groups["AI기상비서"])
+        self.assertIn("유사일기도모델", groups["기상예보모델"])
+        self.assertNotIn("유사사례검색", groups["AI 기상비서"])
 
     def test_ai_assistant_menu_labels(self):
         self.client.force_login(self.user)
         r = self.client.get(reverse("core:home"))
         groups = {g["title"]: [link["label"] for link in g["links"]] for g in r.context["MENU"]}
-        self.assertEqual(groups["AI기상비서"], ["기상지식", "브리핑도우미"])
+        self.assertEqual(groups["AI 기상비서"], ["브리핑도우미", "기상GPT"])
 
 
 def chart_spec(html):

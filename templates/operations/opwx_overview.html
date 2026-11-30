@@ -1,0 +1,98 @@
+{% extends "base.html" %}{% load static %}
+{% block heading %}비행기지 작전기상{% endblock %}
+{% block sub %}공군 비행기지 12곳의 실황 색상 등급·비행 가능 여부·6시간 단기 확률{% endblock %}
+{% block content %}
+{% if missing %}
+<div class="dcard"><p class="muted">자료 없음: 스냅샷 파일(<code>operations/data/airbase_overview.json</code>)을 읽을 수 없습니다.</p></div>
+{% else %}
+<p class="ab-alert">🧪 예시(합성) 데이터입니다. 실제 관측값이 아니며, 기준 시각 <b>{{ ref_label }}</b>에 고정된 스냅샷입니다.</p>
+
+<div class="ab-kpis">
+  {% for k in kpis %}
+  <div class="dcard ab-kpi"><span class="muted small">{{ k.label }}</span><b>{{ k.value }}</b></div>
+  {% endfor %}
+</div>
+
+<div class="ab-cols">
+  <section class="dcard ab-map">
+    <div class="ab-map-head">
+      <select id="abTime" aria-label="시간 선택" disabled><option>{{ ref_label }} (스냅샷)</option></select>
+      <div class="ab-ref">
+        <span class="small">기준 {{ ref_label }}</span>
+        <button type="button" class="btn" disabled title="실시간 자료가 연결되어 있지 않습니다">실시간 업데이트</button>
+      </div>
+    </div>
+    <div class="ab-map-box">
+      {{ map }}
+      <div class="ab-map-tools">
+        <button type="button" id="abReset" class="btn">전체보기</button>
+        <span class="muted small">휠: 확대·축소 · 드래그: 이동</span>
+      </div>
+      <div class="map-src">지도: 통계청 행정구역 경계(2013) · 자료: 예시(합성)</div>
+    </div>
+    <div class="ab-legend">
+      <span class="muted small">색상 등급</span>
+      {% for code, color in grades.items %}<span class="ab-chip"><i style="background:{{ color }}"></i>{{ code }}</span>{% endfor %}
+    </div>
+  </section>
+
+  <section class="dcard">
+    <div class="dcard-head"><h2>기지별 현황</h2><span class="tag">{{ ref_label }} · 예시</span></div>
+    <div class="table-scroll">
+      <table class="grid-table small ab-table">
+        <thead><tr>{% for h in head %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for r in rows %}
+          <tr>
+            <th scope="row">{{ r.name }}</th>
+            <td>{{ r.obs }}</td>
+            <td>{{ r.source }}</td>
+            <td><span class="ab-grade" style="background:{{ r.color }}">{{ r.grade }}</span></td>
+            <td>{{ r.flight }}</td>
+            <td>{{ r.temp }}</td>
+            <td>{{ r.wind }}</td>
+            <td>{{ r.crosswind }}</td>
+            <td>{{ r.visibility }}</td>
+            <td>{{ r.ceiling }}</td>
+            <td>{{ r.hazards }}</td>
+            <td>{{ r.p6_nofly }}%</td>
+            <td>{{ r.p6_ts }}%</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small">등급은 시정·운고 기준 색상 등급(NATO 비행장 색상 등급)입니다. 비행 제한은 GRN 미만이거나 뇌우·측풍·강풍·호우에 해당할 때입니다. 6h 확률은 단기 예측 모델 결과(예시)입니다.</p>
+  </section>
+</div>
+{% endif %}
+
+<style>
+  .ab-alert { margin: 0 0 12px; padding: 8px 12px; border-radius: 6px; background: #fff7d6; border: 1px solid #f1d98a; font-size: 13px; }
+  .ab-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .ab-kpi { display: flex; flex-direction: column; gap: 4px; }
+  .ab-kpi b { font-size: 26px; font-weight: 800; }
+  .ab-cols { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
+  @media (min-width: 1100px) { .ab-cols { grid-template-columns: minmax(340px, 2fr) 3fr; } }
+  @media (max-width: 800px) { .ab-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .ab-map-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .ab-map-head select { min-width: 200px; }
+  .ab-ref { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ab-map-box { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  #abMap { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; user-select: none; }
+  #abMap.grabbing { cursor: grabbing; }
+  #abMap .ab-sea { fill: #e8f1f8; }
+  #abMap .ab-land path { fill: #f7f5ef; stroke: #9aa7b5; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+  #abMap .ab-pt circle { stroke: #fff; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+  #abMap .ab-pt text { fill: #1d2733; paint-order: stroke; stroke: #fff; stroke-width: 3px; font-family: inherit; }
+  .ab-map-tools { position: absolute; left: 8px; top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ab-map-tools .btn { padding: 4px 10px; font-size: 12px; background: var(--panel); }
+  .ab-legend { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .ab-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; margin-right: 6px; }
+  .ab-chip i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, .15); }
+  .ab-grade { display: inline-block; min-width: 40px; padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 12px; color: #1d2733; text-align: center; }
+  .ab-table th[scope="row"] { text-align: left; white-space: nowrap; }
+  .ab-table td, .ab-table th { white-space: nowrap; }
+</style>
+{% endblock %}
+{% block scripts %}{% if not missing %}<script src="{% static 'js/airbase-map.js' %}?v=20261130a"></script>{% endif %}{% endblock %}

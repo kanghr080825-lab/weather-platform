@@ -10,8 +10,11 @@ from django.conf import settings
 from django.http import HttpResponse, JsonResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import render
+from django.utils.safestring import mark_safe
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_GET, require_POST
+
+from .inline_doc import inline_page
 
 
 @lru_cache(maxsize=1)
@@ -24,18 +27,23 @@ def bridge():
     return module
 
 
+def _meta(request):
+    # Meta values are generated internally, not taken from user input.
+    return mark_safe('<meta name="current-api" content="/planned/lightning/api/current"><meta name="latest-api" content="/planned/lightning/api/latest"><meta name="current-csrf" content="'+get_token(request)+'">')
+
+
 @require_GET
 def page(request):
-    return render(request, 'core/lightning.html')
+    # 예측 화면(preview.html)을 iframe 없이 이 페이지 안에 넣는다.
+    doc = inline_page(bridge().HERE/'preview.html')
+    return render(request, 'core/lightning.html', {'lx_css': doc.css, 'lx_html': doc.html, 'lx_meta': _meta(request)})
 
 
 @require_GET
 @xframe_options_sameorigin
 def frame(request):
     html = (bridge().HERE/'preview.html').read_text(encoding='utf-8')
-    # Meta values are generated internally, not taken from user input.
-    meta = '<meta name="current-api" content="/planned/lightning/api/current"><meta name="latest-api" content="/planned/lightning/api/latest"><meta name="current-csrf" content="'+get_token(request)+'">'
-    response = HttpResponse(html.replace('<head>', '<head>'+meta, 1))
+    response = HttpResponse(html.replace('<head>', '<head>'+_meta(request), 1))
     response['Cache-Control'] = 'no-store'
     return response
 

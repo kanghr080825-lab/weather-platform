@@ -32,10 +32,12 @@ class LightningPageTests(TestCase):
         response = self.client.get(reverse('core:planned', args=['airlift']))
         self.assertContains(response, '화면 준비 중')
 
-    def test_homepage_menu_and_same_origin_frame(self):
+    def test_homepage_menu_without_iframe(self):
         response = self.client.get(reverse('core:planned', args=['lightning']))
         self.assertContains(response, '낙뢰예측모델')
-        self.assertContains(response, reverse('core:lightning_frame'))
+        self.assertNotContains(response, '<iframe')
+        self.assertContains(response, 'name="current-csrf"')
+        self.assertContains(response, '실시간 업데이트')
         with patch('core.lightning_views.bridge', return_value=self.bridge):
             response = self.client.get(reverse('core:lightning_frame'))
         self.assertEqual(response['X-Frame-Options'], 'SAMEORIGIN')

@@ -164,7 +164,7 @@
     const pw = W - left - right, ph = H - top - bottom;
     const allVals = s.series.flatMap((x) => x.values).filter((v) => v != null);
     const bandVals = s.band ? [s.band[0], s.band[1]] : [];
-    const [lo, hi] = range(allVals.concat(bandVals), false);
+    const [lo, hi] = range(allVals.concat(bandVals), !!s.zero);
     const xy = (i, v) => [left + pw * i / (n - 1), top + ph * (hi - v) / ((hi - lo) || 1)];
     const out = [lg.svg];
 
@@ -303,10 +303,17 @@
       out.push(`<rect x="${lx}" y="${ly + k * 20}" width="12" height="12" rx="3" fill="${color}"/>`,
                T(lx + 18, ly + 10 + k * 20, label, "lg"));
     });
-    const iy = wide ? 128 : ly + 68;
-    out.push(T(lx, iy, "주풍향", "lg"), T(lx, iy + 20, s.dom, "vl strong big"), T(lx, iy + 46, "무풍(1kt 미만)", "lg"),
-             T(lx, iy + 64, `${s.calm.toFixed(1)}%`, "vl strong"), T(lx, iy + 86, `관측 ${s.total}건 · 24시간`, "tk"));
-    return svg(W, wide ? 236 : iy + 92, out.join(""));
+    // 범례가 많으면(풍속 구간 6개) 아래 글을 그만큼 내린다
+    const legH = s.legend.length * 20 + 8;
+    const iy = wide ? Math.max(128, ly + legH + 8) : ly + Math.max(68, legH);
+    if (s.runway != null) {
+      const a = rad(s.runway), dx = Math.sin(a) * R, dy = Math.cos(a) * R;
+      out.push(`<line x1="${r(cx - dx)}" y1="${r(cy + dy)}" x2="${r(cx + dx)}" y2="${r(cy - dy)}" `
+               + `stroke="var(--ink)" stroke-width="3" opacity=".75"/>`);
+    }
+    out.push(T(lx, iy, "주풍향", "lg"), T(lx, iy + 20, s.dom, "vl strong big"), T(lx, iy + 46, s.calmLabel || "무풍(1kt 미만)", "lg"),
+             T(lx, iy + 64, `${s.calm.toFixed(1)}%`, "vl strong"), T(lx, iy + 86, s.foot || `관측 ${s.total}건 · 24시간`, "tk"));
+    return svg(W, wide ? Math.max(236, iy + 92) : iy + 92, out.join(""));
   }
 
   // 지점별 기온 범위 (24시간 최저·최고·현재)

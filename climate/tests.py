@@ -1,5 +1,6 @@
 """기상통계 테스트: 합성 자료 규칙, 집계 계산, 화면·CSV·입력 방어."""
 from datetime import date
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
@@ -8,11 +9,11 @@ from django.urls import reverse
 
 from core.models import Branch, Classification, Role, Station, UserProfile
 
-from . import stats
+from . import airbase, stats
 from .models import DailyClimate
 from .synthetic import daily_records
 
-PAGES = ["climate:conditional", "climate:temperature", "climate:precipitation", "climate:multi"]
+PAGES = ["climate:conditional", "climate:temperature", "climate:precipitation", "climate:multi", "climate:airbase"]
 
 
 def make_station(code, icao, name, branch=Branch.KMA, lat=37.5, lon=127.0, elev=50):
@@ -139,7 +140,7 @@ class ClimateViewTests(ClimateFixtureMixin, TestCase):
     def test_menu_has_climate_group(self):
         r = self.client.get(reverse("climate:conditional"))
         groups = {g["title"]: [link["label"] for link in g["links"]] for g in r.context["MENU"]}
-        self.assertEqual(groups["기상통계"], ["조건별통계", "기온분석", "강수량 분석", "다중지점 통계", "기후 분석"])
+        self.assertEqual(groups["기상통계"], ["기온분석", "강수량분석", "조건별통계", "다중지점통계", "기후분석"])
 
     def test_conditional_result_and_csv(self):
         params = {"stations": "KMA-108", "item1": "ta_max", "op1": "ge", "val1": "33"}
@@ -181,3 +182,55 @@ class ClimateViewTests(ClimateFixtureMixin, TestCase):
         for name in PAGES:
             self.assertEqual(self.client.get(reverse(name), junk).status_code, 200, name)
             self.assertEqual(self.client.get(reverse(name), {**junk, "format": "csv"}).status_code, 200, name)
+
+
+class AirbaseClimateTests(TestCase):
+    """기후 분석: 집계 JSON 만으로 동작하고 외부 서버(iframe)에 의존하지 않는다."""
+
+    def setUp(self):
+        self.client.force_login(User.objects.create_user("ab"))
+        self.url = reverse("climate:airbase")
+
+    def test_data_is_complete(self):
+        data = airbase.load()
+        self.assertEqual(len(data["bases"]), 12)
+        for b in data["bases"]:
+            self.assertEqual(len(b["years"]), b["n_years"], b["id"])
+            for row in b["colours"]:
+                self.assertAlmostEqual(sum(row), 100, delta=0.1)
+            for rose in b["rose"].values():
+                self.assertAlmostEqual(sum(map(sum, rose["freq"])), 100, delta=0.5)
+            for k, rows in b["month_hour"].items():
+                self.assertEqual([len(r) for r in rows], [24] * 12, k)
+
+    def test_every_base_and_option_renders(self):
+        data = airbase.load()
+        for b in data["bases"]:
+            r = self.client.get(self.url, {"base": b["id"]})
+            self.assertContains(r, f"<h3>{b['name']} ({b['unit']})</h3>")
+        for key in ["flyable", *data["hazards"]]:
+            self.assertEqual(self.client.get(self.url, {"ind": key}).context["ind"], key)
+        for key in [*airbase.METRICS, *data["hazards"]]:
+            self.assertEqual(self.client.get(self.url, {"metric": key}).context["metric"], key)
+        for key in data["seasons"]:
+            self.assertEqual(self.client.get(self.url, {"season": key}).context["season"], key)
+
+    def test_native_page_without_external_server(self):
+        r = self.client.get(self.url)
+        self.assertNotContains(r, "<iframe")
+        self.assertNotContains(r, "onrender.com")
+        self.assertContains(r, "예시(합성) 자료")
+        for kind in ("grid", "multi", "stacked", "rose"):
+            self.assertContains(r, f'data-rchart="{kind}"')
+
+    def test_base_links_keep_options(self):
+        r = self.client.get(self.url, {"base": "suwon", "ind": "hz_ts", "hz": ["hz_heat"], "season": "여름"})
+        for row in r.context["rows"]:
+            self.assertIn("ind=hz_ts&hz=hz_heat&", row["url"])
+
+    def test_old_address_redirects(self):
+        self.assertRedirects(self.client.get(reverse("operations:opwx_climate")), self.url)
+
+    def test_missing_data_file(self):
+        with mock.patch.object(airbase, "load", return_value=None):
+            self.assertContains(self.client.get(self.url), "집계 자료가 없습니다")

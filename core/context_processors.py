@@ -6,43 +6,43 @@ from django.urls import reverse
 
 from .utils import get_profile
 
-# 좌측 메뉴: 운용 목적에 따라 일반기상 / 작전기상 두 벌로 구성한다.
-# 항목 = (메뉴명, URL이름, URL인자). 신규 메뉴는 core:planned(slug) 로 "준비 중" 화면을 띄운다.
+# 메뉴: 대메뉴 6개. 항목 = (메뉴명, URL이름, URL인자). 대메뉴 하나에 항목이 하나뿐이면 단일 메뉴다.
+# 기존 화면 중 이 목록에 없는 것(수치예보모델, 공군관측 리스트, 조도정보, 해외공수임무, FIRE CODE, 정찰임무)은
+# 주소는 그대로 두고 메뉴에서만 뺀다. 신규 메뉴는 core:planned(slug) 로 빈 화면을 띄운다.
 MODES = {
     "general": {
-        "label": "일반기상",
+        "label": "기상 플랫폼",
         "menu": [
-            ("관측 상황판", "dashboard", [("관측 상황판", "core:home", ()),
-                                       ("공군관측(리스트)", "observations:current_af", ()),
-                                       ("AMOS", "observations:amos", ())]),
-            ("위성/레이다", "satellite", [("기상위성", "imagery:satellite", ()), ("레이다", "imagery:radar", ())]),
-            ("기상모델", "model", [("수치예보모델", "forecasts:nwp", ()), ("AI기상모델", "graphcast:index", ()),
-                                   ("낙뢰예측모델", "forecasts:lightning", ()),
-                                   ("유사일기도모델", "core:planned", ("analog-chart",))]),
-            ("기상통계", "stats", [("조건별통계", "climate:conditional", ()), ("기온분석", "climate:temperature", ()),
-                                 ("강수량 분석", "climate:precipitation", ()), ("다중지점 통계", "climate:multi", ()),
-                                 ("기후 분석", "operations:opwx_climate", ())]),
-            ("AI기상비서", "ai", [("기상지식", "knowledge:search", ()),
-                                     ("브리핑도우미", "briefing:list", ())]),
-        ],
-    },
-    "ops": {
-        "label": "작전기상",
-        "menu": [
-            ("비행작전", "plane", [("비행기지 작전기상", "operations:opwx", ()), ("AMOS", "observations:amos", ()), ("작전영향평가", "operations:impact", ())]),
-            ("조도정보", "sun", [("조도정보", "operations:sun", ())]),
-            ("해외공수임무", "globe", [("해외공수임무", "core:planned", ("airlift",))]),
-            ("FIRE CODE", "fire", [("FIRE CODE", "core:planned", ("fire-code",))]),
-            ("정찰임무", "eye", [("정찰임무", "core:planned", ("recon",))]),
+            ("종합기상상황판", "dashboard", [("종합기상상황판", "core:home", ())]),
+            ("기상관측실황", "satellite", [("항공기상관측", "core:planned", ("air-obs",)),
+                                    ("위성/레이다", "imagery:satellite", ()),
+                                    ("AMOS", "observations:amos", ())]),
+            ("작전기상지원", "plane", [("비행작전 기상", "operations:opwx", ()),
+                                  ("작전영향평가", "operations:impact", ()),
+                                  ("재난/안전 실황", "core:planned", ("disaster-safety",))]),
+            ("기상예보모델", "model", [("AI기상모델", "graphcast:index", ()),
+                                  ("낙뢰예측모델", "forecasts:lightning", ()),
+                                  ("유사일기도모델", "core:analog_chart", ())]),
+            ("기상통계", "stats", [("기온분석", "climate:temperature", ()),
+                               ("강수량분석", "climate:precipitation", ()),
+                               ("조건별통계", "climate:conditional", ()),
+                               ("다중지점통계", "climate:multi", ()),
+                               ("기후분석", "climate:airbase", ())]),
+            ("AI 기상비서", "ai", [("브리핑도우미", "briefing:list", ()),
+                                ("기상GPT", "knowledge:search", ())]),
         ],
     },
 }
 
-# 아직 화면이 없는 신규 메뉴의 안내 문구 (core:planned)
+# 아직 내용이 없는 신규 메뉴의 빈 화면 안내 (core:planned).
+# 이 목록에 없는 slug(airlift, fire-code, recon)는 메뉴에서 뺀 기존 안내 화면으로, 주소만 유지한다.
 PLANNED = {
-    "analog-chart": ("유사일기도모델", "기상모델",
-                     "현재 일기도 배치와 비슷한 과거 일기도를 찾아 당시 실황·예보와 함께 보여줍니다.",
-                     ["기상지식", "수치예보모델 화면"]),
+    "air-obs": ("항공기상관측", "기상관측실황",
+                "새로 만드는 메뉴입니다. 화면 내용은 정해지는 대로 채웁니다.",
+                ["AMOS", "위성/레이다"]),
+    "disaster-safety": ("재난/안전 실황", "작전기상지원",
+                        "새로 만드는 메뉴입니다. 화면 내용은 정해지는 대로 채웁니다.",
+                        ["비행작전 기상", "작전영향평가"]),
     "airlift": ("해외공수임무", "작전기상",
                 "해외 공수 경로상의 출발·경유·도착 공항 기상과 항로 위험기상을 한 화면에서 판단합니다.",
                 ["작전영향평가"]),
@@ -68,12 +68,6 @@ def _build(menu, path):
     return groups, paths
 
 
-def current_mode(request):
-    """세션에 저장된 모드. 단, 지금 화면이 다른 모드에만 있는 메뉴면 그 모드로 표시한다."""
-    mode = request.session.get("ui_mode", "general") if hasattr(request, "session") else "general"
-    return mode if mode in MODES else "general"
-
-
 @lru_cache(maxsize=1)
 def brand_mark():
     """좌측 상단 마크: static/img/afwg_mark.(svg|png|webp|jpg) 가 있으면 그 이미지를 쓴다 (공군기상단 마크)."""
@@ -85,18 +79,13 @@ def brand_mark():
 
 def platform(request):
     path = getattr(request, "path", "")
-    mode = current_mode(request)
-    menus = {key: _build(m["menu"], path) for key, m in MODES.items()}
-    if path not in menus[mode][1]:
-        other = next((k for k, (_, paths) in menus.items() if path in paths), None)
-        if other:
-            mode = other
+    groups, _ = _build(MODES["general"]["menu"], path)
     return {
         "PLATFORM_NAME": settings.PLATFORM["NAME"],
         "BRAND_MARK": brand_mark(),
-        "UI_MODE": mode,
-        "UI_MODES": [(key, m["label"]) for key, m in MODES.items()],
-        "MENU": menus[mode][0],
+        "UI_MODE": "general",
+        "UI_MODES": [],
+        "MENU": groups,
         "profile": get_profile(getattr(request, "user", None)),
         "DEMO_AUTO_LOGIN": getattr(settings, "DEMO_AUTO_LOGIN", False),
     }

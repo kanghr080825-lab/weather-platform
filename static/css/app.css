@@ -641,3 +641,24 @@ body.dash-modal { overflow: hidden; }
 .stat-table th:first-child, .stat-table td:first-child { white-space: nowrap; }
 .grid-table tr.total td { font-weight: 700; background: #f5f8fb; }
 [data-theme="dark"] .grid-table tr.total td { background: #13284f; }
+
+/* ── 대메뉴 6개 (상단) + 선택한 대메뉴의 하위 메뉴 ── */
+.top-groups { display: flex; gap: 4px; flex-wrap: wrap; width: 100%; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.top-groups a { padding: 9px 14px; color: var(--ink); border-bottom: 3px solid transparent; font-weight: 600; }
+.top-groups a:hover { background: var(--accent); text-decoration: none; }
+.top-groups a.on { color: var(--brand); border-bottom-color: var(--brand); }
+.top-subs { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; margin-bottom: 10px; }
+.top-subs a { padding: 5px 11px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); font-size: 13px; }
+.top-subs a.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+/* ── AI 기상비서: 로고 + 질문 입력창 (좌측 메뉴 아래) ── */
+.ai-box { margin: 14px 4px 4px; padding: 12px; border-radius: 10px; background: var(--mode-soft); border: 1px solid var(--side-line); }
+.ai-logo { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 6px;
+  background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; font-weight: 800; letter-spacing: .5px; }
+.ai-title { display: flex; flex-direction: column; margin-bottom: 8px; }
+.ai-title strong { font-size: 14px; color: var(--side-ink); }
+.ai-title small { font-size: 11px; color: var(--side-muted); }
+.ai-prompt { display: flex; }
+.ai-prompt input { flex: 1; min-width: 0; padding: 7px 9px; font-size: 13px; border: 1px solid var(--side-line);
+  border-radius: 6px 0 0 6px; background: var(--panel); color: var(--ink); }
+.ai-prompt button { border: 0; padding: 0 11px; background: var(--brand); color: #fff; border-radius: 0 6px 6px 0; cursor: pointer; }
