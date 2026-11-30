@@ -1,0 +1,19 @@
+name: Weather web DB offline tests
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/weather-web-db-test.yml'
+      - 'config/weather_db.py'
+      - 'config/test_weather_db.py'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m compileall -q config/weather_db.py config/test_weather_db.py
+      - run: python manage.py test config.test_weather_db --noinput
