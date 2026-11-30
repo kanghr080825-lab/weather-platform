@@ -26,7 +26,7 @@ LOCK = threading.Lock()
 CACHE = HERE/'.live-cache'
 LATEST_CHECK = 0
 RESULT_MAX_BYTES = 16*1024**2
-TARGET_REGISTRY_VERSION = "airports-15-v1"
+TARGET_REGISTRY_VERSION = "airbases-12-v1"
 
 
 class BridgeError(Exception):
@@ -159,7 +159,7 @@ def cached_airport_result(path):
         result = json.loads(path.read_text(encoding='utf-8'))
         if result.get('target_registry_version') == TARGET_REGISTRY_VERSION:
             return result
-    return {'status': 'unavailable', 'message': '고정된15개 공항의 최신 예측을 준비 중입니다.'}
+    return {'status': 'unavailable', 'message': '고정된 12개 공군기지의 최신 예측을 준비 중입니다.'}
 
 
 def latest_result():

@@ -1,19 +1,19 @@
-"""User-locked set of 15 airport targets; ASOS inputs are auxiliary, not airport observations."""
+"""User-locked set of 12 air base targets; ASOS inputs are auxiliary, not airport observations."""
 import json
 import math
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
-VERSION = 'airports-15-v1'
-ICAOS = {'RKSI', 'RKSS', 'RKPK', 'RKPC', 'RKTN', 'RKTU', 'RKJB', 'RKNY', 'RKJJ', 'RKPU', 'RKJY', 'RKPS', 'RKTH', 'RKJK', 'RKNW'}
+VERSION = 'airbases-12-v1'
+ICAOS = {'RKSM', 'RKSW', 'RKTP', 'RKTU', 'RKTI', 'RKNW', 'RKNN', 'RKTY', 'RKTN', 'RKJJ', 'RKPS', 'RKPK'}
 CATALOG_PATH = Path(__file__).with_name('airports.json')
 import hashlib
 REGISTRY = json.loads(CATALOG_PATH.read_text(encoding='utf-8'))
-assert hashlib.sha256(json.dumps(REGISTRY, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest() == 'db5fd3e7f29925354657141bfb65161d04453ee77b295ff69611b53f6db41d8e', 'The user-locked airport catalog changed'
+assert hashlib.sha256(json.dumps(REGISTRY, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest() == '96ddb6c60caa07d0b4d1791a5c8f5130d1ef82aa61ebe20780270e26eca1e50c', 'The user-locked airport catalog changed'
 AIRPORTS = REGISTRY['airports']
 assert REGISTRY['locked'] and REGISTRY['version'] == VERSION
-assert len(AIRPORTS) == 15 and {a['icao'] for a in AIRPORTS} == ICAOS
-assert len({a['id'] for a in AIRPORTS}) == 15
+assert len(AIRPORTS) == 12 and {a['icao'] for a in AIRPORTS} == ICAOS
+assert len({a['id'] for a in AIRPORTS}) == 12
 BY_ID = {a['id']: a for a in AIRPORTS}
 
 
@@ -48,7 +48,7 @@ def daily_rain_observation(features, station, reference):
 
 def decorate(result, features=None):
     if set(result['forecasts']) != set(BY_ID):
-        raise ValueError('Forecast targets must remain the15 fixed airports')
+        raise ValueError('Forecast targets must remain the 12 fixed air bases')
     result['target_registry_version'] = VERSION
     result['station_names'] = {a['id']: a['name'] for a in AIRPORTS}
     result['default_station'] = REGISTRY['default_airport']
