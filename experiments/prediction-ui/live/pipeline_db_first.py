@@ -94,11 +94,32 @@ def execute(request, store=None, out=None):
             return raw
         return original_fetch(kind, endpoint, params, limit)
 
+    from observation_extensions import utc
+    original_lightning = pipeline.collector.load_lightning_window
+    observation_path = store.state/'review'/'observations.sqlite3'
+    initialize_extensions(observation_path)
+
+    def db_lightning(begin, end):
+        with sqlite3.connect(observation_path) as db:
+            coverage = db.execute("SELECT event_count FROM lightning_coverage WHERE window_start=? AND window_end=? AND source='KMA'", (utc(begin),utc(end))).fetchone()
+            if coverage is not None:
+                rows = db.execute("SELECT event_time,longitude,latitude FROM lightning_events WHERE event_time>? AND event_time<=?", (utc(begin),utc(end))).fetchall()
+                if len(rows)==coverage[0]:
+                    print(json.dumps({'lightning_db_hit':utc(begin)}),flush=True)
+                    return [(dt.datetime.fromisoformat(t),lon,lat) for t,lon,lat in rows]
+        events = original_lightning(begin,end)
+        with sqlite3.connect(observation_path) as db:
+            db.executemany('INSERT OR IGNORE INTO lightning_events VALUES(?,?,?)',[(utc(t),lon,lat) for t,lon,lat in events])
+            db.execute('INSERT OR REPLACE INTO lightning_coverage VALUES(?,?,?,?)',(utc(begin),utc(end),'KMA',len(set(events))))
+        return events
+
     pipeline.collector.fetch = cached_fetch
+    pipeline.collector.load_lightning_window = db_lightning
     try:
         result = original_execute(request, store=store, out=out)
     finally:
         pipeline.collector.fetch = original_fetch
+        pipeline.collector.load_lightning_window = original_lightning
     capture(store.state/'review'/'observations.sqlite3', out, pipeline.collector.LEDGER, str(request['id']))
     from prediction_db import save
     result['prediction_database'] = save(store.state/'review'/'predictions.sqlite3', request, result)
