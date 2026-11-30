@@ -33,12 +33,14 @@ def main():
     db = OUT / ('observations-'+start.strftime('%Y-%m')+'.sqlite3')
     positions = fetch_retry('station_coordinates','https://apihub.kma.go.kr/api/typ01/url/stn_inf.php',{'inf':'SFC','stn':'0','tm':start.strftime('%Y%m%d%H%M'),'help':'1'},4*1024**2)
     station_positions = coordinates(positions)
+    print('Station catalog ready:', len(station_positions), flush=True)
     if not station_positions:
         raise RuntimeError('Empty station coordinate catalog')
     cursor = start
     while cursor < end:
-        stop = min(cursor + dt.timedelta(days=1), end)
+        stop = min(cursor + dt.timedelta(days=7), end)
         params = {'tm1': (cursor-dt.timedelta(hours=1)).strftime('%Y%m%d%H%M'), 'tm2': (stop-dt.timedelta(hours=1)).strftime('%Y%m%d%H%M'), 'stn':'0','help':'1'}
+        print('Requesting ASOS:', params, flush=True)
         raw = fetch_retry('ASOS','https://apihub.kma.go.kr/api/typ01/url/kma_sfctm3.php',params,16*1024**2)
         surface = clean_surface(surface_table(raw))
         import pandas as pd
@@ -46,6 +48,9 @@ def main():
         if times.dt.tz is None:
             times = times.dt.tz_localize('Asia/Seoul')
         surface = surface[(times >= cursor) & (times < stop)]
+        expected = int((stop-cursor).total_seconds()/3600)
+        if surface['time'].nunique() != expected:
+            raise RuntimeError(f'Incomplete hourly coverage: {surface["time"].nunique()}/{expected}')
         from observation_db import ingest
         summary = ingest(db, surface, station_positions)
         if not summary['rows_processed']:
@@ -55,7 +60,7 @@ def main():
         time.sleep(2)
     with sqlite3.connect(db) as conn:
         assert conn.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
-        print('Verified monthly rows:',conn.execute('SELECT COUNT(*) FROM observations_observation').fetchone()[0],flush=True)
+        print('Verified archive rows:',conn.execute('SELECT COUNT(*) FROM observations_observation').fetchone()[0],flush=True)
 
 if __name__ == '__main__':
     main()
