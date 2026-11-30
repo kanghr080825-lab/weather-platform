@@ -39,9 +39,9 @@ jobs:
                   print('Initialized empty observation database')
               with closing(sqlite3.connect(path)) as db:
                   db.execute('BEGIN')
-                  db.execute('CREATE TABLE sqlite_connection_probe (value INTEGER)')
-                  db.execute('INSERT INTO sqlite_connection_probe VALUES (1)')
-                  assert db.execute('SELECT value FROM sqlite_connection_probe').fetchone()[0] == 1
+                  db.execute('CREATE TABLE weather_connection_probe (value INTEGER)')
+                  db.execute('INSERT INTO weather_connection_probe VALUES (1)')
+                  assert db.execute('SELECT value FROM weather_connection_probe').fetchone()[0] == 1
                   db.rollback()
                   assert db.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
                   print('Observation DB connected:', db.execute('SELECT COUNT(*) FROM observations_observation').fetchone()[0], 'rows')
