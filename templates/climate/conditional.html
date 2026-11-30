@@ -44,13 +44,13 @@
   <div class="card"><p class="kpi-sub">대상 지점</p><p class="kpi-big">{{ stations|length }}<small>곳</small></p><p class="kpi-sub">{{ sy }}~{{ ey }}년{% if mf != 1 or mt != 12 %} · {{ mf }}~{{ mt }}월{% endif %}</p></div>
 </div>
 
-<div class="charts"><div class="card wide"><h3>연도별 해당 일수</h3>{{ chart }}</div></div>
+<div class="charts"><div class="card wide"><header class="dcard-head"><h3>연도별 해당 일수</h3></header>{{ chart }}</div></div>
 
-<div class="card"><h3>지점별 해당 일수</h3>
+<div class="card"><header class="dcard-head"><h3>지점별 해당 일수</h3></header>
   {% include "climate/_partials.html" with part="table" table=station_table %}
 </div>
 
-<div class="card"><h3>해당일 목록</h3>
+<div class="card"><header class="dcard-head"><h3>해당일 목록</h3></header>
   <p class="stat-note">{% if truncated %}해당 {{ hit_days }}일 중 앞 {{ table_limit }}일만 표시합니다. {% endif %}전체 목록은 CSV로 내려받을 수 있습니다.</p>
   {% include "climate/_partials.html" with part="table" %}
   <div class="btns"><a class="btn" href="{{ csv_url }}">CSV 내려받기</a></div>

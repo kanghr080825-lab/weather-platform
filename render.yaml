@@ -19,3 +19,6 @@ services:
         value: "1"
       - key: DEMO_PASSWORD           # 시연 계정 비밀번호 — 대시보드에서 직접 입력
         sync: false
+
+      - key: GITHUB_TOKEN
+        sync: false

@@ -11,7 +11,7 @@
     <div class="frame-box">{% for f in frames %}<img src="{{ f.image.url }}" data-time="{{ f.valid_time|date:'m-d H:i' }} KST" alt="{{ f }}" class="frame {{ kind.value }}{% if forloop.last %} on{% endif %}">{% endfor %}</div>
   </div>
   <div class="card">
-    <h3>AI 분석 캡션 <small class="muted">(색인되어 대화 검색에 사용)</small></h3>
+    <header class="dcard-head"><h3>AI 분석 캡션 <small class="muted">(색인되어 대화 검색에 사용)</small></h3></header>
     <p>{{ current.caption|default:"-" }}</p>
     {% if detections %}
     <h3>자동 탐지 (FR-10)</h3>

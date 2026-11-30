@@ -18,9 +18,9 @@
 </form>
 
 {% if report %}
-<div class="charts"><div class="card wide"><h3>{{ report.element_label }} 연도별 추이 · {{ sy }}~{{ ey }}년</h3>{{ chart }}</div></div>
+<div class="charts"><div class="card wide"><header class="dcard-head"><h3>{{ report.element_label }} 연도별 추이 · {{ sy }}~{{ ey }}년</h3></header>{{ chart }}</div></div>
 
-<div class="card"><h3>지점별 기간 통계 ({{ sy }}~{{ ey }}년)</h3>
+<div class="card"><header class="dcard-head"><h3>지점별 기간 통계 ({{ sy }}~{{ ey }}년)</h3></header>
   {% include "climate/_partials.html" with part="table" %}
   <p class="stat-note">연평균·연 합계 항목은 기간 합계를 연수로 나눈 값입니다. 마지막 행은 지점 간 최대와 최소의 차이입니다.</p>
   <div class="btns"><a class="btn" href="{{ csv_url }}">CSV 내려받기</a></div>

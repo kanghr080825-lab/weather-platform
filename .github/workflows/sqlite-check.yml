@@ -1,0 +1,64 @@
+name: SQLite connection check
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sqlite-check.yml', 'experiments/prediction-ui/live/github_store.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: weather-plan1-operations
+  cancel-in-progress: false
+jobs:
+  sqlite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests pandas django
+      - name: Restore or initialize and verify SQLite databases
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import sys, sqlite3, pathlib, tempfile
+          from contextlib import closing
+          sys.path.insert(0, 'experiments/prediction-ui/live')
+          from github_store import GitHubStore
+          with tempfile.TemporaryDirectory() as tmp:
+              store = GitHubStore({}, tmp)
+              path = store.state / 'review' / 'observations.sqlite3'
+              if not path.is_file():
+                  from observation_db import initialize
+                  initialize(path)
+                  from django.db import connection
+                  connection.close()
+                  print('Initialized empty observation database')
+              with closing(sqlite3.connect(path)) as db:
+                  db.execute('BEGIN')
+                  db.execute('CREATE TABLE weather_connection_probe (value INTEGER)')
+                  db.execute('INSERT INTO weather_connection_probe VALUES (1)')
+                  assert db.execute('SELECT value FROM weather_connection_probe').fetchone()[0] == 1
+                  db.rollback()
+                  assert db.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
+                  print('Observation DB connected:', db.execute('SELECT COUNT(*) FROM observations_observation').fetchone()[0], 'rows')
+                  print('Latest observation:', db.execute('SELECT MAX(obs_time) FROM observations_observation').fetchone()[0])
+              pred = store.state / 'review' / 'predictions.sqlite3'
+              with closing(sqlite3.connect(pred)) as db:
+                  db.execute('CREATE TABLE IF NOT EXISTS prediction_results (id INTEGER PRIMARY KEY, issued_at TEXT NOT NULL, valid_at TEXT NOT NULL, station_code TEXT NOT NULL, rain_mm REAL, lightning_probability REAL)')
+                  db.commit()
+                  assert db.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
+                  print('Prediction DB connected:', db.execute('SELECT COUNT(*) FROM prediction_results').fetchone()[0], 'rows')
+              pathlib.Path('sqlite-output').mkdir(exist_ok=True)
+              import shutil
+              shutil.copy2(store.export_checkpoint(), 'sqlite-output/checkpoint.zip')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weather-state-plan1
+          path: sqlite-output/checkpoint.zip
+          retention-days: 90
+          if-no-files-found: error
