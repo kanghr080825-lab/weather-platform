@@ -32,7 +32,7 @@ class ObservationDatabaseTest(unittest.TestCase):
 
     def test_upsert_nulls_units_station_identity_and_restore(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = pathlib.Path(directory)/'review'/'observations.sqlite3'
+            path = pathlib.Path(directory)/'state'/'review'/'observations.sqlite3'
             positions = {108: {'latitude': 37.57, 'longitude': 126.97}}
             frame = pd.DataFrame([
                 {'STN': 108, 'time': '2026-11-30 10:00', 'TA': -9., 'TD': -12.,
@@ -49,6 +49,8 @@ class ObservationDatabaseTest(unittest.TestCase):
                 self.assertAlmostEqual(row[3], 3.887688)
                 self.assertEqual(db.execute('SELECT code, is_airbase, branch FROM core_station').fetchone(), ('KMA-ASOS-108', 0, 'KMA'))
             frame.loc[0, 'RN'] = 0.7
+            self.assertEqual(ingest(path, frame, positions)['total_observations'], 1)
+            frame.loc[0, 'RN'] = float('nan')
             self.assertEqual(ingest(path, frame, positions)['total_observations'], 1)
             # Round-trip through the actual hashed checkpoint format.
             from github_store import GitHubStore

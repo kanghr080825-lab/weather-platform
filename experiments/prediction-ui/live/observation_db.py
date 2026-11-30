@@ -82,6 +82,12 @@ def ingest(path, surface, positions):
                     'temperature_c': number(row, 'TA'), 'dewpoint_c': number(row, 'TD'),
                     'humidity': number(row, 'HM'), 'precip_mm': number(row, 'RN'),
             }
+            existing = Observation.objects.filter(station=station, obs_time=when, source='ASOS').first()
+            if existing is not None:
+                # A rolling window can lose the preceding hour needed to derive
+                # winter rain. Missing later inputs must not erase known values.
+                values = {name: getattr(existing, name) if value is None else value
+                          for name, value in values.items()}
             candidate = Observation(station=station, obs_time=when, source='ASOS', **values)
             run_qc(candidate)
             values['qc_flag'] = candidate.qc_flag

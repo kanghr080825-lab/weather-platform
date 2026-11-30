@@ -26,4 +26,14 @@ def execute(request, store=None, out=None):
 
 if __name__ == '__main__':
     pipeline.execute = execute
-    pipeline.main()
+    try:
+        pipeline.main()
+    finally:
+        # Keep the existing sanitized error message visible even when artifact
+        # uploads are blocked; do not log request headers, credentials or raw API URLs.
+        result_path = pathlib.Path(os.environ.get('WEATHER_OUTPUT_ROOT', 'live-output'))/'result.json'
+        if result_path.exists():
+            payload = json.loads(result_path.read_text(encoding='utf-8'))
+            print(json.dumps({key: payload[key] for key in
+                              ['status', 'message', 'observation_database'] if key in payload},
+                             ensure_ascii=False))
