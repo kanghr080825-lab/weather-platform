@@ -20,10 +20,12 @@ def login_view(request, *args, **kwargs):
     return auth_views.LoginView.as_view()(request, *args, **kwargs)
 
 
-from config.weather_db import status as weather_db_status
+from config.weather_db import status as weather_db_status, observation_latest, forecast_latest
 
 urlpatterns = [
     path('weather-db/status/', weather_db_status),
+    path('weather-db/observations/', observation_latest),
+    path('weather-db/predictions/', forecast_latest),
     path("admin/", admin.site.urls),
     path("accounts/login/", login_view, name="login"),
     path("accounts/logout/", auth_views.LogoutView.as_view(), name="logout"),
