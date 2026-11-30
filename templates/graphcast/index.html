@@ -11,7 +11,7 @@
 
 
 <div class="card" id="gcMap" data-url="{% url 'graphcast:field' %}" data-coast="{% static 'data/east_asia_coast.json' %}">
-  <h3>영역 예보도</h3>
+  <header class="dcard-head"><h3>영역 예보도</h3></header>
   <div class="filters">
     <label>항목 <select id="gcVar">{% for key, label in var_choices %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
     <label>예보시각 <select id="gcLead">{% for c in lead_choices %}<option value="{{ c.h }}" {% if c.h == default_lead %}selected{% endif %}>{{ c.label }}</option>{% endfor %}</select></label>

@@ -231,7 +231,7 @@ textarea { width: 100%; }
 .dash { display: grid; grid-template-columns: minmax(460px, 1.55fr) repeat(3, minmax(0, 1fr)); gap: 12px; }
 .dcard { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
 .dcard-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
-.dcard-head h3 { margin: 0; font-size: 15px; }
+.dcard-head h2, .dcard-head h3 { margin: 0; font-size: 15px; }
 .dcard-head.sep { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .dcard-head .tag { font-size: 11px; color: var(--muted); }
 .dcard-head .ai { font-size: 11px; font-weight: 700; color: #fff; padding: 2px 7px; border-radius: 4px;

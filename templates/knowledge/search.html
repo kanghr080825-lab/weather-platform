@@ -14,7 +14,7 @@
 {% if q %}
 {% if ai_answer %}
 <section class="card">
-  <h2>AI 답변</h2>
+  <header class="dcard-head"><h2>AI 답변</h2></header>
   {{ ai_answer|linebreaks }}
   <ol>
     {% for entry, page in sources %}<li><a href="{{ entry.url }}">{{ entry.title }}{% if page %} · PDF {{ page }}페이지{% endif %}</a></li>{% endfor %}

@@ -22,11 +22,11 @@
 {% include "climate/_partials.html" with part="tiles" %}
 
 <div class="charts">
-  <div class="card wide"><h3>{{ unit_name }} 기온 추이 · {{ station.name }}</h3>{{ chart }}</div>
-  <div class="card"><h3>일평균기온 분포</h3>{{ hist_chart }}<p class="stat-note">분석 기간 안 모든 날의 평균기온을 계급별로 셌습니다.</p></div>
+  <div class="card wide"><header class="dcard-head"><h3>{{ unit_name }} 기온 추이 · {{ station.name }}</h3></header>{{ chart }}</div>
+  <div class="card"><header class="dcard-head"><h3>일평균기온 분포</h3></header>{{ hist_chart }}<p class="stat-note">분석 기간 안 모든 날의 평균기온을 계급별로 셌습니다.</p></div>
 </div>
 
-<div class="card"><h3>상세 표</h3>
+<div class="card"><header class="dcard-head"><h3>상세 표</h3></header>
   {% include "climate/_partials.html" with part="table" %}
   <div class="btns"><a class="btn" href="{{ csv_url }}">CSV 내려받기</a></div>
 </div>
