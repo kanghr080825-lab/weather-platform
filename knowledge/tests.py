@@ -43,7 +43,7 @@ class RepositoryPDFLoginTests(TestCase):
         response = self.client.get(search, {"q": "복사안개", "ask": "1"})
 
         self.assertContains(response, doc.title)
-        self.assertContains(response, "키워드 검색 결과")
-        self.assertContains(response, 'id="chatLog"')
+        self.assertContains(response, "관련 자료 1건")
+        self.assertContains(response, "data-knowledge-result")
         self.assertContains(response, reverse("assistant:api_ask"))
         self.assertNotContains(self.client.get(search, {"q": "복사안개"}), 'id="chatLog"')

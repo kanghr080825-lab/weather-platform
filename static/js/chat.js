@@ -6,6 +6,7 @@
   const btn = document.getElementById("sendBtn");
   const conf = JSON.parse(document.getElementById("confLabel").textContent);
   const csrf = form.querySelector("[name=csrfmiddlewaretoken]").value;
+  const knowledgeResult = log.hasAttribute("data-knowledge-result");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const GRADE = {"가": "GO", "제한": "LIMITED", "불가": "NOGO", "판단불가": "UNKNOWN"};
 
@@ -19,22 +20,39 @@
         <table class="grid-table small"><tr>${t.headers.map(h => `<th>${esc(h)}</th>`).join("")}</tr>
         ${t.rows.map(r => `<tr>${r.map(c => GRADE[c] ? `<td><span class="pill g-${GRADE[c]}">${esc(c)}</span></td>` : `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}
         </table></details>`).join("");
-      const ev = (m.evidence || []).map((e, i) => `<a class="ev-card" href="${esc(e.url || "#")}" title="${esc(e.detail)}">
+      const sources = m.evidence || [];
+      const evidenceLinks = (kind) => sources.map((e, i) => {
+        if (kind && (e.kind === "PDF") !== (kind === "pdf")) return "";
+        return `<a class="ev-card" href="${esc(e.url || "#")}" title="${esc(e.detail)}">
         <span class="ev-no">${i + 1}</span><span class="ev-kind">${esc(e.kind)}</span>
-        <span class="ev-title">${esc(e.title)}</span><span class="ev-time">${esc(e.time)}</span></a>`).join("");
+        <span class="ev-title">${esc(e.title)}</span><span class="ev-time">${esc(e.time)}</span></a>`;
+      }).join("");
+      function answerPart(text, title = "", table = "", links = "") {
+        return `<div class="answer-part">
+          ${title ? `<h3>${esc(title)}</h3>` : ""}
+          <div class="msg-body pre">${esc(text)}</div>
+          ${table}
+          ${links ? `<div class="ev-list"><div class="muted small">${title ? "출처" : `근거 자료 ${sources.length}건`}</div>${links}</div>` : ""}
+        </div>`;
+      }
+      const documentMarker = "\n\n■ 문서 근거\n";
+      const weatherMarker = "■ 기상자료\n";
+      const boundary = m.content.indexOf(documentMarker);
+      const answer = knowledgeResult && m.content.startsWith(weatherMarker) && boundary !== -1
+        ? answerPart(m.content.slice(weatherMarker.length, boundary), "기상자료", tables, evidenceLinks("weather"))
+          + answerPart(m.content.slice(boundary + documentMarker.length), "문서 근거", "", evidenceLinks("pdf"))
+        : answerPart(m.content, "", tables, evidenceLinks());
       const trace = (m.trace || []).map(t => `<li><b>${esc(t.step)}</b> <span class="muted">${t.ms}ms</span>
         <code>${esc(JSON.stringify(t.detail))}</code></li>`).join("");
       div.innerHTML = `
         <div class="msg-meta"><span class="badge conf-${esc(m.confidence)}">신뢰도 ${esc(conf[m.confidence] || m.confidence)}</span>
           <span class="badge unreviewed">예보관 미검토</span><span class="muted small">${esc(m.backend)} · ${m.elapsed_ms ?? "-"}ms</span></div>
-        <div class="msg-body pre">${esc(m.content)}</div>
-        ${tables}
-        ${ev ? `<div class="ev-list"><div class="muted small">근거 자료 ${m.evidence.length}건</div>${ev}</div>` : ""}
+        ${answer}
         <details class="trace"><summary>에이전트 수행 단계 (${(m.trace || []).length})</summary><ol>${trace}</ol></details>
         <div class="btns">
           ${m.map_link ? `<a class="btn" href="${esc(m.map_link)}">지도 보기</a>` : ""}
           ${m.draft_link ? `<a class="btn" href="${esc(m.draft_link)}">보고서 초안 열기</a>` : ""}
-          <button class="btn review-btn" data-id="${m.id}">예보관 검토 요청</button>
+          ${m.id ? `<button class="btn review-btn" data-id="${m.id}">예보관 검토 요청</button>` : ""}
         </div>`;
     }
     log.appendChild(div);
@@ -43,7 +61,7 @@
   }
 
   async function ask(q) {
-    bubble({role: "user", content: q});
+    if (!knowledgeResult) bubble({role: "user", content: q});
     const wait = document.createElement("div");
     wait.className = "msg msg-assistant waiting";
     wait.textContent = "질의 분석 → 에이전트 실행 중…";
