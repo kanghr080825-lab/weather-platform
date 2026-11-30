@@ -15,7 +15,7 @@ def status(request):
     if not (os.environ.get("WEATHER_GITHUB_TOKEN") or os.environ.get("GITHUB_TOKEN")):
         return JsonResponse({"connected": False, "reason": "Weather GitHub token not configured"}, status=503)
     cached = cache.get("weather_sqlite_status")
-    if cached is not None:
+    if cached is not None and request.GET.get("refresh") != "1":
         return JsonResponse(cached)
     try:
         sys.path.insert(0, str(settings.BASE_DIR / "experiments/prediction-ui/live"))
@@ -23,12 +23,15 @@ def status(request):
         with tempfile.TemporaryDirectory() as root:
             store = GitHubStore({}, root)
             result = {}
-            for name, table in (("observations", "observations_observation"), ("predictions", "prediction_results")):
+            for name, table in (("observations", "observations_observation"), ("predictions", "forecast_history")):
                 path = store.state / "review" / (name + ".sqlite3")
                 with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
                     if db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
                         raise RuntimeError("Invalid database")
-                    result[name] = {"rows": db.execute("SELECT COUNT(*) FROM " + table).fetchone()[0]}
+                    tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+                    if table not in tables and name == "predictions" and "prediction_results" in tables:
+                        table = "prediction_results"
+                    result[name] = {"rows": db.execute("SELECT COUNT(*) FROM " + table).fetchone()[0], "table": table}
             result["connected"] = True
         cache.set("weather_sqlite_status", result, 60)
         return JsonResponse(result)
