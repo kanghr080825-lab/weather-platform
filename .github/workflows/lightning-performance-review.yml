@@ -1,0 +1,25 @@
+name: Lightning performance review
+on:
+  push:
+    paths:
+      - '.github/workflows/lightning-performance-review.yml'
+      - 'experiments/prediction-ui/live/evaluate_existing_lightning.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r experiments/prediction-ui/live/requirements-observation-db.txt
+      - run: python experiments/prediction-ui/live/evaluate_existing_lightning.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lightning-performance-review
+          path: evaluation-output/
+          if-no-files-found: error
