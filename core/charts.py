@@ -55,9 +55,9 @@ def bar_line_chart(labels, bars, line=None, *, bar_name="", line_name="", height
     return chart_html("bar", spec, bar_name)
 
 
-def multi_line_chart(labels, series, *, height=210, band=None, end_labels=True):
+def multi_line_chart(labels, series, *, height=210, band=None, end_labels=True, zero=False):
     """series: [(이름, 색, [값...])] — 끝점에 값 표시(end_labels=False 로 끔).
-    band: (하한, 상한, 이름, 색) 음영 구간."""
+    band: (하한, 상한, 이름, 색) 음영 구간. zero: 세로축을 0 부터(일수처럼 음수가 없는 값)."""
     vals = [v for _, _, vs in series for v in vs if v is not None]
     if len(labels) < 2 or not vals:
         return ""
@@ -66,6 +66,7 @@ def multi_line_chart(labels, series, *, height=210, band=None, end_labels=True):
         "series": [{"name": name, "color": color, "values": [_num(v) for v in vs]} for name, color, vs in series],
         "band": [_num(band[0]), _num(band[1]), str(band[2]), band[3]] if band else None,
         "endLabels": bool(end_labels),
+        "zero": bool(zero),
         "h": height,
     }
     return chart_html("multi", spec, series[0][0] if series else "")

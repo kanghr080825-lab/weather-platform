@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import airbase, views
 
 app_name = "climate"
 urlpatterns = [
@@ -8,4 +8,5 @@ urlpatterns = [
     path("temperature/", views.temperature, name="temperature"),
     path("precipitation/", views.precipitation, name="precipitation"),
     path("multi/", views.multi, name="multi"),
+    path("airbase/", airbase.airbase, name="airbase"),
 ]
