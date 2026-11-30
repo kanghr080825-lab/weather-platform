@@ -132,6 +132,12 @@ def lightning_events(raw, start, end):
     return list(events.values())
 
 
+def load_lightning_window(begin, end):
+    raw = fetch('lightning', 'https://apihub.kma.go.kr/api/typ01/url/lgt_kma_nx1.php', {'tm1': begin.strftime('%Y%m%d%H%M'), 'tm2': end.strftime('%Y%m%d%H%M'), 'help': '0'}, 8*1024**2)
+    (OUT/'raw'/f'lightning-{begin:%Y%m%d%H%M}.txt').write_bytes(raw)
+    return lightning_events(raw, begin, end)
+
+
 def run(request, now=None):
     clicked = dt.datetime.fromisoformat(request['requested_at']).astimezone(KST)
     now = now or dt.datetime.now(KST)
@@ -163,9 +169,7 @@ def run(request, now=None):
     for hour in range(6):
         begin = start+dt.timedelta(hours=hour)
         end = begin+dt.timedelta(hours=1)
-        raw = fetch('lightning', 'https://apihub.kma.go.kr/api/typ01/url/lgt_kma_nx1.php', {'tm1': begin.strftime('%Y%m%d%H%M'), 'tm2': end.strftime('%Y%m%d%H%M'), 'help': '0'}, 8*1024**2)
-        (OUT/'raw'/f'lightning-{begin:%Y%m%d%H%M}.txt').write_bytes(raw)
-        events.extend(lightning_events(raw, begin, end))
+        events.extend(load_lightning_window(begin, end))
     sites = airport_sites()
     rings = np.load(HERE/'rings.npz')
     rows = []
