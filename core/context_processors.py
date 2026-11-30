@@ -21,7 +21,7 @@ MODES = {
                                    ("유사일기도모델", "core:planned", ("analog-chart",))]),
             ("기상통계", "stats", [("조건별통계", "climate:conditional", ()), ("기온분석", "climate:temperature", ()),
                                  ("강수량 분석", "climate:precipitation", ()), ("다중지점 통계", "climate:multi", ()),
-                                 ("기후 분석", "operations:opwx_climate", ())]),
+                                 ("기후 분석", "climate:airbase", ())]),
             ("AI기상비서", "ai", [("기상지식", "knowledge:search", ()),
                                      ("브리핑도우미", "briefing:list", ())]),
         ],
