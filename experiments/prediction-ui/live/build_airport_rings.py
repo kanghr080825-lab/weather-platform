@@ -31,10 +31,10 @@ def build(path):
         for radius in [10,30,50]:
             rings[f"{airport['id']}_{radius}"] = (yy*2305+xx)[km<=radius].ravel().astype('int32')
     np.savez_compressed(HERE/'rings.npz', **rings)
-    report = {'coordinate_sha256': expected, 'target_registry_version': 'airbases-12-v1',
+    report = {'coordinate_sha256': expected, 'target_registry_version': 'airports-21-v1',
         'airport_catalog_sha256': hashlib.sha256((HERE/'airports.json').read_bytes()).hexdigest(),
         'native_orientation': 'south-to-north; C-order x-fastest', 'ring_counts': {k: len(v) for k,v in rings.items()}}
     (HERE/'airport-rings-provenance.json').write_text(json.dumps(report,indent=2))
-    print('Verified official grid; generated 36 air base rings.')
+    print('Verified official grid; generated 63 rings.')
 
 if __name__ == '__main__': build(sys.argv[1])

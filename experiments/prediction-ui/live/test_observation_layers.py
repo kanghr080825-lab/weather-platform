@@ -52,7 +52,7 @@ class ObservationWindows(unittest.TestCase):
     def test_latest_bridge_accepts_complete_observation_payload_over_one_megabyte(self):
         spec = importlib.util.spec_from_file_location('map_window_bridge_test', pathlib.Path(__file__).resolve().parents[1]/'serve.py')
         bridge = importlib.util.module_from_spec(spec); spec.loader.exec_module(bridge)
-        result = {'status': 'success', 'model_plan': 'plan1', 'target_registry_version': 'airbases-12-v1', 'forecasts': {}, 'observations': 'x'*(1024**2+100)}
+        result = {'status': 'success', 'model_plan': 'plan1', 'target_registry_version': 'airports-21-v1', 'forecasts': {}, 'observations': 'x'*(1024**2+100)}
         raw = io.BytesIO()
         with zipfile.ZipFile(raw, 'w', zipfile.ZIP_DEFLATED) as z:
             z.writestr('result.json', json.dumps(result))

@@ -252,7 +252,7 @@ def run(request, now=None):
             'map_observations': map_data,
             'map_observations_by_horizon': observation_layers(events, surface, metadata, anchor, rain_map_status),
             'threshold_policy': 'Historical validation-F1 thresholds for overall50km only; experimental, not official alerts',
-            'limitations': ['Model trained on selected summer2025 cases, not validated for all seasons or arbitrary ten-minute origins.', 'Fixed 12 air base coordinates (6 official, 6 approximate and unverified); ground features use explicitly labelled nearby ASOS auxiliary observations.', 'Actual latest input availability can lag the button click.']}
+            'limitations': ['Model trained on selected summer2025 cases, not validated for all seasons or arbitrary ten-minute origins.', 'Fixed 21 target coordinates (15 official airports, 6 air bases approximate and unverified); ground features use explicitly labelled nearby ASOS auxiliary observations.', 'Actual latest input availability can lag the button click.']}
     from horizon_extension import apply_extension
     result = apply_extension(result, frame)
     if historical:

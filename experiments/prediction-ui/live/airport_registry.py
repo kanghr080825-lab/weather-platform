@@ -1,19 +1,19 @@
-"""User-locked set of 12 air base targets; ASOS inputs are auxiliary, not airport observations."""
+"""User-locked set of 21 targets (15 civil airports and 6 air bases); ASOS inputs are auxiliary, not airport observations."""
 import json
 import math
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
-VERSION = 'airbases-12-v1'
-ICAOS = {'RKSM', 'RKSW', 'RKTP', 'RKTU', 'RKTI', 'RKNW', 'RKNN', 'RKTY', 'RKTN', 'RKJJ', 'RKPS', 'RKPK'}
+VERSION = 'airports-21-v1'
+ICAOS = {'RKSI', 'RKSS', 'RKPK', 'RKPC', 'RKTN', 'RKTU', 'RKJB', 'RKNY', 'RKJJ', 'RKPU', 'RKJY', 'RKPS', 'RKTH', 'RKJK', 'RKNW', 'RKSM', 'RKSW', 'RKTP', 'RKTI', 'RKNN', 'RKTY'}
 CATALOG_PATH = Path(__file__).with_name('airports.json')
 import hashlib
 REGISTRY = json.loads(CATALOG_PATH.read_text(encoding='utf-8'))
-assert hashlib.sha256(json.dumps(REGISTRY, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest() == '96ddb6c60caa07d0b4d1791a5c8f5130d1ef82aa61ebe20780270e26eca1e50c', 'The user-locked airport catalog changed'
+assert hashlib.sha256(json.dumps(REGISTRY, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest() == 'ccbf491216153794360e8ea600acf66af3ef712fd4cb19664a89bb5fed393640', 'The user-locked airport catalog changed'
 AIRPORTS = REGISTRY['airports']
 assert REGISTRY['locked'] and REGISTRY['version'] == VERSION
-assert len(AIRPORTS) == 12 and {a['icao'] for a in AIRPORTS} == ICAOS
-assert len({a['id'] for a in AIRPORTS}) == 12
+assert len(AIRPORTS) == 21 and {a['icao'] for a in AIRPORTS} == ICAOS
+assert len({a['id'] for a in AIRPORTS}) == 21
 BY_ID = {a['id']: a for a in AIRPORTS}
 
 
@@ -48,7 +48,7 @@ def daily_rain_observation(features, station, reference):
 
 def decorate(result, features=None):
     if set(result['forecasts']) != set(BY_ID):
-        raise ValueError('Forecast targets must remain the 12 fixed air bases')
+        raise ValueError('Forecast targets must remain the 21 fixed targets')
     result['target_registry_version'] = VERSION
     result['station_names'] = {a['id']: a['name'] for a in AIRPORTS}
     result['default_station'] = REGISTRY['default_airport']
