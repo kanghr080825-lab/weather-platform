@@ -15,7 +15,7 @@ class Command(BaseCommand):
         rows = IndexEntry.objects.filter(
             source_model="knowledge.Document", data_type=DataType.DOC, blocked=False,
         )
-        if rag.uses_cloudflare():
+        if rag.uses_document_allowlist():
             rows = rows.filter(
                 source_id__in=rag.allowed_documents(max(Classification.values)).values("pk"),
             )
