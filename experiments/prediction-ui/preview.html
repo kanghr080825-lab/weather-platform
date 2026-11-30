@@ -92,7 +92,7 @@ function renderMap(latitude,longitude,known){
   const item=svgElement('g',{role:'button',tabindex:'0','aria-label':name+' '+id+' 공항 선택','aria-pressed':String(id===selectedStation),class:'station-choice','data-station':id});
   item.appendChild(svgElement('circle',{cx:x,cy:y,r:10,class:'station-hit'}));
   item.appendChild(svgElement('circle',{cx:x,cy:y,r:4,class:'station-dot'}));
-  const labelOffsets={'9101':[-52,-8],'9102':[-52,10],'9103':[-52,14],'9006':[9,14]};
+  const labelOffsets={'9101':[-52,-8],'9102':[-52,10],'9103':[-52,14],'9006':[9,14],'9012':[-52,14]};
   const offset=labelOffsets[id]||[9,-8];
   item.appendChild(svgElement('text',{x:x+offset[0],y:y+offset[1],class:'station-name'},name));
   const choose=()=>{selectedStation=id;render();};item.addEventListener('click',choose);
