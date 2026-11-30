@@ -96,6 +96,9 @@ def execute(request, store=None, out=None):
         result = original_execute(request, store=store, out=out)
     finally:
         pipeline.collector.fetch = original_fetch
+    from prediction_db import save
+    result['prediction_database'] = save(store.state/'review'/'predictions.sqlite3', request, result)
+    print(json.dumps({'prediction_database': result['prediction_database']}), flush=True)
     result['observation_database'] = summary
     store.write(config['review_folder_id'], 'latest-result.json',
                 json.dumps(result, ensure_ascii=False).encode(), 'application/json',
