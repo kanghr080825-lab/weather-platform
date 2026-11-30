@@ -11,7 +11,7 @@ import requests
 
 HERE = pathlib.Path(__file__).resolve().parent
 CHECKPOINT = 'weather-state-plan1'
-WORKFLOWS = {'.github/workflows/prediction-history-import.yml', '.github/workflows/asos-year-backfill.yml', '.github/workflows/observation-sample.yml', '.github/workflows/sqlite-check.yml', '.github/workflows/weather-hourly-plan1.yml', '.github/workflows/lightning-current-test.yml'}
+WORKFLOWS = {'.github/workflows/observation-history-import.yml', '.github/workflows/prediction-history-import.yml', '.github/workflows/asos-year-backfill.yml', '.github/workflows/observation-sample.yml', '.github/workflows/sqlite-check.yml', '.github/workflows/weather-hourly-plan1.yml', '.github/workflows/lightning-current-test.yml'}
 BRANCHES = {'main', 'codex/lightning-homepage-integration-20261124'}
 MAX_BYTES = 128 * 1024**2
 
