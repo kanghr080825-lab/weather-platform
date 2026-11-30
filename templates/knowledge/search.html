@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load static %}
 {% block title %}기상지식 · {{ PLATFORM_NAME }}{% endblock %}
 {% block page_head %}{% endblock %}
 {% block top_ask %}{% endblock %}
@@ -15,27 +15,45 @@
 </style>
 {% endblock %}
 {% block content %}
-<form class="knowledge-search{% if not q %} knowledge-search--home{% endif %}" method="get" action="{% url 'assistant:chat' %}" role="search">
+<form class="knowledge-search{% if not q %} knowledge-search--home{% endif %}" method="get" action="{% url 'knowledge:search' %}" role="search">
   <h1>기상지식</h1>
+  <input type="hidden" name="ask" value="1">
   <div class="knowledge-search-bar">
     <input type="search" name="q" value="{{ q }}" aria-label="기상지식 검색어 또는 질문" placeholder="기상자료 검색 또는 질문" maxlength="200" required>
     <button class="btn primary" type="submit">AI에게 질문</button>
   </div>
-  {% if q %}
+</form>
+{% if combined %}
+<section class="card" aria-labelledby="knowledge-answer-heading">
+  <h2 id="knowledge-answer-heading">AI 답변</h2>
+  <p class="muted small">문서 질문과 승인된 근거 구절이 AI 서비스로 전송될 수 있습니다.</p>
+  <form id="askForm" hidden aria-hidden="true">
+    {% csrf_token %}
+    <input id="question" value="{{ q }}">
+    <button id="sendBtn" type="submit">보내기</button>
+  </form>
+  <div id="chatLog" aria-live="polite"></div>
+  <noscript>AI 답변을 표시하려면 자바스크립트가 필요합니다. 아래에서 검색 결과를 확인할 수 있습니다.</noscript>
+</section>
+{{ conf_label|json_script:"confLabel" }}
+{% endif %}
+{% if q %}
+<form class="knowledge-search" method="get" action="{% url 'knowledge:search' %}">
+  <input type="hidden" name="q" value="{{ q }}">
   <details{% if types %} open{% endif %}>
     <summary>자료 유형 필터</summary>
     <div class="filters">
       {% for val, label in type_choices %}<label><input type="checkbox" name="type" value="{{ val }}" {% if val in types %}checked{% endif %}> {{ label }}</label>{% endfor %}
-      <button class="btn" type="submit" formaction="{% url 'knowledge:search' %}">적용</button>
+      <button class="btn" type="submit">적용</button>
     </div>
   </details>
-  {% endif %}
 </form>
-{% if ai_answer and ai_cloudflare %}
+{% endif %}
+{% if ai_answer and ai_cloudflare and not combined %}
 <p class="muted">AI 답변을 요청하면 질문과 전송이 승인된 문서의 근거 구절이 Cloudflare로 전송됩니다.</p>
 {% endif %}
 {% if q %}
-{% if ai_answer %}
+{% if ai_answer and not combined %}
 <section class="card">
   <h2>AI 답변</h2>
   {{ ai_answer|linebreaks }}
@@ -44,13 +62,23 @@
   </ol>
 </section>
 {% endif %}
-{% if ai_status %}<p role="status">{{ ai_status }}</p>{% endif %}
-<p class="muted">「{{ q }}」 키워드 검색 결과 {{ hits|length }}건</p>
+{% if ai_status and not combined %}<p role="status">{{ ai_status }}</p>{% endif %}
+<h2>키워드 검색 결과</h2>
+<p class="muted">「{{ q }}」 {{ hits|length }}건</p>
 {% for h, snip in hits %}
 <div class="card hit"><a href="{{ h.entry.url }}"><b>{{ h.entry.title }}</b></a>
 <span class="badge">{{ h.entry.get_data_type_display }}</span> <span class="badge cls-{{ h.entry.classification }}">{{ h.entry.get_classification_display }}</span>
 <span class="muted small">{{ h.entry.valid_time|date:"Y-m-d H:i" }} · {{ h.entry.source }} · 점수 {{ h.score|floatformat:2 }}</span>
 <p>{{ snip }}</p></div>
 {% empty %}<p class="muted">결과 없음</p>{% endfor %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if combined %}
+<script>
+window.URLS = {ask: "{% url 'assistant:api_ask' %}", review: "{% url 'assistant:request_review' 0 %}"};
+window.AUTO_ASK = true;
+</script>
+<script src="{% static 'js/chat.js' %}?v=knowledge-results"></script>
 {% endif %}
 {% endblock %}

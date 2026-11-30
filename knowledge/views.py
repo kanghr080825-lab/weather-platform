@@ -3,6 +3,7 @@ from django.db.models import F
 from django.shortcuts import get_object_or_404, render
 from django.http import FileResponse, Http404
 
+from assistant.agents.orchestrator import CONF_LABEL
 from core.utils import audit, get_profile, load_plugin, platform_setting
 
 from . import rag
@@ -17,12 +18,13 @@ def search(request):
     hits = []
     ai_answer = ai_status = ""
     sources = []
+    combined = bool(q and request.GET.get("ask") == "1")
     if q:
         store = load_plugin(platform_setting("SEARCH_BACKEND"))
         hits = store.search(q, clearance=profile.clearance, data_types=types or None, k=20,
                             include_repository_pdfs=True)
         audit(request, "search", q, types=types, hits=len(hits))
-        if request.GET.get("ai") == "1" and rag.enabled():
+        if not combined and request.GET.get("ai") == "1" and rag.enabled():
             try:
                 evidence = rag.search(q, profile.clearance, types)
                 if evidence:
@@ -37,6 +39,7 @@ def search(request):
         "hits": [(h, h.snippet(q)) for h in hits],
         "ai_enabled": rag.enabled(), "ai_answer": ai_answer,
         "ai_status": ai_status, "sources": sources, "ai_cloudflare": rag.uses_cloudflare(),
+        "combined": combined, "conf_label": CONF_LABEL,
     })
 
 

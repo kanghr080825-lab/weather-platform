@@ -81,6 +81,7 @@
   });
   input.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); form.requestSubmit(); } });
   document.querySelectorAll(".chip").forEach(c => c.onclick = () => ask(c.textContent));
-  JSON.parse(document.getElementById("initialMessages").textContent).forEach(bubble);
+  const initialMessages = document.getElementById("initialMessages");
+  if (initialMessages) JSON.parse(initialMessages.textContent).forEach(bubble);
   if (window.AUTO_ASK && input.value.trim()) { const q = input.value.trim(); input.value = ""; ask(q); }
 })();
