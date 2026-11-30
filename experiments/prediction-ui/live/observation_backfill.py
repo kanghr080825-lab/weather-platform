@@ -28,10 +28,28 @@ def fetch_retry(kind, endpoint, params, limit):
 
 # Merge downloaded observations into the verified shared observation database.
 def main():
-    start = dt.datetime.fromisoformat(os.environ['BACKFILL_START']).replace(tzinfo=collector.KST)
-    end = dt.datetime.fromisoformat(os.environ['BACKFILL_END']).replace(tzinfo=collector.KST)
     store = GitHubStore(json.loads((HERE/'storage-config.json').read_text()), OUT)
     db = store.state/'review'/'observations.sqlite3'
+    if os.environ.get('BACKFILL_AUTO') == '1':
+        today = dt.datetime.now(collector.KST).replace(hour=0, minute=0, second=0, microsecond=0)
+        floor = today - dt.timedelta(days=365)
+        end = today
+        if db.exists():
+            with sqlite3.connect(db) as conn:
+                first = conn.execute("SELECT MIN(obs_time) FROM observations_observation WHERE source='ASOS'").fetchone()[0]
+            if first:
+                earliest = dt.datetime.fromisoformat(first)
+                if earliest.tzinfo is None:
+                    earliest = earliest.replace(tzinfo=dt.timezone.utc)
+                end = min(today, earliest.astimezone(collector.KST).replace(hour=0, minute=0, second=0, microsecond=0))
+        start = max(floor, end-dt.timedelta(days=7))
+        if start >= end:
+            print('Historical backfill reached rolling one-year boundary', flush=True)
+            store.export_checkpoint()
+            return
+    else:
+        start = dt.datetime.fromisoformat(os.environ['BACKFILL_START']).replace(tzinfo=collector.KST)
+        end = dt.datetime.fromisoformat(os.environ['BACKFILL_END']).replace(tzinfo=collector.KST)
     positions = fetch_retry('station_coordinates','https://apihub.kma.go.kr/api/typ01/url/stn_inf.php',{'inf':'SFC','stn':'0','tm':start.strftime('%Y%m%d%H%M'),'help':'1'},4*1024**2)
     station_positions = coordinates(positions)
     print('Station catalog ready:', len(station_positions), flush=True)
