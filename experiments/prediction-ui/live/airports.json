@@ -1,10 +1,11 @@
 {
-  "version": "airports-15-v1",
+  "version": "airports-21-v1",
   "locked": true,
   "default_airport": "9001",
   "coordinate_sources": [
     "https://www.data.go.kr/data/15002851/fileData.do",
-    "https://aim.koca.go.kr/eaipPub/Package/2025-01-09/html/eAIP/KR-AD-2.RKSI-en-GB.html"
+    "https://aim.koca.go.kr/eaipPub/Package/2025-01-09/html/eAIP/KR-AD-2.RKSI-en-GB.html",
+    "rokaf-opwx config/bases.yaml (approximate, not official AIP)"
   ],
   "airports": [
     {
@@ -141,6 +142,66 @@
       "longitude": 127.960278,
       "surface_aux_station": 114,
       "surface_aux_distance_km": 11.25
+    },
+    {
+      "id": "9101",
+      "icao": "RKSM",
+      "name": "성남기지",
+      "latitude": 37.445,
+      "longitude": 127.114,
+      "surface_aux_station": 108,
+      "surface_aux_distance_km": 19.2,
+      "coordinate_quality": "approximate_public_reference_unverified"
+    },
+    {
+      "id": "9102",
+      "icao": "RKSW",
+      "name": "수원기지",
+      "latitude": 37.239,
+      "longitude": 127.007,
+      "surface_aux_station": 119,
+      "surface_aux_distance_km": 2.95,
+      "coordinate_quality": "approximate_public_reference_unverified"
+    },
+    {
+      "id": "9103",
+      "icao": "RKTP",
+      "name": "서산기지",
+      "latitude": 36.704,
+      "longitude": 126.486,
+      "surface_aux_station": 129,
+      "surface_aux_distance_km": 8.1,
+      "coordinate_quality": "approximate_public_reference_unverified"
+    },
+    {
+      "id": "9104",
+      "icao": "RKTI",
+      "name": "중원기지",
+      "latitude": 37.03,
+      "longitude": 127.886,
+      "surface_aux_station": 127,
+      "surface_aux_distance_km": 8.87,
+      "coordinate_quality": "approximate_public_reference_unverified"
+    },
+    {
+      "id": "9105",
+      "icao": "RKNN",
+      "name": "강릉기지",
+      "latitude": 37.753,
+      "longitude": 128.944,
+      "surface_aux_station": 105,
+      "surface_aux_distance_km": 4.66,
+      "coordinate_quality": "approximate_public_reference_unverified"
+    },
+    {
+      "id": "9106",
+      "icao": "RKTY",
+      "name": "예천기지",
+      "latitude": 36.632,
+      "longitude": 128.355,
+      "surface_aux_station": 273,
+      "surface_aux_distance_km": 18.41,
+      "coordinate_quality": "approximate_public_reference_unverified"
     }
   ]
 }

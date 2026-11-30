@@ -58,5 +58,29 @@
   "9015": {
     "latitude": 37.438056,
     "longitude": 127.960278
+  },
+  "9101": {
+    "latitude": 37.445,
+    "longitude": 127.114
+  },
+  "9102": {
+    "latitude": 37.239,
+    "longitude": 127.007
+  },
+  "9103": {
+    "latitude": 36.704,
+    "longitude": 126.486
+  },
+  "9104": {
+    "latitude": 37.03,
+    "longitude": 127.886
+  },
+  "9105": {
+    "latitude": 37.753,
+    "longitude": 128.944
+  },
+  "9106": {
+    "latitude": 36.632,
+    "longitude": 128.355
   }
 }

@@ -31,8 +31,8 @@ class FixedAirports(unittest.TestCase):
         self.assertEqual(daily_rain_observation(frame, '9001', '2026-11-25T00:00:00+09:00'), 0.)
 
     def test_exact_user_locked_airport_list_and_frontend_catalog(self):
-        expected = {'RKSI','RKSS','RKPK','RKPC','RKTN','RKTU','RKJB','RKNY','RKJJ','RKPU','RKJY','RKPS','RKTH','RKJK','RKNW'}
-        self.assertEqual(ICAOS, expected); self.assertEqual(len(AIRPORTS), 15)
+        expected = {'RKSI', 'RKSS', 'RKPK', 'RKPC', 'RKTN', 'RKTU', 'RKJB', 'RKNY', 'RKJJ', 'RKPU', 'RKJY', 'RKPS', 'RKTH', 'RKJK', 'RKNW', 'RKSM', 'RKSW', 'RKTP', 'RKTI', 'RKNN', 'RKTY'}
+        self.assertEqual(ICAOS, expected); self.assertEqual(len(AIRPORTS), 21)
         html = (HERE.parent/'preview.html').read_text(encoding='utf-8')
         embedded = json.loads(re.search(r'const airportRegistry=(\[.*?\]);</script>',html).group(1))
         self.assertEqual(embedded, AIRPORTS)
@@ -54,13 +54,16 @@ class FixedAirports(unittest.TestCase):
     def test_historical_case_uses_exact_airport_coordinates(self):
         result = json.loads((HERE.parent/'history/2025-07-17.json').read_text(encoding='utf-8'))
         self.assertEqual(result['target_registry_version'], VERSION)
-        self.assertEqual(set(result['forecasts']), set(BY_ID))
+        missing = set(result['unavailable_targets'])
+        self.assertEqual(len(missing), 6); self.assertFalse(missing & set(result['forecasts']))
+        self.assertEqual(set(result['forecasts']) | missing, set(BY_ID))
         for key, row in result['forecasts'].items():
             self.assertEqual(row['airport_icao'], BY_ID[key]['icao'])
             self.assertEqual(row['latitude'], BY_ID[key]['latitude'])
             self.assertEqual(row['longitude'], BY_ID[key]['longitude'])
             self.assertEqual(row['surface_input_kind'], 'nearby_asos_auxiliary_not_airport_observation')
         with self.assertRaises(ValueError): decorate({'forecasts': {'108': {}}})
+        with self.assertRaises(ValueError): decorate({'forecasts': {k: {} for k in result['forecasts']}})
 
     def test_complete_airport_rings_and_internal_ids_are_not_model_features(self):
         rings = np.load(HERE/'rings.npz')
