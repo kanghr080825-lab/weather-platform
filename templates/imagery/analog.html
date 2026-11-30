@@ -31,10 +31,20 @@
     <div class="analog-main-image">
       <img src="{% url 'core:analog_chart_image' selected.stamp %}" alt="{{ selected.label }} KST 지상일기도 원본">
     </div>
-    <aside class="analog-observation-slots" aria-label="연계 관측 화면">
-      <section><h3>레이더</h3></section>
-      <section><h3>위성</h3></section>
-      <section><h3>ASOS</h3></section>
+    <aside class="analog-analysis" aria-labelledby="analog-analysis-heading">
+      <h3 id="analog-analysis-heading">일기도 분석</h3>
+      {% if analysis %}
+      <p class="analog-analysis-summary">{{ analysis.summary }}</p>
+      <dl>
+        {% for label, detail in analysis.features %}
+        <dt>{{ label }}</dt>
+        <dd>{{ detail }}</dd>
+        {% endfor %}
+      </dl>
+      <p class="muted small">출처 · {{ selected.label }} KST 기상청 지상일기도 판독</p>
+      {% else %}
+      <p class="muted">이 시각의 일기도 분석은 아직 등록되지 않았습니다.</p>
+      {% endif %}
     </aside>
   </div>
 </section>
