@@ -48,17 +48,17 @@ class GitHubStore:
 
     def trusted(self, artifact):
         run = artifact.get('workflow_run', {})
-        if artifact.get('name') != CHECKPOINT or run.get('head_branch') not in BRANCHES:
+        if artifact.get('name') not in (CHECKPOINT, CHECKPOINT+'-final') or run.get('head_branch') not in BRANCHES:
             return False
         producer = self.api('actions/runs/'+str(run['id']))
         return (producer.get('path') in WORKFLOWS and producer.get('event') in ('schedule', 'workflow_dispatch', 'push')
                 and producer.get('head_repository', {}).get('full_name') == self.repo)
 
     def artifacts(self):
-        return self.api('actions/artifacts?name='+CHECKPOINT+'&per_page=100')['artifacts']
+        return [a for name in (CHECKPOINT, CHECKPOINT+'-final') for a in self.api('actions/artifacts?name='+name+'&per_page=100')['artifacts']]
 
     def restore(self):
-        artifacts = sorted(self.artifacts(), key=lambda a: a['created_at'], reverse=True)
+        artifacts = sorted(self.artifacts(), key=lambda a: (a['created_at'], a['id']), reverse=True)
         candidates = [a for a in artifacts if not a.get('expired') and self.trusted(a)]
         if candidates:
             self.import_checkpoint(self.api('actions/artifacts/'+str(candidates[0]['id'])+'/zip', binary=True))
