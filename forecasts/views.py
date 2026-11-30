@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
 from core.charts import line_chart
+from core.inline_doc import inline_page
 from core.models import Station
 
 from .models import Forecast, ForecastKind, WeatherWarning, forecast_series
@@ -60,8 +61,9 @@ def nwp(request):
 
 
 def lightning(request):
-    """낙뢰예측 시험 화면 (기상모델 메뉴). 시안 원본은 lightning_frame 을 iframe 으로 연다."""
-    return render(request, "forecasts/lightning.html")
+    """낙뢰예측 시험 화면 (기상모델 메뉴). 시안(static/lightning/index.html)을 iframe 없이 이 페이지 안에 넣는다."""
+    doc = inline_page(settings.BASE_DIR / "static" / "lightning" / "index.html", static("lightning/"))
+    return render(request, "forecasts/lightning.html", {"lx_css": doc.css, "lx_html": doc.html})
 
 
 @xframe_options_sameorigin
