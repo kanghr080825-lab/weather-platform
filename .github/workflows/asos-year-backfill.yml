@@ -1,0 +1,60 @@
+name: ASOS one-year historical observations
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/asos-year-backfill.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - start: '2025-12-01'
+            end: '2026-01-01'
+          - start: '2026-01-01'
+            end: '2026-02-01'
+          - start: '2026-02-01'
+            end: '2026-03-01'
+          - start: '2026-03-01'
+            end: '2026-04-01'
+          - start: '2026-04-01'
+            end: '2026-05-01'
+          - start: '2026-05-01'
+            end: '2026-06-01'
+          - start: '2026-06-01'
+            end: '2026-07-01'
+          - start: '2026-07-01'
+            end: '2026-08-01'
+          - start: '2026-08-01'
+            end: '2026-09-01'
+          - start: '2026-09-01'
+            end: '2026-10-01'
+          - start: '2026-10-01'
+            end: '2026-11-01'
+          - start: '2026-11-01'
+            end: '2026-11-30'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r experiments/prediction-ui/live/requirements-observation-db.txt
+      - name: Collect historical observations only
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+          BACKFILL_START: ${{ matrix.start }}
+          BACKFILL_END: ${{ matrix.end }}
+        run: python experiments/prediction-ui/live/observation_backfill.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: asos-history-${{ matrix.start }}
+          path: backfill-output/*.sqlite3
+          retention-days: 90
+          if-no-files-found: error
