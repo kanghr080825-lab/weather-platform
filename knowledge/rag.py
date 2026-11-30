@@ -1,6 +1,8 @@
 import json
 import os
-from urllib.request import Request, urlopen
+import re
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 import numpy as np
 from django.db.models import Q
@@ -19,9 +21,13 @@ def uses_cloudflare():
     return os.environ.get("KNOWLEDGE_AI_PROVIDER") == "cloudflare"
 
 
+def uses_document_allowlist():
+    return uses_cloudflare() or os.environ.get("KNOWLEDGE_AI_PROVIDER") == "ollama"
+
+
 def allowed_documents(clearance):
     docs = Document.objects.filter(classification__lte=clearance)
-    if uses_cloudflare():
+    if uses_document_allowlist():
         ids = [
             int(part) for part in os.environ.get("KNOWLEDGE_CLOUDFLARE_DOCUMENT_IDS", "").split(",")
             if part.strip().isascii() and part.strip().isdecimal()
@@ -33,18 +39,37 @@ def allowed_documents(clearance):
     return docs
 
 
-def _request(url, payload, token):
+class _NoRedirects(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _request(url, payload, token, *, access_headers=None):
     headers = {"Content-Type": "application/json"}
+    if access_headers:
+        headers.update(access_headers)
     if token:
         headers["Authorization"] = f"Bearer {token}"
     request = Request(url, json.dumps(payload).encode(), headers)
-    with urlopen(request, timeout=60) as response:
+    open_request = build_opener(_NoRedirects()).open if access_headers or token else urlopen
+    with open_request(request, timeout=60) as response:
         return json.load(response)
 
 
 def _ollama(path, payload):
     base = os.environ["KNOWLEDGE_OLLAMA_URL"].rstrip("/")
-    return _request(base + path, payload, os.environ.get("KNOWLEDGE_OLLAMA_TOKEN"))
+    endpoint = urlsplit(base)
+    token = os.environ.get("KNOWLEDGE_OLLAMA_TOKEN")
+    client_id = os.environ.get("KNOWLEDGE_OLLAMA_ACCESS_CLIENT_ID")
+    client_secret = os.environ.get("KNOWLEDGE_OLLAMA_ACCESS_CLIENT_SECRET")
+    if client_id or client_secret:
+        if not (client_id and client_secret) or endpoint.scheme != "https":
+            raise ValueError("Ollama Access requires HTTPS and both service token fields.")
+        return _request(base + path, payload, token,
+                        access_headers={"CF-Access-Client-Id": client_id, "CF-Access-Client-Secret": client_secret})
+    if endpoint.hostname not in {"localhost", "127.0.0.1", "::1"} and (endpoint.scheme != "https" or not token):
+        raise ValueError("Remote Ollama requires HTTPS and a bearer token.")
+    return _request(base + path, payload, token)
 
 
 def _cloudflare(path, payload):
@@ -108,5 +133,7 @@ def answer(query, hits):
     result = _ollama("/api/chat", {
         "model": os.environ.get("KNOWLEDGE_CHAT_MODEL", "qwen3:4b"),
         "stream": False, "think": False, "messages": messages,
+        "options": {"num_predict": 256},
     })
-    return result["message"]["content"]
+    content = result["message"]["content"]
+    return re.sub(r"\[([0-9]+)\]", lambda match: match[0] if 1 <= int(match[1]) <= len(passages) else "", content).strip()
