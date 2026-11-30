@@ -64,6 +64,18 @@ def chart_time(stamp):
     return datetime.strptime(stamp, "%Y%m%d%H").replace(tzinfo=UTC).astimezone(KST)
 
 
+CHART_ANALYSES = {
+    "2026111921": {
+        "summary": "한반도 서쪽의 기압이 동쪽보다 높습니다.",
+        "features": (
+            ("고·저기압", "중국 내륙에는 1040 hPa를 넘는 고기압 중심이 있고, 일본 북동쪽 해상에는 980 hPa 안팎의 등압선이 보입니다."),
+            ("등압선", "동해 북부와 일본 북쪽에서 등압선이 상대적으로 촘촘해, 한반도 서쪽보다 수평 기압 변화가 큽니다."),
+            ("전선", "한반도 부근에는 전선 기호가 뚜렷하게 보이지 않습니다."),
+        ),
+    },
+}
+
+
 def chart(stamp):
     time = chart_time(stamp)
     return {"stamp": stamp, "label": time.strftime("%Y.%m.%d %H:%M"), "hour": time.strftime("%H:%M")}
@@ -109,6 +121,7 @@ def page(request):
         "min_day": min(days).isoformat(), "max_day": max(days).isoformat(),
         "options": [chart(value) for value in options],
         "selected": chart(selected) if selected else None,
+        "analysis": CHART_ANALYSES.get(selected),
         "matches": matches, "method": index.get("method", ""),
     })
 

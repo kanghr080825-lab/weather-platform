@@ -15,21 +15,21 @@
 .analog-section-head p { margin: 4px 0 0; }
 .analog-reference-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(155px, 27%);
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 30%);
   gap: 12px;
 }
-.analog-observation-slots {
-  display: grid;
-  grid-template-rows: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.analog-observation-slots section {
-  padding: 10px 12px;
-  border: 1px solid #dce5ef;
+.analog-analysis {
+  align-self: start;
+  padding: 1rem;
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: #f4f7fb;
+  background: var(--panel);
+  line-height: 1.55;
 }
-.analog-observation-slots h3 { margin: 0; font-size: .95rem; }
+.analog-analysis h3 { margin: 0; }
+.analog-analysis-summary, .analog-analysis dt { font-weight: 700; }
+.analog-analysis dd { margin: .2rem 0 .75rem; }
+.analog-analysis p:last-child { margin-bottom: 0; }
 .analog-main-image {
   display: grid;
   place-items: center;
@@ -66,8 +66,6 @@
   background: #f4f7fb;
 }
 .analog-grid span { font-weight: 700; }
-@media (max-width: 540px) {
-  .analog-reference-layout { grid-template-columns: minmax(0, 1fr) minmax(82px, 24%); gap: 6px; }
-  .analog-observation-slots section { padding: 5px; }
-  .analog-observation-slots h3 { font-size: .8rem; }
+@media (max-width: 750px) {
+  .analog-reference-layout { grid-template-columns: minmax(0, 1fr); }
 }
