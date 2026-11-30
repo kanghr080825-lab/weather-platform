@@ -1,0 +1,11 @@
+<ul class="related-list">
+  {% for h, snip in items %}
+  <li>
+    <a href="{{ h.entry.url }}"><b>{{ h.entry.title }}</b></a>
+    <span class="badge">{{ h.entry.get_data_type_display }}</span>
+    <span class="badge cls-{{ h.entry.classification }}">{{ h.entry.get_classification_display }}</span>
+    <p>{{ snip }}</p>
+    <span class="muted small">{{ h.entry.valid_time|date:"Y-m-d H:i" }} · {{ h.entry.source }}</span>
+  </li>
+  {% endfor %}
+</ul>
