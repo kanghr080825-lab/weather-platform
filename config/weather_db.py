@@ -12,8 +12,8 @@ from django.contrib.auth.decorators import login_required
 
 @login_required
 def status(request):
-    if not os.environ.get("GITHUB_TOKEN"):
-        return JsonResponse({"connected": False, "reason": "GITHUB_TOKEN not configured"}, status=503)
+    if not (os.environ.get("WEATHER_GITHUB_TOKEN") or os.environ.get("GITHUB_TOKEN")):
+        return JsonResponse({"connected": False, "reason": "Weather GitHub token not configured"}, status=503)
     cached = cache.get("weather_sqlite_status")
     if cached is not None:
         return JsonResponse(cached)
