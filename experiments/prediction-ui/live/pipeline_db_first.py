@@ -11,6 +11,7 @@ import pathlib
 
 import pipeline
 from observation_db import ingest_output
+from observation_extensions import initialize as initialize_extensions, capture
 from observation_features import clean_surface, surface_table
 
 original_execute = pipeline.execute
@@ -60,6 +61,8 @@ def execute(request, store=None, out=None):
     else:
         cache = collect_observations(request, out)
         summary = ingest_output(store.state/'review'/'observations.sqlite3', out)
+        initialize_extensions(store.state/'review'/'observations.sqlite3')
+        capture(store.state/'review'/'observations.sqlite3', out, pipeline.collector.LEDGER, str(request['id']))
         status = json.dumps(summary, ensure_ascii=False).encode()
         (out/'observation-db-status.json').write_bytes(status)
         store.write(config['review_folder_id'], 'observation-db-status.json', status,
@@ -96,6 +99,7 @@ def execute(request, store=None, out=None):
         result = original_execute(request, store=store, out=out)
     finally:
         pipeline.collector.fetch = original_fetch
+    capture(store.state/'review'/'observations.sqlite3', out, pipeline.collector.LEDGER, str(request['id']))
     from prediction_db import save
     result['prediction_database'] = save(store.state/'review'/'predictions.sqlite3', request, result)
     print(json.dumps({'prediction_database': result['prediction_database']}), flush=True)
