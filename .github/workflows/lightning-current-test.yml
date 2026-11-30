@@ -22,8 +22,45 @@ jobs:
           cache: pip
           cache-dependency-path: experiments/prediction-ui/live/requirements-observation-db.txt
       - run: python -m pip install -r experiments/prediction-ui/live/requirements-observation-db.txt
-      - name: Download fresh inputs and infer both models
+      - name: Collect and save observations before prediction
         env:
+          WEATHER_DB_PHASE: observe
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          WEATHER_ACTION: predict
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+        run: python experiments/prediction-ui/live/pipeline_db_first.py
+      - name: Upload observation checkpoint before prediction
+        id: observation_upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: weather-state-plan1
+          path: live-output/checkpoint.zip
+          retention-days: 90
+          if-no-files-found: error
+          compression-level: 0
+      - name: Verify uploaded observation checkpoint
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.observation_upload.outputs.artifact-id }}
+        run: |
+          python - <<'PY'
+          import os, sys, tempfile, pathlib, sqlite3
+          sys.path.insert(0, 'experiments/prediction-ui/live')
+          from github_store import GitHubStore
+          with tempfile.TemporaryDirectory() as root:
+              store = GitHubStore({}, root, restore=False)
+              store.import_checkpoint(store.api('actions/artifacts/'+os.environ['ARTIFACT_ID']+'/zip', binary=True))
+              path = store.state/'review'/'observations.sqlite3'
+              assert path.read_bytes() == pathlib.Path('live-output/state/review/observations.sqlite3').read_bytes()
+              with sqlite3.connect(path.as_uri()+'?mode=ro', uri=True) as db:
+                  assert db.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
+                  assert db.execute('SELECT COUNT(*) FROM observations_observation').fetchone()[0] > 0
+          PY
+      - name: Predict only after verified observation upload
+        env:
+          WEATHER_DB_PHASE: predict
           KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           WEATHER_ACTION: predict
@@ -41,12 +78,12 @@ jobs:
             live-output/observation-db-status.json
           retention-days: 1
           if-no-files-found: error
-      - name: Save observations and model checkpoint even if prediction fails
+      - name: Save final prediction and model checkpoint
         id: save_state
-        if: ${{ always() && hashFiles('live-output/observation-db-ready') != '' }}
+        if: ${{ success() && steps.observation_upload.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: weather-state-plan1
+          name: weather-state-plan1-final
           path: live-output/checkpoint.zip
           retention-days: 90
           if-no-files-found: error
