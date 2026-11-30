@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}기후 분석 · {{ PLATFORM_NAME }}{% endblock %}
+{% block heading %}기후 분석{% endblock %}
+{% block sub %}{% if not missing %}공군 비행기지 작전기상 기후 · {{ base.name }} {{ base.first_year }}–{{ base.last_year }} ({{ base.n_years }}년){% endif %}{% endblock %}
+{% block content %}
+{% if missing %}
+<div class="flash">기후 분석 집계 자료가 없습니다.</div>
+{% else %}
+{% if synthetic %}<div class="flash"><b>예시(합성) 자료</b>입니다. 실제 관측 통계가 아니므로 작전 판단에 쓸 수 없습니다.</div>{% endif %}
+
+<div class="preset-row ab-bases"><span class="muted">기지 선택</span>
+  {% for r in rows %}<a class="chip{% if r.on %} on{% endif %}" href="{{ r.url }}"{% if r.on %} aria-current="page"{% endif %}>{{ r.name }}</a>{% endfor %}
+</div>
+
+<details class="card" open><summary><b>기지별 요약 (연평균)</b></summary>
+  <div class="table-scroll"><table class="grid-table small stat-table">
+    <tr><th>기지</th><th>부대</th><th>비행 가능률(%)</th><th>주간 비행 가능률(%)</th><th>뇌우일수</th><th>저시정일수</th><th>강풍일수</th><th>강설일수</th><th>평균기온(℃)</th><th>강수량(mm)</th></tr>
+    {% for r in rows %}<tr{% if r.on %} class="total"{% endif %}><td><a href="{{ r.url }}">{{ r.name }}</a>{% if r.best %} <span title="주간 비행 가능률 최고">🏆</span>{% endif %}</td><td>{{ r.unit }}</td>{% for c in r.cells %}<td>{{ c }}</td>{% endfor %}</tr>
+    {% endfor %}
+  </table></div>
+</details>
+
+<h3>{{ base.name }} ({{ base.unit }})</h3>
+{% include "climate/_partials.html" with part="tiles" %}
+
+<form method="get" class="ab-form">
+  <input type="hidden" name="base" value="{{ base.id }}">
+  <div class="charts">
+    <div class="card wide"><h3>월 × 시각 분포 · {{ ind_label }}</h3>
+      <label>지표 <select name="ind">{% for k, v in inds.items %}<option value="{{ k }}"{% if k == ind %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+      {{ heat }}</div>
+    <div class="card"><h3>월별 평균 위험기상 일수</h3>
+      <div class="st-group">{% for k, v in hazards.items %}<label class="st-chip"><input type="checkbox" name="hz" value="{{ k }}"{% if k in hz %} checked{% endif %}> {{ v }}</label>{% endfor %}</div>
+      {{ days }}</div>
+    <div class="card"><h3>월별 색상 등급 분포</h3>{{ colours }}</div>
+    <div class="card"><h3>연변화와 추세 · {{ metric_label }}</h3>
+      <label>항목 <select name="metric">{% for k, v in metrics.items %}<option value="{{ k }}"{% if k == metric %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+      {{ trend }}<p class="stat-note">{{ trend_text }}</p></div>
+    <div class="card"><h3>계절별 바람장미 · {{ season }}</h3>
+      <div class="st-group">{% for s in seasons %}<label class="st-chip"><input type="radio" name="season" value="{{ s }}"{% if s == season %} checked{% endif %}> {{ s }}</label>{% endfor %}</div>
+      {{ rose }}<p class="stat-note">굵은 선: 활주로 방향 ({{ base.runway }}°)</p></div>
+    <div class="card wide"><h3>전체 추세 요약 (10년당)</h3>{% include "climate/_partials.html" with part="table" table=trend_table %}</div>
+  </div>
+  <noscript><button class="btn primary">적용</button></noscript>
+</form>
+<style>
+  .ab-bases .chip.on { background: var(--mode-accent); color: var(--mode-accent-ink); }
+  .ab-form .rchart { margin-top: 8px; }
+  .ab-form .charts { grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); }
+</style>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script>
+(function () {
+  const f = document.querySelector(".ab-form");
+  if (!f) return;
+  // 선택을 바꾸면 바로 적용하고, 보던 위치로 돌아온다
+  f.addEventListener("change", () => {
+    try { sessionStorage.setItem("ab-scroll", String(window.scrollY)); } catch (e) {}
+    f.submit();
+  });
+  try {
+    const y = sessionStorage.getItem("ab-scroll");
+    sessionStorage.removeItem("ab-scroll");
+    if (y) window.scrollTo(0, Number(y));
+  } catch (e) {}
+})();
+</script>{% endblock %}

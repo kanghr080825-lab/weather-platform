@@ -27,7 +27,7 @@ MODES = {
                                ("강수량분석", "climate:precipitation", ()),
                                ("조건별통계", "climate:conditional", ()),
                                ("다중지점통계", "climate:multi", ()),
-                               ("기후분석", "operations:opwx_climate", ())]),
+                               ("기후분석", "climate:airbase", ())]),
             ("AI 기상비서", "ai", [("브리핑도우미", "briefing:list", ()),
                                 ("기상GPT", "knowledge:search", ())]),
         ],
