@@ -11,11 +11,11 @@ from core.charts import line_chart
 from core.inline_doc import inline_page
 from core.models import Station
 
-from .models import Forecast, ForecastKind, WeatherWarning, forecast_series
+from .models import ForecastKind, WeatherWarning, forecast_series, visible_forecasts
 
 
 def _list(request, kind, template="forecasts/list.html"):
-    items = Forecast.objects.filter(kind=kind).select_related("station")[:30]
+    items = visible_forecasts(request.user).filter(kind=kind).select_related("station")[:30]
     return render(request, template, {"title": ForecastKind(kind).label, "items": items})
 
 
@@ -29,7 +29,7 @@ def weekly(request):
 
 def taf(request):
     latest = {}
-    for f in Forecast.objects.filter(kind=ForecastKind.TAF).select_related("station"):
+    for f in visible_forecasts(request.user).filter(kind=ForecastKind.TAF).select_related("station"):
         latest.setdefault(f.station_id, f)
     return render(request, "forecasts/list.html", {"title": ForecastKind.TAF.label, "items": list(latest.values())})
 

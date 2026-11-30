@@ -43,8 +43,9 @@ def main():
                     earliest = earliest.replace(tzinfo=dt.timezone.utc)
                 end = min(today, earliest.astimezone(collector.KST).replace(hour=0, minute=0, second=0, microsecond=0))
         start = max(floor, end-dt.timedelta(days=7))
-        if start >= end:
-            print('Historical backfill reached rolling one-year boundary', flush=True)
+        from db_maintenance import backfill_allowed
+        if start >= end or not backfill_allowed(db, start):
+            print('Historical backfill stopped: one-year boundary or free storage budget reached', flush=True)
             store.export_checkpoint()
             return
     else:

@@ -58,7 +58,7 @@ def base_detail(request, code):
     from . import detail
 
     station = get_object_or_404(Station, code=code)
-    data = detail.build(station, request.GET.get("mission"), request.GET.get("step", 3))
+    data = detail.build(request.user, station, request.GET.get("mission"), request.GET.get("step", 3))
     data["bases"] = Station.objects.filter(is_airbase=True)
     data["nk_bases"] = Station.objects.filter(branch=Branch.GTS).order_by("-lat")
     data["is_gts"] = station.branch == Branch.GTS

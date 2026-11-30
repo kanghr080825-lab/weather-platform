@@ -93,7 +93,7 @@ class ForecastAgent:
     name = "예보 조회"
 
     def run(self, pq, ctx):
-        from forecasts.models import Forecast, ForecastKind, forecast_series
+        from forecasts.models import ForecastKind, forecast_series, visible_forecasts
 
         res = AgentResult(self.name)
         if not pq.stations:
@@ -126,7 +126,7 @@ class ForecastAgent:
             })
             res.evidence.append(evidence("수치예보", f"{s.name} {pts[0].model} 지점값", pts[0].issue_time,
                                          pts[0].model, reverse("forecasts:nwp") + f"?station={s.code}", line, "nwp"))
-            taf = Forecast.objects.filter(kind=ForecastKind.TAF, station=s).first()
+            taf = visible_forecasts(ctx["user"]).filter(kind=ForecastKind.TAF, station=s).first()
             if taf:
                 res.details.append(f"{s.name} TAF: {taf.text}")
                 res.evidence.append(evidence("TAF", taf.title, taf.issue_time, taf.issued_by,
