@@ -37,3 +37,54 @@ def status(request):
         return JsonResponse(result)
     except Exception:
         return JsonResponse({"connected": False, "reason": "Verified snapshot unavailable"}, status=503)
+
+
+def _snapshot_rows(name, sql, params=()):
+    """Read only verified weather snapshots; never touch the Django/RAG DB."""
+    if not (os.environ.get("WEATHER_GITHUB_TOKEN") or os.environ.get("GITHUB_TOKEN")):
+        raise RuntimeError("Weather snapshot token unavailable")
+    sys.path.insert(0, str(settings.BASE_DIR / "experiments/prediction-ui/live"))
+    from github_store import GitHubStore
+    with tempfile.TemporaryDirectory() as root:
+        store = GitHubStore({}, root)
+        path = store.state / "review" / (name + ".sqlite3")
+        with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+            db.row_factory = sqlite3.Row
+            if db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+                raise RuntimeError("Invalid database")
+            return [dict(row) for row in db.execute(sql, params)]
+
+
+@login_required
+def observation_latest(request):
+    """Canonical ASOS latest records, without demo fallback."""
+    try:
+        rows = _snapshot_rows("observations", """
+            SELECT s.code AS station, s.name, o.obs_time, o.source,
+                   o.temperature_c, o.wind_dir, o.wind_speed_kt,
+                   o.humidity, o.precip_mm, o.qc_flag
+            FROM observations_observation o JOIN core_station s ON s.id=o.station_id
+            WHERE o.source='ASOS' AND o.obs_time=(
+                SELECT MAX(i.obs_time) FROM observations_observation i
+                WHERE i.station_id=o.station_id AND i.source=o.source)
+            ORDER BY s.code
+        """)
+        return JsonResponse({"source": "ASOS", "results": rows})
+    except Exception:
+        return JsonResponse({"error": "Verified observation snapshot unavailable"}, status=503)
+
+
+@login_required
+def forecast_latest(request):
+    """Canonical AI forecast records; historical replays are explicitly labelled."""
+    try:
+        rows = _snapshot_rows("predictions", """
+            SELECT f.*, r.issued_at, r.origin_at, r.model_version,
+                   CASE WHEN r.run_id LIKE 'historical-%' THEN 1 ELSE 0 END AS historical
+            FROM forecast_history f JOIN prediction_runs r ON r.run_id=f.run_id
+            WHERE r.run_id=(SELECT run_id FROM prediction_runs
+                WHERE status='success' ORDER BY origin_at DESC, issued_at DESC, run_id DESC LIMIT 1)
+        """)
+        return JsonResponse({"results": rows})
+    except Exception:
+        return JsonResponse({"error": "Verified prediction snapshot unavailable"}, status=503)
