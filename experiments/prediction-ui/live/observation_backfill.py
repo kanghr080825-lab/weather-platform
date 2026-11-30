@@ -26,11 +26,12 @@ def fetch_retry(kind, endpoint, params, limit):
                 raise
             time.sleep(15 * (2 ** attempt))
 
-# Separate monthly archives avoid the live checkpoint's 128 MiB cap.
+# Merge downloaded observations into the verified shared observation database.
 def main():
     start = dt.datetime.fromisoformat(os.environ['BACKFILL_START']).replace(tzinfo=collector.KST)
     end = dt.datetime.fromisoformat(os.environ['BACKFILL_END']).replace(tzinfo=collector.KST)
-    db = OUT / ('observations-'+start.strftime('%Y-%m')+'.sqlite3')
+    store = GitHubStore(json.loads((HERE/'storage-config.json').read_text()), OUT)
+    db = store.state/'review'/'observations.sqlite3'
     positions = fetch_retry('station_coordinates','https://apihub.kma.go.kr/api/typ01/url/stn_inf.php',{'inf':'SFC','stn':'0','tm':start.strftime('%Y%m%d%H%M'),'help':'1'},4*1024**2)
     station_positions = coordinates(positions)
     print('Station catalog ready:', len(station_positions), flush=True)
@@ -60,7 +61,9 @@ def main():
         time.sleep(2)
     with sqlite3.connect(db) as conn:
         assert conn.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
-        print('Verified archive rows:',conn.execute('SELECT COUNT(*) FROM observations_observation').fetchone()[0],flush=True)
+        print('Verified shared observation rows:',conn.execute('SELECT COUNT(*) FROM observations_observation').fetchone()[0],flush=True)
+    store.export_checkpoint()
+    (OUT/'observation-db-ready').write_text('saved')
 
 if __name__ == '__main__':
     main()
