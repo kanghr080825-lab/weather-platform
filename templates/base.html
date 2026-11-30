@@ -49,14 +49,14 @@ try { var t = localStorage.getItem("wx-theme"); if (t === "dark" || t === "light
   </aside>
   <main class="content">
     <div class="content-top">
-      <div class="page-head">
+      {% block page_head %}<div class="page-head">
         <h1>{% block heading %}{% endblock %}</h1>
         <div class="page-sub">{% block sub %}{% endblock %}</div>
-      </div>
-      <form class="top-ask" action="{% url 'assistant:chat' %}" method="get">
+      </div>{% endblock %}
+      {% block top_ask %}<form class="top-ask" action="{% url 'assistant:chat' %}" method="get">
         <input name="q" aria-label="AI 기상비서에 기상정보 또는 문서 질문" placeholder="AI 기상비서에 기상정보·지침 질문" maxlength="1000">
         <button>질문</button>
-      </form>
+      </form>{% endblock %}
       <div class="theme-toggle" role="group" aria-label="화면 테마">
         <button type="button" data-theme-set="light" aria-pressed="true">☀ 라이트</button>
         <button type="button" data-theme-set="dark" aria-pressed="false">☾ 다크</button>

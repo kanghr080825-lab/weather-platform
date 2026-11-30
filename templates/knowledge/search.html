@@ -1,11 +1,39 @@
 {% extends "base.html" %}
-{% block heading %}기상기술자료 검색{% endblock %}
-{% block sub %}규정·교범·사례·예보문·영상 분석 통합 검색 · 취급 등급({{ profile.get_clearance_display }}) 이하 자료만 표시{% endblock %}
+{% block title %}기상지식 · {{ PLATFORM_NAME }}{% endblock %}
+{% block page_head %}{% endblock %}
+{% block top_ask %}{% endblock %}
+{% block head %}
+<style>
+  .content-top { justify-content: flex-end; }
+  .knowledge-search { width: min(100%, 44rem); margin: 0 auto 1.25rem; }
+  .knowledge-search--home { margin-top: clamp(2rem, 19vh, 12rem); }
+  .knowledge-search h1 { text-align: center; margin: 0 0 1.5rem; }
+  .knowledge-search-bar { display: flex; gap: .5rem; }
+  .knowledge-search-bar input { flex: 1; min-width: 0; padding: .8rem 1rem; border-radius: 1.5rem; }
+  .knowledge-search-bar button { white-space: nowrap; }
+  .knowledge-search-actions { display: flex; justify-content: center; margin-top: .75rem; }
+  .knowledge-search .filters { margin-top: 1rem; flex-wrap: wrap; }
+</style>
+{% endblock %}
 {% block content %}
-<form class="filters">
-  <input name="q" value="{{ q }}" placeholder="예: 복사안개 발생 조건" class="grow" maxlength="200">
-  {% for val, label in type_choices %}<label><input type="checkbox" name="type" value="{{ val }}" {% if val in types %}checked{% endif %}> {{ label }}</label>{% endfor %}
-  <button class="btn primary">검색</button>
+<form class="knowledge-search{% if not q %} knowledge-search--home{% endif %}" method="get" action="{% url 'knowledge:search' %}" role="search">
+  <h1>기상지식</h1>
+  <div class="knowledge-search-bar">
+    <input type="search" name="q" value="{{ q }}" aria-label="기상지식 검색어 또는 질문" placeholder="기상자료 검색 또는 질문" maxlength="200" required>
+    <button class="btn primary">검색</button>
+  </div>
+  <div class="knowledge-search-actions">
+    <button class="btn" formaction="{% url 'assistant:chat' %}">AI에게 질문</button>
+  </div>
+  {% if q %}
+  <details{% if types %} open{% endif %}>
+    <summary>자료 유형 필터</summary>
+    <div class="filters">
+      {% for val, label in type_choices %}<label><input type="checkbox" name="type" value="{{ val }}" {% if val in types %}checked{% endif %}> {{ label }}</label>{% endfor %}
+      <button class="btn">적용</button>
+    </div>
+  </details>
+  {% endif %}
 </form>
 {% if ai_answer and ai_cloudflare %}
 <p class="muted">AI 답변을 요청하면 질문과 전송이 승인된 문서의 근거 구절이 Cloudflare로 전송됩니다.</p>
