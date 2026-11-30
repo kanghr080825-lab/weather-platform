@@ -31,3 +31,19 @@ class RepositoryPDFLoginTests(TestCase):
             self.assertContains(response, "검증 응답")
             retrieve.assert_called_once()
             self.assertEqual(self.client.get(detail).status_code, 200)
+
+    def test_combined_search_shows_keyword_results_and_starts_the_assistant(self):
+        get_user_model().objects.create_user("demo-reader")
+        doc = Document.objects.create(
+            title="복사안개 PDF", body="복사안개 검색 본문", source=REPOSITORY_PDF_SOURCE,
+            classification=0, doc_type=DocType.REGULATION, published_at=timezone.now(),
+        )
+        index_document(doc)
+        search = reverse("knowledge:search")
+        response = self.client.get(search, {"q": "복사안개", "ask": "1"})
+
+        self.assertContains(response, doc.title)
+        self.assertContains(response, "키워드 검색 결과")
+        self.assertContains(response, 'id="chatLog"')
+        self.assertContains(response, reverse("assistant:api_ask"))
+        self.assertNotContains(self.client.get(search, {"q": "복사안개"}), 'id="chatLog"')
