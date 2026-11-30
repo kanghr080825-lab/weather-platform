@@ -5,10 +5,11 @@ on:
     paths: ['.github/workflows/asos-year-backfill.yml']
   workflow_dispatch:
 concurrency:
-  group: asos-year-backfill
-  cancel-in-progress: true
+  group: weather-plan1-operations
+  cancel-in-progress: false
 permissions:
   contents: read
+  actions: read
 jobs:
   backfill:
     runs-on: ubuntu-latest
@@ -28,14 +29,15 @@ jobs:
       - run: pip install -r experiments/prediction-ui/live/requirements-observation-db.txt
       - name: Collect historical observations with cached station coordinates
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
           BACKFILL_START: ${{ matrix.start }}
           BACKFILL_END: ${{ matrix.end }}
         run: python experiments/prediction-ui/live/observation_backfill.py
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: success()
         with:
-          name: asos-seven-day-${{ matrix.start }}
-          path: backfill-output/*.sqlite3
+          name: weather-state-plan1
+          path: backfill-output/checkpoint.zip
           retention-days: 90
           if-no-files-found: error
