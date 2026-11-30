@@ -1,0 +1,36 @@
+name: SQLite connection check
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sqlite-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sqlite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - name: Restore and verify existing observation database
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import sys, sqlite3, pathlib, tempfile
+          sys.path.insert(0, 'experiments/prediction-ui/live')
+          from github_store import GitHubStore
+          with tempfile.TemporaryDirectory() as tmp:
+              store = GitHubStore({}, tmp)
+              path = store.state / 'review' / 'observations.sqlite3'
+              if not path.is_file():
+                  raise SystemExit('No existing observation SQLite in verified checkpoint')
+              with sqlite3.connect(path.as_uri() + '?mode=ro', uri=True) as db:
+                  assert db.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
+                  print('Observation DB connected:', db.execute('SELECT COUNT(*) FROM observations_observation').fetchone()[0], 'rows')
+                  print('Latest observation:', db.execute('SELECT MAX(obs_time) FROM observations_observation').fetchone()[0])
+          PY
