@@ -11,10 +11,12 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.utils import get_profile
+from knowledge import rag
 
 from ..llm import GroundingError, TemplateBackend, get_backend
 from .parser import parse
-from .specialists import AGENTS
+from .pdf import answer_pdf, split_question
+from .specialists import AGENTS, AgentResult
 
 log = logging.getLogger("platform")
 
@@ -62,9 +64,14 @@ def answer(text, user):
     t0 = time.monotonic()
     profile = get_profile(user)
     ctx = {"user": user, "clearance": profile.clearance, "role": profile.role}
-    pq = parse(text)
+    weather_question, pdf_question = split_question(text)
+    if not rag.enabled():
+        weather_question, pdf_question = text, ""
+    pq = parse(weather_question or text)
     trace = [{"step": "질의 이해", "detail": pq.describe(), "ms": int((time.monotonic() - t0) * 1000)}]
-    steps = plan(pq)
+    steps = plan(pq) if weather_question else []
+    if pdf_question:
+        steps = [step for step in steps if step != "document"]
     trace.append({"step": "작업 분해", "detail": {"agents": [AGENTS[s].name for s in steps]}, "ms": 0})
 
     results = []
@@ -75,7 +82,6 @@ def answer(text, user):
             r = agent.run(pq, ctx)
         except Exception as e:  # 한 에이전트 실패가 전체 답변을 막지 않게 한다
             log.exception("agent %s failed", key)
-            from .specialists import AgentResult
             r = AgentResult(agent.name, missing=[f"{agent.name} 오류: {type(e).__name__}"])
         results.append(r)
         trace.append({"step": agent.name, "detail": {"근거": len(r.evidence), "결측": r.missing},
@@ -100,13 +106,37 @@ def answer(text, user):
             trace.append({"step": "LLM 호출", "detail": {"결과": "실패 → 정형 답변", "사유": type(e).__name__}, "ms": 0})
             content = TemplateBackend().compose(pq, results, profile.role)
             backend_name = "template(fallback)"
+    if pdf_question:
+        started = time.monotonic()
+        try:
+            pdf_text, pdf_result = answer_pdf(
+                pdf_question, profile.clearance, sum(len(result.evidence) for result in results),
+            )
+        except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:
+            log.warning("PDF answer failed: %s", type(exc).__name__)
+            pdf_text = ""
+            pdf_result = AgentResult("PDF 근거 검색", missing=["PDF 답변을 불러오지 못했습니다."])
+        if results:
+            backend_name = f"{backend_name} + PDF 검색"
+            content = f"■ 기상자료\n{content}\n\n■ 문서 근거\n{pdf_text or pdf_result.missing[0]}"
+        else:
+            backend_name = "PDF 검색"
+            content = pdf_text or pdf_result.missing[0]
+        results.append(pdf_result)
+        if not weather_question:
+            confidence = grade_confidence(results)
+        elif pdf_result.missing and confidence == "high":
+            confidence = "medium"
+        trace.append({"step": pdf_result.agent, "detail": {"근거": len(pdf_result.evidence),
+                                                            "결측": pdf_result.missing},
+                      "ms": int((time.monotonic() - started) * 1000)})
     if not content:
         content = "질의와 관련된 자료를 찾지 못했습니다. 지점·시간·요소를 넣어 다시 질문해 주세요."
         confidence = "low"
 
     trace.append({"step": "근거 검증·신뢰도", "detail": {"신뢰도": CONF_LABEL[confidence], "생성": backend_name}, "ms": 0})
     map_link = ""
-    if pq.stations:
+    if weather_question and pq.stations:
         hour = max(0, int((pq.start - timezone.now()).total_seconds() // 3600))
         overlay = next((r.links["map_overlay"] for r in results if "map_overlay" in r.links), "")
         map_link = reverse("core:home") + f"?station={pq.stations[0].code}&hour={hour}" + (

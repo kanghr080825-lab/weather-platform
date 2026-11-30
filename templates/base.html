@@ -54,7 +54,7 @@ try { var t = localStorage.getItem("wx-theme"); if (t === "dark" || t === "light
         <div class="page-sub">{% block sub %}{% endblock %}</div>
       </div>
       <form class="top-ask" action="{% url 'assistant:chat' %}" method="get">
-        <input name="q" placeholder="AI 기상비서에게 질문 (예: 내일 06~09시 청주기지 훈련비행 가능한가?)" maxlength="1000">
+        <input name="q" aria-label="AI 기상비서에 기상정보 또는 문서 질문" placeholder="AI 기상비서에 기상정보·지침 질문" maxlength="1000">
         <button>질문</button>
       </form>
       <div class="theme-toggle" role="group" aria-label="화면 테마">
