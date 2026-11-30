@@ -1,0 +1,94 @@
+"""Save real ASOS observations durably before attempting radar/lightning inference.
+
+The two earlier pipeline entry points remain available for rollback.
+"""
+import datetime as dt
+import json
+import os
+import pathlib
+
+import pipeline
+from observation_db import ingest_output
+from observation_features import clean_surface, surface_table
+
+original_execute = pipeline.execute
+
+
+def collect_observations(request, out):
+    collector = pipeline.collector
+    anchor = dt.datetime.fromisoformat(request['requested_at']).astimezone(collector.KST)
+    if not request.get('historical') and abs((dt.datetime.now(collector.KST)-anchor).total_seconds()) > 900:
+        raise collector.ProviderError('Request expired; click latest again')
+    anchor = anchor.replace(minute=0, second=0, microsecond=0)
+    start = min(anchor-dt.timedelta(hours=10), anchor.replace(hour=0))
+    cache = {}
+
+    def fetch(kind, endpoint, params, limit):
+        raw = collector.fetch(kind, endpoint, params, limit)
+        cache[(kind, endpoint, json.dumps(params, sort_keys=True))] = raw
+        return raw
+
+    raw = fetch('ASOS', 'https://apihub.kma.go.kr/api/typ01/url/kma_sfctm3.php',
+                {'tm1': start.strftime('%Y%m%d%H%M'), 'tm2': anchor.strftime('%Y%m%d%H%M'),
+                 'stn': '0', 'help': '1'}, 16*1024**2)
+    (out/'raw'/'asos-last10h.txt').write_bytes(raw)
+    clean_surface(surface_table(raw)).to_parquet(out/'surface-window.parquet', index=False)
+    positions = fetch('station_coordinates', 'https://apihub.kma.go.kr/api/typ01/url/stn_inf.php',
+                      {'inf': 'SFC', 'stn': '0', 'tm': anchor.strftime('%Y%m%d%H%M'), 'help': '1'}, 4*1024**2)
+    (out/'raw'/'station-coordinates.txt').write_bytes(positions)
+    return cache
+
+
+def execute(request, store=None, out=None):
+    config = json.loads((pipeline.HERE/'storage-config.json').read_text())
+    out = pathlib.Path(out) if out is not None else pathlib.Path(os.environ.get('WEATHER_OUTPUT_ROOT', 'live-output'))
+    (out/'raw').mkdir(parents=True, exist_ok=True)
+    pipeline.collector.OUT = out
+    store = store or pipeline.GitHubStore(config, out)
+    marker = out/'observation-db-ready'
+    marker.unlink(missing_ok=True)
+    cache = collect_observations(request, out)
+    summary = ingest_output(store.state/'review'/'observations.sqlite3', out)
+    status = json.dumps(summary, ensure_ascii=False).encode()
+    (out/'observation-db-status.json').write_bytes(status)
+    store.write(config['review_folder_id'], 'observation-db-status.json', status,
+                'application/json', replace=True, kind='observation-database-status')
+    # Make a recoverable checkpoint before any radar/lightning request. The workflow
+    # uploads this even when the following prediction stage fails.
+    store.export_checkpoint()
+    marker.write_text('saved', encoding='utf-8')
+    print(json.dumps({'observation_database': summary}, ensure_ascii=False), flush=True)
+
+    original_fetch = pipeline.collector.fetch
+
+    def cached_fetch(kind, endpoint, params, limit):
+        key = (kind, endpoint, json.dumps(params, sort_keys=True))
+        if key in cache:
+            raw = cache[key]
+            if len(raw) > limit:
+                raise pipeline.collector.ProviderError('Cached observation exceeds size cap')
+            return raw
+        return original_fetch(kind, endpoint, params, limit)
+
+    pipeline.collector.fetch = cached_fetch
+    try:
+        result = original_execute(request, store=store, out=out)
+    finally:
+        pipeline.collector.fetch = original_fetch
+    result['observation_database'] = summary
+    store.write(config['review_folder_id'], 'latest-result.json',
+                json.dumps(result, ensure_ascii=False).encode(), 'application/json',
+                replace=True, kind='latest-prediction')
+    store.export_checkpoint()
+    return result
+
+
+if __name__ == '__main__':
+    pipeline.execute = execute
+    try:
+        pipeline.main()
+    finally:
+        out = pathlib.Path(os.environ.get('WEATHER_OUTPUT_ROOT', 'live-output'))
+        if (out/'result.json').exists():
+            payload = json.loads((out/'result.json').read_text(encoding='utf-8'))
+            print(json.dumps({key: payload[key] for key in ['status', 'message'] if key in payload}, ensure_ascii=False))

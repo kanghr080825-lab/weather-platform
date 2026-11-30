@@ -41,7 +41,7 @@ jobs:
           WEATHER_ACTION: ${{ github.event.schedule == '0 18 * * *' && 'retrain' || inputs.action || 'predict' }}
           OMP_NUM_THREADS: '2'
           OPENBLAS_NUM_THREADS: '2'
-        run: python experiments/prediction-ui/live/pipeline_with_db.py
+        run: python experiments/prediction-ui/live/pipeline_db_first.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -49,10 +49,12 @@ jobs:
           path: |
             live-output/result.json
             live-output/manifest.json
+            live-output/observation-db-status.json
           retention-days: 1
           if-no-files-found: error
-      - name: Save cumulative labels and accepted model pair
-        if: success()
+      - name: Save observations and model checkpoint even if prediction fails
+        id: save_state
+        if: ${{ always() && hashFiles('live-output/observation-db-ready') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: weather-state-plan1
@@ -61,7 +63,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
       - name: Verify new checkpoint and keep two recoverable snapshots
-        if: success()
+        if: ${{ always() && steps.save_state.outcome == 'success' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python experiments/prediction-ui/live/github_store.py
