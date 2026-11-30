@@ -305,7 +305,7 @@
     });
     // 범례가 많으면(풍속 구간 6개) 아래 글을 그만큼 내린다
     const legH = s.legend.length * 20 + 8;
-    const iy = wide ? Math.max(128, ly + legH + 8) : ly + Math.max(68, legH + 8);
+    const iy = wide ? Math.max(128, ly + legH + 8) : ly + Math.max(68, legH);
     if (s.runway != null) {
       const a = rad(s.runway), dx = Math.sin(a) * R, dy = Math.cos(a) * R;
       out.push(`<line x1="${r(cx - dx)}" y1="${r(cy + dy)}" x2="${r(cx + dx)}" y2="${r(cy - dy)}" `
