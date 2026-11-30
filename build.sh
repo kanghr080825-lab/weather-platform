@@ -9,7 +9,8 @@ pip install -r requirements.txt
 python manage.py collectstatic --noinput
 python manage.py migrate --noinput
 python manage.py seed_demo
-if [ "${KNOWLEDGE_AI_PROVIDER:-}" = "cloudflare" ] && [ "${KNOWLEDGE_RESTORE_REPO_PDFS:-1}" = "1" ]; then
+if { [ "${KNOWLEDGE_AI_PROVIDER:-}" = "cloudflare" ] || [ "${KNOWLEDGE_AI_PROVIDER:-}" = "ollama" ]; } \
+    && [ "${KNOWLEDGE_RESTORE_REPO_PDFS:-1}" = "1" ]; then
   python manage.py check_knowledge_ai
   python manage.py restore_knowledge_pdfs
   python manage.py embed_knowledge
