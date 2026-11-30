@@ -22,17 +22,17 @@
 {% include "climate/_partials.html" with part="tiles" %}
 
 <div class="charts">
-  <div class="card wide"><h3>{{ unit_name }} 강수량 · {{ station.name }}</h3>{{ chart }}</div>
+  <div class="card wide"><header class="dcard-head"><h3>{{ unit_name }} 강수량 · {{ station.name }}</h3></header>{{ chart }}</div>
   {% if clim_chart %}
-  <div class="card wide"><h3>월별 평균 강수량</h3>{{ clim_chart }}<p class="stat-note">연도별 월 합계를 자료가 있는 해끼리 평균한 값입니다. 여름(6~9월)에 집중되는 강수 특성을 봅니다.</p></div>
+  <div class="card wide"><header class="dcard-head"><h3>월별 평균 강수량</h3></header>{{ clim_chart }}<p class="stat-note">연도별 월 합계를 자료가 있는 해끼리 평균한 값입니다. 여름(6~9월)에 집중되는 강수 특성을 봅니다.</p></div>
   {% endif %}
 </div>
 
 <div class="charts">
-  <div class="card"><h3>호우 상위 10일</h3>
+  <div class="card"><header class="dcard-head"><h3>호우 상위 10일</h3></header>
     {% include "climate/_partials.html" with part="table" table=top_table %}
   </div>
-  <div class="card"><h3>상세 표</h3>
+  <div class="card"><header class="dcard-head"><h3>상세 표</h3></header>
     {% include "climate/_partials.html" with part="table" %}
     <div class="btns"><a class="btn" href="{{ csv_url }}">CSV 내려받기</a></div>
   </div>
