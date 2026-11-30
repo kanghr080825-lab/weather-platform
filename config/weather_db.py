@@ -1,4 +1,5 @@
 """Read-only weather snapshot connection, separate from Django demo database."""
+import json
 import os
 import sys
 import sqlite3
@@ -74,6 +75,19 @@ def observation_latest(request):
         return JsonResponse({"error": "Verified observation snapshot unavailable"}, status=503)
 
 
+def _with_station(rows):
+    """Attach the fixed target (ICAO, name) to each station code; other codes are labelled, not guessed."""
+    catalog = json.loads((settings.BASE_DIR / "experiments/prediction-ui/live/airports.json").read_text(encoding="utf-8"))
+    targets = {a["id"]: a for a in catalog["airports"]}
+    for row in rows:
+        code = str(row.get("station_code", ""))
+        target = targets.get(code)
+        row["station_kind"] = "target" if target else "asos" if code.isdigit() else "unknown"
+        row["icao"] = target["icao"] if target else None
+        row["station_name"] = target["name"] if target else None
+    return rows
+
+
 @login_required
 def forecast_latest(request):
     """Canonical AI forecast records; historical replays are explicitly labelled."""
@@ -85,6 +99,6 @@ def forecast_latest(request):
             WHERE r.run_id=(SELECT run_id FROM prediction_runs
                 WHERE status='success' ORDER BY origin_at DESC, issued_at DESC, run_id DESC LIMIT 1)
         """)
-        return JsonResponse({"results": rows})
+        return JsonResponse({"results": _with_station(rows)})
     except Exception:
         return JsonResponse({"error": "Verified prediction snapshot unavailable"}, status=503)

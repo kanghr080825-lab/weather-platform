@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.utils.safestring import mark_safe
 
 from core.dashboard import sky_of
-from forecasts.models import Forecast, ForecastKind, WeatherWarning, forecast_series
+from forecasts.models import ForecastKind, WeatherWarning, forecast_series, visible_forecasts
 from operations import impact
 from operations.astro import KST, ZENITH, _event
 from operations.models import MissionProfile
@@ -120,7 +120,7 @@ def temp_line(rows):
                      f'<polyline points="{line}" class="tl-path"/>{dots}</svg>')
 
 
-def build(station, mission_id=None, step=3):
+def build(user, station, mission_id=None, step=3):
     obs_all = Observation.objects.order_by("-obs_time")
     latest_any = obs_all.first()
     ref = latest_any.obs_time if latest_any else timezone.now()
@@ -152,7 +152,7 @@ def build(station, mission_id=None, step=3):
     warnings = [w for w in WeatherWarning.objects.filter(active=True).prefetch_related("stations")
                 if station in w.stations.all()]
     all_warn_count = WeatherWarning.objects.filter(active=True).count()
-    taf = Forecast.objects.filter(kind=ForecastKind.TAF, station=station).first()
+    taf = visible_forecasts(user).filter(kind=ForecastKind.TAF, station=station).first()
 
     points = forecast_series(station, ref - timedelta(minutes=30), ref + timedelta(hours=120))
     model = points[0].model if points else ""

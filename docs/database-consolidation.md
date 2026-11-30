@@ -9,3 +9,13 @@ Migration gates: inventory existing records and dependencies, back up the Render
 Initial change: status endpoint reads forecast_history rather than the legacy prediction_results table, with compatibility fallback. Actual migration and web deployment remain pending.
 
 Permanent boundary: RAG storage must remain independent as document and embedding volumes grow. All future weather/web database migrations exclude RAG tables, documents, indexes, embeddings, configuration and deployment steps. Never merge RAG into weather snapshots or web backups; coordinate any shared infrastructure changes with the RAG owner.
+
+## Free-tier storage policy
+
+Weather snapshots must stay inside the free tier. `db_maintenance.py` runs before every checkpoint export:
+
+- Budgets: observations 48 MiB, predictions 32 MiB, training state 12 MiB (hard checkpoint limit 128 MiB).
+- Above a budget the oldest days are deleted first, down to 85%. Rebuildable inputs (radar features, ASOS model inputs) go before real observations; the newest day is always kept. Models and tables without a time column are never deleted.
+- Historical backfill stops at 70% of the observation budget and never re-collects deleted days.
+- Backups: the newest 3 runs plus one per day for 5 older days, 400 MiB in total (the newest two runs always stay). Surplus is deleted daily by `weather-storage-cleanup.yml` after the newest backup verifies.
+- `station_map` resolves station codes. `prediction_validation` is filled only from complete observations; a nearby ASOS is marked `verified_auxiliary`, 30-minute rain is `not_verifiable`.

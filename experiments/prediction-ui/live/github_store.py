@@ -5,6 +5,7 @@ import io
 import json
 import os
 import pathlib
+import tempfile
 import zipfile
 
 import requests
@@ -14,6 +15,8 @@ CHECKPOINT = 'weather-state-plan1'
 WORKFLOWS = {'.github/workflows/observation-history-import.yml', '.github/workflows/prediction-history-import.yml', '.github/workflows/asos-year-backfill.yml', '.github/workflows/observation-sample.yml', '.github/workflows/sqlite-check.yml', '.github/workflows/weather-hourly-plan1.yml', '.github/workflows/lightning-current-test.yml'}
 BRANCHES = {'main', 'codex/lightning-homepage-integration-20261124'}
 MAX_BYTES = 128 * 1024**2
+# Recoverable backups, kept per RUN (one run uploads two snapshots) and bounded to stay inside the free tier.
+KEEP_RUNS, KEEP_DAILY, KEEP_BYTES = 3, 5, 400 * 1024**2
 
 
 class GitHubStore:
@@ -54,14 +57,21 @@ class GitHubStore:
         return (producer.get('path') in WORKFLOWS and producer.get('event') in ('schedule', 'workflow_dispatch', 'push')
                 and producer.get('head_repository', {}).get('full_name') == self.repo)
 
-    def artifacts(self):
-        return [a for name in (CHECKPOINT, CHECKPOINT+'-final') for a in self.api('actions/artifacts?name='+name+'&per_page=100')['artifacts']]
+    def artifacts(self, pages=1):
+        found = []
+        for name in (CHECKPOINT, CHECKPOINT+'-final'):
+            for page in range(1, pages+1):
+                batch = self.api('actions/artifacts?name='+name+'&per_page=100&page='+str(page))['artifacts']
+                found += batch
+                if len(batch) < 100:
+                    break
+        return found
 
     def restore(self):
         artifacts = sorted(self.artifacts(), key=lambda a: (a['created_at'], a['id']), reverse=True)
-        candidates = [a for a in artifacts if not a.get('expired') and self.trusted(a)]
-        if candidates:
-            self.import_checkpoint(self.api('actions/artifacts/'+str(candidates[0]['id'])+'/zip', binary=True))
+        newest = next((a for a in artifacts if not a.get('expired') and self.trusted(a)), None)
+        if newest:
+            self.import_checkpoint(self.api('actions/artifacts/'+str(newest['id'])+'/zip', binary=True))
         elif any(self.trusted(a) for a in artifacts):
             raise RuntimeError('Saved weather state expired; restore a checkpoint before continuing')
 
@@ -84,20 +94,26 @@ class GitHubStore:
             manifest = json.loads(archive.read('checkpoint.json'))
             if manifest.get('format') != 1 or set(manifest['files']) != {i.filename for i in infos}-{ 'checkpoint.json' }:
                 raise RuntimeError('Invalid weather checkpoint manifest')
-            verified = {}
-            for name, expected in manifest['files'].items():
-                if not self.valid_path(name):
-                    raise RuntimeError('Invalid weather checkpoint path')
-                content = archive.read(name)
-                if hashlib.sha256(content).hexdigest() != expected:
-                    raise RuntimeError('Weather checkpoint hash mismatch')
-                verified[name] = content
-            for name, content in verified.items():
-                path = self.state/name
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(content)
+            # Stream to disk so that a small web server never holds whole databases in memory.
+            with tempfile.TemporaryDirectory(dir=self.root) as staging:
+                for name, expected in manifest['files'].items():
+                    if not self.valid_path(name):
+                        raise RuntimeError('Invalid weather checkpoint path')
+                    path, digest = pathlib.Path(staging)/name, hashlib.sha256()
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    with archive.open(name) as source, open(path, 'wb') as target:
+                        while chunk := source.read(1024*1024):
+                            digest.update(chunk)
+                            target.write(chunk)
+                    if digest.hexdigest() != expected:
+                        raise RuntimeError('Weather checkpoint hash mismatch')
+                for name in manifest['files']:
+                    (self.state/name).parent.mkdir(parents=True, exist_ok=True)
+                    os.replace(pathlib.Path(staging)/name, self.state/name)
 
     def export_checkpoint(self):
+        import db_maintenance
+        db_maintenance.maintain(self.state)
         output = self.root/'checkpoint.zip'
         # Keep the active model pair only; historical versions already have a prior checkpoint.
         pointer = self.read('models', 'current-models.json')
@@ -163,18 +179,44 @@ class GitHubStore:
         # GitHub upload-artifact retention-days: 1 enforces expiry outside the runner.
         return 0
 
-    def cleanup(self):
-        """Rotate only this pipeline's state snapshots, after a new upload is verified."""
-        artifacts = sorted([a for a in self.artifacts() if not a.get('expired') and self.trusted(a)],
-                           key=lambda a: a['created_at'], reverse=True)
+    @staticmethod
+    def backups(artifacts):
+        """Newest first: both snapshots of the newest run, one per run for the next runs, then one per older day."""
+        keep, runs, seen_days, size = [], [], [], 0
+        for a in artifacts:
+            run, day = a['workflow_run']['id'], a['created_at'][:10]
+            if run in runs:
+                wanted = run == runs[0]
+            else:
+                recent = len(runs) < KEEP_RUNS
+                wanted = recent or (day not in seen_days and len(seen_days) < KEEP_DAILY)
+                # The newest two runs always stay, whatever their size.
+                if wanted and len(runs) >= 2 and size+a.get('size_in_bytes', 0) > KEEP_BYTES:
+                    break
+                if wanted:
+                    runs.append(run)
+                    if not recent:
+                        seen_days.append(day)
+            if wanted:
+                keep.append(a)
+                size += a.get('size_in_bytes', 0)
+        return keep
+
+    def cleanup(self, require_current=True):
+        """Rotate only this pipeline's state snapshots, after the newest one is verified."""
+        artifacts = sorted([a for a in self.artifacts(pages=10) if not a.get('expired') and self.trusted(a)],
+                           key=lambda a: (a['created_at'], a['id']), reverse=True)
         current_run = os.environ.get('GITHUB_RUN_ID')
-        if not artifacts or str(artifacts[0]['workflow_run']['id']) != current_run:
+        if not artifacts or (require_current and str(artifacts[0]['workflow_run']['id']) != current_run):
             raise RuntimeError('New checkpoint upload not confirmed; keeping previous checkpoints')
         self.import_checkpoint(self.api('actions/artifacts/'+str(artifacts[0]['id'])+'/zip', binary=True))
-        for old in artifacts[2:]:
-            self.api('actions/artifacts/'+str(old['id']), method='DELETE')
+        kept = {a['id'] for a in self.backups(artifacts)}
+        for old in artifacts:
+            if old['id'] not in kept:
+                self.api('actions/artifacts/'+str(old['id']), method='DELETE')
 
 
 if __name__ == '__main__':
-    GitHubStore(json.loads((HERE/'storage-config.json').read_text()), os.environ.get('WEATHER_OUTPUT_ROOT', 'live-output'), restore=False).cleanup()
+    GitHubStore(json.loads((HERE/'storage-config.json').read_text()), os.environ.get('WEATHER_OUTPUT_ROOT', 'live-output'), restore=False).cleanup(
+        require_current=os.environ.get('WEATHER_CLEANUP') != 'scheduled')
 # END: jeraldinekr-max GitHub artifact state storage
