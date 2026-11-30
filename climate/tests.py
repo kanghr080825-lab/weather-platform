@@ -139,7 +139,7 @@ class ClimateViewTests(ClimateFixtureMixin, TestCase):
     def test_menu_has_climate_group(self):
         r = self.client.get(reverse("climate:conditional"))
         groups = {g["title"]: [link["label"] for link in g["links"]] for g in r.context["MENU"]}
-        self.assertEqual(groups["기상통계"], ["조건별통계", "기온분석", "강수량 분석", "다중지점 통계", "기후 분석"])
+        self.assertEqual(groups["기상통계"], ["기온분석", "강수량분석", "조건별통계", "다중지점통계", "기후분석"])
 
     def test_conditional_result_and_csv(self):
         params = {"stations": "KMA-108", "item1": "ta_max", "op1": "ge", "val1": "33"}

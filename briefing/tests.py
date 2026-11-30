@@ -330,4 +330,4 @@ class MenuTests(BriefingBase):
         self.client.force_login(self.fc)
         r = self.client.get(reverse("core:home"))
         groups = {g["title"]: [(link["label"], link["href"]) for link in g["links"]] for g in r.context["MENU"]}
-        self.assertIn(("브리핑도우미", reverse("briefing:list")), groups["AI기상비서"])
+        self.assertIn(("브리핑도우미", reverse("briefing:list")), groups["AI 기상비서"])

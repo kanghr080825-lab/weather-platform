@@ -6,7 +6,7 @@
 <title>{% block title %}{{ PLATFORM_NAME }}{% endblock %}</title>
 <script>/* 테마(1안 라이트 / 2안 다크)는 화면 깜빡임 없이 먼저 적용 */
 try { var t = localStorage.getItem("wx-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261129b">
+<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261130a">
 {% if BRAND_MARK %}<link rel="icon" type="image/png" href="{{ BRAND_MARK }}">{% endif %}
 {% block head %}{% endblock %}
 </head>
@@ -18,20 +18,12 @@ try { var t = localStorage.getItem("wx-theme"); if (t === "dark" || t === "light
       {% else %}<span class="brand-mark" title="공군기상단 마크 이미지를 static/img/afwg_mark.png 로 넣으면 표시됩니다">WX</span>{% endif %}
       <span class="brand-text"><small>공군작전기상</small><strong>플랫폼</strong></span>
     </a>
-    {% if UI_MODES %}
-    <nav class="mode-switch" aria-label="운용 모드">
-      {% for key, label in UI_MODES %}
-      <a href="{% url 'core:set_mode' key %}" class="{% if key == UI_MODE %}on{% endif %}"
-         {% if key == UI_MODE %}aria-current="true"{% endif %}>{{ label }}</a>
-      {% endfor %}
-    </nav>
-    {% endif %}
     <nav class="menu">
       {% for g in MENU %}
       {% if g.single %}
       <a class="menu-top{% if g.active %} active{% endif %}" href="{{ g.links.0.href }}">{% include "partials/icon.html" with name=g.icon %}{{ g.title }}</a>
       {% else %}
-      <details class="menu-group" open>
+      <details class="menu-group"{% if g.active %} open{% endif %}>
         <summary class="menu-top{% if g.active %} active{% endif %}">{% include "partials/icon.html" with name=g.icon %}<span>{{ g.title }}</span></summary>
         {% for link in g.links %}
         <a href="{{ link.href }}" class="menu-sub{% if link.active %} active{% endif %}">{{ link.label }}</a>
@@ -40,6 +32,14 @@ try { var t = localStorage.getItem("wx-theme"); if (t === "dark" || t === "light
       {% endif %}
       {% endfor %}
     </nav>
+    <div class="ai-box">
+      <div class="ai-logo" aria-hidden="true"><span>AI</span></div>
+      <div class="ai-title"><strong>AI 기상비서</strong><small>기상정보·지침을 물어보세요</small></div>
+      <form class="ai-prompt" action="{% url 'assistant:chat' %}" method="get" role="search">
+        <input name="q" maxlength="1000" aria-label="AI 기상비서에게 질문" placeholder="예: 내일 06~09시 청주 훈련비행 가능?">
+        <button type="submit" aria-label="질문 보내기">➤</button>
+      </form>
+    </div>
     <div class="side-foot">
       {% if user.is_staff %}<a href="{% url 'admin:index' %}">⚙ 체계 관리</a>{% endif %}
       <a href="{% url 'knowledge:board' %}">ⓘ 기상기후 주요기사</a>
@@ -48,15 +48,16 @@ try { var t = localStorage.getItem("wx-theme"); if (t === "dark" || t === "light
     </div>
   </aside>
   <main class="content">
+    <nav class="top-groups" aria-label="대메뉴">
+      {% for g in MENU %}<a href="{{ g.links.0.href }}" class="{% if g.active %}on{% endif %}"{% if g.active %} aria-current="true"{% endif %}>{{ g.title }}</a>{% endfor %}
+    </nav>
+    {% for g in MENU %}{% if g.active and not g.single %}<nav class="top-subs" aria-label="{{ g.title }} 하위 메뉴">{% for link in g.links %}<a href="{{ link.href }}" class="{% if link.active %}on{% endif %}"{% if link.active %} aria-current="true"{% endif %}>{{ link.label }}</a>{% endfor %}</nav>{% endif %}{% endfor %}
     <div class="content-top">
       {% block page_head %}<div class="page-head">
         <h1>{% block heading %}{% endblock %}</h1>
         <div class="page-sub">{% block sub %}{% endblock %}</div>
       </div>{% endblock %}
-      {% block top_ask %}<form class="top-ask" action="{% url 'assistant:chat' %}" method="get">
-        <input name="q" aria-label="AI 기상비서에 기상정보 또는 문서 질문" placeholder="AI 기상비서에 기상정보·지침 질문" maxlength="1000">
-        <button>질문</button>
-      </form>{% endblock %}
+      {% block top_ask %}{% endblock %}
       <div class="theme-toggle" role="group" aria-label="화면 테마">
         <button type="button" data-theme-set="light" aria-pressed="true">☀ 라이트</button>
         <button type="button" data-theme-set="dark" aria-pressed="false">☾ 다크</button>
