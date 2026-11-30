@@ -20,8 +20,8 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: experiments/prediction-ui/live/requirements.txt
-      - run: python -m pip install -r experiments/prediction-ui/live/requirements.txt
+          cache-dependency-path: experiments/prediction-ui/live/requirements-observation-db.txt
+      - run: python -m pip install -r experiments/prediction-ui/live/requirements-observation-db.txt
       - name: Download fresh inputs and infer both models
         env:
           KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
@@ -29,7 +29,7 @@ jobs:
           WEATHER_ACTION: predict
           OMP_NUM_THREADS: '2'
           OPENBLAS_NUM_THREADS: '2'
-        run: python experiments/prediction-ui/live/pipeline.py
+        run: python experiments/prediction-ui/live/pipeline_with_db.py
       - name: Prediction and training status only; raw observations are in GitHub artifacts
         if: always()
         uses: actions/upload-artifact@v4
