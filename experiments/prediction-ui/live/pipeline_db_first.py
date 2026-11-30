@@ -2,7 +2,9 @@
 
 The two earlier pipeline entry points remain available for rollback.
 """
+import base64
 import datetime as dt
+import sqlite3
 import json
 import os
 import pathlib
@@ -44,20 +46,39 @@ def execute(request, store=None, out=None):
     out = pathlib.Path(out) if out is not None else pathlib.Path(os.environ.get('WEATHER_OUTPUT_ROOT', 'live-output'))
     (out/'raw').mkdir(parents=True, exist_ok=True)
     pipeline.collector.OUT = out
-    store = store or pipeline.GitHubStore(config, out)
+    store = store or pipeline.GitHubStore(config, out, restore=os.environ.get('WEATHER_DB_PHASE') != 'predict')
     marker = out/'observation-db-ready'
-    marker.unlink(missing_ok=True)
-    cache = collect_observations(request, out)
-    summary = ingest_output(store.state/'review'/'observations.sqlite3', out)
-    status = json.dumps(summary, ensure_ascii=False).encode()
-    (out/'observation-db-status.json').write_bytes(status)
-    store.write(config['review_folder_id'], 'observation-db-status.json', status,
-                'application/json', replace=True, kind='observation-database-status')
-    # Make a recoverable checkpoint before any radar/lightning request. The workflow
-    # uploads this even when the following prediction stage fails.
-    store.export_checkpoint()
-    marker.write_text('saved', encoding='utf-8')
-    print(json.dumps({'observation_database': summary}, ensure_ascii=False), flush=True)
+    if os.environ.get('WEATHER_DB_PHASE') != 'predict':
+        marker.unlink(missing_ok=True)
+    phase = os.environ.get('WEATHER_DB_PHASE', 'all')
+    if phase == 'predict':
+        request = json.loads((out/'observation-request.json').read_text())
+        summary = json.loads((out/'observation-db-status.json').read_text())
+        cache = {tuple(key): base64.b64decode(value) for key, value in json.loads((out/'observation-cache.json').read_text())}
+        if not marker.is_file() or summary['total_observations'] <= 0:
+            raise RuntimeError('Observation checkpoint not ready')
+    else:
+        cache = collect_observations(request, out)
+        summary = ingest_output(store.state/'review'/'observations.sqlite3', out)
+        status = json.dumps(summary, ensure_ascii=False).encode()
+        (out/'observation-db-status.json').write_bytes(status)
+        store.write(config['review_folder_id'], 'observation-db-status.json', status,
+                    'application/json', replace=True, kind='observation-database-status')
+        # Make a recoverable checkpoint before any radar/lightning request. The workflow
+        # uploads this even when the following prediction stage fails.
+        store.export_checkpoint()
+        marker.write_text('saved', encoding='utf-8')
+        print(json.dumps({'observation_database': summary}, ensure_ascii=False), flush=True)
+
+        if summary['rows_processed'] <= 0:
+            raise RuntimeError('No observations saved')
+        with sqlite3.connect(store.state/'review'/'observations.sqlite3') as db:
+            if db.execute('PRAGMA quick_check').fetchone()[0] != 'ok':
+                raise RuntimeError('Observation DB integrity check failed')
+        (out/'observation-request.json').write_text(json.dumps(request))
+        (out/'observation-cache.json').write_text(json.dumps([[list(key), base64.b64encode(value).decode()] for key, value in cache.items()]))
+        if phase == 'observe':
+            return {'status': 'success', 'request_id': request['id'], 'observation_database': summary}
 
     original_fetch = pipeline.collector.fetch
 
