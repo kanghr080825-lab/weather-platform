@@ -1,0 +1,49 @@
+import datetime as dt
+import json
+import pathlib
+import sqlite3
+import subprocess
+import sys
+import time
+import os
+
+import collect_predict as collector
+from github_store import GitHubStore
+from observation_features import clean_surface, surface_table
+from map_observations import coordinates
+
+HERE = pathlib.Path(__file__).resolve().parent
+OUT = pathlib.Path('backfill-output')
+OUT.mkdir(exist_ok=True)
+collector.OUT = OUT
+(OUT/'raw').mkdir(exist_ok=True)
+# Separate monthly archives avoid the live checkpoint's 128 MiB cap.
+def main():
+    start = dt.datetime.fromisoformat(os.environ['BACKFILL_START']).replace(tzinfo=collector.KST)
+    end = dt.datetime.fromisoformat(os.environ['BACKFILL_END']).replace(tzinfo=collector.KST)
+    db = OUT / ('observations-'+start.strftime('%Y-%m')+'.sqlite3')
+    cursor = start
+    while cursor < end:
+        stop = min(cursor + dt.timedelta(days=1), end)
+        params = {'tm1': (cursor-dt.timedelta(hours=1)).strftime('%Y%m%d%H%M'), 'tm2': (stop-dt.timedelta(hours=1)).strftime('%Y%m%d%H%M'), 'stn':'0','help':'1'}
+        raw = collector.fetch('ASOS','https://apihub.kma.go.kr/api/typ01/url/kma_sfctm3.php',params,16*1024**2)
+        surface = clean_surface(surface_table(raw))
+        import pandas as pd
+        times = pd.to_datetime(surface['time'])
+        if times.dt.tz is None:
+            times = times.dt.tz_localize('Asia/Seoul')
+        surface = surface[(times >= cursor) & (times < stop)]
+        positions = collector.fetch('station_coordinates','https://apihub.kma.go.kr/api/typ01/url/stn_inf.php',{'inf':'SFC','stn':'0','tm':cursor.strftime('%Y%m%d%H%M'),'help':'1'},4*1024**2)
+        from observation_db import ingest
+        summary = ingest(db, surface, coordinates(positions))
+        if not summary['rows_processed']:
+            raise RuntimeError('No observations saved for '+str(cursor))
+        print(json.dumps(summary),flush=True)
+        cursor = stop
+        time.sleep(2)
+    with sqlite3.connect(db) as conn:
+        assert conn.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
+        print('Verified monthly rows:',conn.execute('SELECT COUNT(*) FROM observations_observation').fetchone()[0],flush=True)
+
+if __name__ == '__main__':
+    main()
