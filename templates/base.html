@@ -35,8 +35,9 @@ try { var t = localStorage.getItem("wx-theme"); if (t === "dark" || t === "light
     <div class="ai-box">
       <div class="ai-logo" aria-hidden="true"><span>AI</span></div>
       <div class="ai-title"><strong>AI 기상비서</strong><small>기상정보·지침을 물어보세요</small></div>
-      <form class="ai-prompt" action="{% url 'assistant:chat' %}" method="get" role="search">
-        <input name="q" maxlength="1000" aria-label="AI 기상비서에게 질문" placeholder="예: 내일 06~09시 청주 훈련비행 가능?">
+      <form class="ai-prompt" action="{% url 'knowledge:search' %}" method="get" role="search">
+        <input type="hidden" name="ask" value="1">
+        <input name="q" maxlength="200" required aria-label="AI 기상비서에게 질문" placeholder="예: 지침상 시정 관측 방법은?">
         <button type="submit" aria-label="질문 보내기">➤</button>
       </form>
     </div>
