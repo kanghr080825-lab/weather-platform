@@ -2,10 +2,13 @@ import tempfile
 from datetime import datetime, timezone
 from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
+from django.urls import reverse
 from PIL import Image
 
 from imagery.management.commands.ingest_satellite import parse_name, product_name
@@ -14,6 +17,24 @@ from imagery.models import ImageKind, ImageProduct
 
 def _png(path: Path, color: tuple[int, int, int]) -> None:
     Image.new("RGB", (4, 4), color).save(path, "PNG")
+
+
+class AnalogAnalysisTests(TestCase):
+    @override_settings(DEMO_AUTO_LOGIN=False)
+    def test_selected_time_selects_the_matching_analysis(self):
+        self.client.force_login(get_user_model().objects.create_user("chart-reader"))
+        with patch("imagery.analog.analog_drive.configured", return_value=True), patch(
+            "imagery.analog.analog_drive.catalog",
+            return_value=({"2026030100": {}, "2026111915": {}, "2026111918": {}, "2026111921": {}}, {}),
+        ):
+            url = reverse("core:analog_chart")
+            march = self.client.get(url, {"date": "2026-03-01"})
+            self.assertContains(march, "983 hPa")
+            november = self.client.get(url, {"date": "2026-11-20", "t": "2026111921"})
+            self.assertContains(november, "980 hPa")
+            earlier = self.client.get(url, {"date": "2026-11-20", "t": "2026111915"})
+            self.assertContains(earlier, "이미지 자동 분석")
+            self.assertNotContains(earlier, "980 hPa")
 
 
 class ParseNameTests(TestCase):

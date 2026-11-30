@@ -41,7 +41,8 @@
         <dd>{{ detail }}</dd>
         {% endfor %}
       </dl>
-      <p class="muted small">출처 · {{ selected.label }} KST 기상청 지상일기도 판독</p>
+      {% if analysis.limitation %}<p class="muted small">{{ analysis.limitation }}</p>{% endif %}
+      <p class="muted small">출처 · {{ selected.label }} KST {{ analysis.method }}</p>
       {% else %}
       <p class="muted">이 시각의 일기도 분석은 아직 등록되지 않았습니다.</p>
       {% endif %}
