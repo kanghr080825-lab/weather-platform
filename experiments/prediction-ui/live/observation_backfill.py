@@ -17,25 +17,37 @@ OUT = pathlib.Path('backfill-output')
 OUT.mkdir(exist_ok=True)
 collector.OUT = OUT
 (OUT/'raw').mkdir(exist_ok=True)
+def fetch_retry(kind, endpoint, params, limit):
+    for attempt in range(5):
+        try:
+            return collector.fetch(kind, endpoint, params, limit)
+        except collector.ProviderError:
+            if attempt == 4:
+                raise
+            time.sleep(15 * (2 ** attempt))
+
 # Separate monthly archives avoid the live checkpoint's 128 MiB cap.
 def main():
     start = dt.datetime.fromisoformat(os.environ['BACKFILL_START']).replace(tzinfo=collector.KST)
     end = dt.datetime.fromisoformat(os.environ['BACKFILL_END']).replace(tzinfo=collector.KST)
     db = OUT / ('observations-'+start.strftime('%Y-%m')+'.sqlite3')
+    positions = fetch_retry('station_coordinates','https://apihub.kma.go.kr/api/typ01/url/stn_inf.php',{'inf':'SFC','stn':'0','tm':start.strftime('%Y%m%d%H%M'),'help':'1'},4*1024**2)
+    station_positions = coordinates(positions)
+    if not station_positions:
+        raise RuntimeError('Empty station coordinate catalog')
     cursor = start
     while cursor < end:
         stop = min(cursor + dt.timedelta(days=1), end)
         params = {'tm1': (cursor-dt.timedelta(hours=1)).strftime('%Y%m%d%H%M'), 'tm2': (stop-dt.timedelta(hours=1)).strftime('%Y%m%d%H%M'), 'stn':'0','help':'1'}
-        raw = collector.fetch('ASOS','https://apihub.kma.go.kr/api/typ01/url/kma_sfctm3.php',params,16*1024**2)
+        raw = fetch_retry('ASOS','https://apihub.kma.go.kr/api/typ01/url/kma_sfctm3.php',params,16*1024**2)
         surface = clean_surface(surface_table(raw))
         import pandas as pd
         times = pd.to_datetime(surface['time'])
         if times.dt.tz is None:
             times = times.dt.tz_localize('Asia/Seoul')
         surface = surface[(times >= cursor) & (times < stop)]
-        positions = collector.fetch('station_coordinates','https://apihub.kma.go.kr/api/typ01/url/stn_inf.php',{'inf':'SFC','stn':'0','tm':cursor.strftime('%Y%m%d%H%M'),'help':'1'},4*1024**2)
         from observation_db import ingest
-        summary = ingest(db, surface, coordinates(positions))
+        summary = ingest(db, surface, station_positions)
         if not summary['rows_processed']:
             raise RuntimeError('No observations saved for '+str(cursor))
         print(json.dumps(summary),flush=True)
