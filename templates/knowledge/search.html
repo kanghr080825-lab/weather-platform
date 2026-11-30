@@ -58,27 +58,26 @@
     {% endif %}
     {% if ai_status %}<p role="status">{{ ai_status }}</p>{% endif %}
   {% endif %}
-  <details class="related-materials"{% if not combined %} open{% endif %}>
-    <summary>관련 자료 {{ hits|length }}건</summary>
-    <form class="filters" method="get" action="{% url 'knowledge:search' %}">
-      <input type="hidden" name="q" value="{{ q }}">
-      {% for val, label in type_choices %}<label><input type="checkbox" name="type" value="{{ val }}" {% if val in types %}checked{% endif %}> {{ label }}</label>{% endfor %}
-      <button class="btn" type="submit">필터 적용</button>
-    </form>
+  <section class="related-materials" aria-labelledby="related-materials-heading">
+    <h3 id="related-materials-heading">관련 자료 {{ hits|length }}건</h3>
     {% if hits %}
-    <ul class="related-list">
-      {% for h, snip in hits %}
-      <li>
-        <a href="{{ h.entry.url }}"><b>{{ h.entry.title }}</b></a>
-        <span class="badge">{{ h.entry.get_data_type_display }}</span>
-        <span class="badge cls-{{ h.entry.classification }}">{{ h.entry.get_classification_display }}</span>
-        <p>{{ snip }}</p>
-        <span class="muted small">{{ h.entry.valid_time|date:"Y-m-d H:i" }} · {{ h.entry.source }}</span>
-      </li>
-      {% endfor %}
-    </ul>
+    {% include "knowledge/related_list.html" with items=hits|slice:":5" only %}
+    {% if hits|length > 5 %}
+    <details>
+      <summary>나머지 자료 {{ hits|length|add:"-5" }}건 보기</summary>
+      {% include "knowledge/related_list.html" with items=hits|slice:"5:" only %}
+    </details>
+    {% endif %}
     {% else %}<p class="muted">일치하는 자료가 없습니다.</p>{% endif %}
-  </details>
+    <details{% if types %} open{% endif %}>
+      <summary>자료 유형 필터</summary>
+      <form class="filters" method="get" action="{% url 'knowledge:search' %}">
+        <input type="hidden" name="q" value="{{ q }}">
+        {% for val, label in type_choices %}<label><input type="checkbox" name="type" value="{{ val }}" {% if val in types %}checked{% endif %}> {{ label }}</label>{% endfor %}
+        <button class="btn" type="submit">필터 적용</button>
+      </form>
+    </details>
+  </section>
 </section>
 {% endif %}
 {% endblock %}
