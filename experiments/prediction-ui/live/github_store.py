@@ -25,7 +25,7 @@ class GitHubStore:
         self.repo = os.environ.get('GITHUB_REPOSITORY', 'kanghr080825-lab/weather-platform')
         if self.repo != 'kanghr080825-lab/weather-platform':
             raise RuntimeError('Unexpected weather repository')
-        self.token = os.environ.get('GITHUB_TOKEN', '')
+        self.token = os.environ.get('GITHUB_TOKEN') or os.environ.get('WEATHER_GITHUB_TOKEN', '')
         if restore:
             if not self.token:
                 raise RuntimeError('GitHub Actions runtime token is required')
