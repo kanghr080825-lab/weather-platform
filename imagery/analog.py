@@ -10,7 +10,6 @@ from zipfile import ZipFile
 from django.conf import settings
 from django.http import Http404, HttpResponse
 from django.shortcuts import render
-from django.utils import timezone
 from django.views.decorators.http import require_safe
 
 from . import analog_drive
@@ -150,8 +149,7 @@ def page(request):
     if not days:
         return render(request, "imagery/analog.html", {"no_matches": bool(available)})
 
-    today = timezone.localdate(timezone=KST)
-    default_day = min(days, key=lambda day: (abs(day - today), day > today))
+    default_day = max(days)
     requested = request.GET.get("date")
     try:
         day = date.fromisoformat(requested) if requested else default_day

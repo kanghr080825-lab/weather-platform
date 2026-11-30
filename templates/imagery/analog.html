@@ -9,9 +9,9 @@
 {% elif min_day %}
 <form class="card analog-toolbar" method="get">
   <div class="analog-fields">
-    <label for="analog-date-picker">날짜</label>
+    <span id="analog-date-label">날짜</span>
     <input id="analog-date" type="hidden" name="date" value="{{ day }}">
-    <button id="analog-date-picker" class="btn" type="button" aria-haspopup="dialog">{{ day }} ▾</button>
+    <button id="analog-date-picker" class="btn" type="button" aria-haspopup="dialog" aria-labelledby="analog-date-label analog-date-picker">{{ day }} ▾</button>
     <label for="analog-time">시각</label>
     <select id="analog-time" name="t" {% if not options %}disabled{% endif %}>
       {% for option in options %}
@@ -19,7 +19,7 @@
       {% empty %}<option>자료 없음</option>{% endfor %}
     </select>
     <button class="btn primary" type="submit">조회</button>
-    <a class="btn" href="{% url 'core:analog_chart' %}">가장 최근 자료</a>
+    <a class="btn" href="{% url 'core:analog_chart' %}">최신 보유 자료 · {{ max_day }}</a>
   </div>
 </form>
 <dialog class="analog-calendar" id="analog-calendar" aria-labelledby="analog-calendar-title">
