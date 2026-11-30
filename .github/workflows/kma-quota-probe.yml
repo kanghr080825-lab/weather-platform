@@ -1,0 +1,44 @@
+name: KMA download quota probe
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/kma-quota-probe.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - name: Single request without retries
+        run: |
+          python - <<'PY'
+          import os, urllib.request, urllib.parse, urllib.error, pathlib, json
+          key=os.environ.get('KMA_API_KEY','').strip()
+          if not key: raise SystemExit('Missing KMA_API_KEY')
+          url='https://apihub.kma.go.kr/api/typ04/url/rdr_cmp_file.php?'+urllib.parse.urlencode({'tm':'202507010900','data':'bin','cmp':'cmx','authKey':key})
+          out=pathlib.Path('probe');out.mkdir(exist_ok=True)
+          report={}
+          try:
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'weather-platform/1.0'}),timeout=45) as r:
+                  payload=r.read(12000001)
+                  report={'http':r.status,'bytes':len(payload),'content_type':r.headers.get('Content-Type',''),'gzip_signature':payload[:2]==b'\x1f\x8b'}
+                  if report['gzip_signature'] and 1024<len(payload)<=12000000:
+                      (out/'202507010900-cmx.bin.gz').write_bytes(payload)
+                      report['saved']=True
+                  else: report['saved']=False
+          except urllib.error.HTTPError as e:
+              report={'http':e.code,'saved':False}
+          except Exception as e:
+              report={'error':type(e).__name__,'saved':False}
+          print(json.dumps(report))
+          (out/'report.json').write_text(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kma-quota-probe
+          path: probe/
+          retention-days: 14
