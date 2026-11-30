@@ -216,6 +216,17 @@ class EndToEndTests(TestCase):
         groups = {g["title"]: [link["label"] for link in g["links"]] for g in r.context["MENU"]}
         self.assertEqual(groups["AI기상비서"], ["기상지식", "브리핑도우미"])
 
+    def test_home_question_submits_to_combined_knowledge_results(self):
+        self.client.force_login(self.user)
+        home = self.client.get(reverse("core:home"))
+        form = re.search(r'<form class="top-ask"[^>]*>.*?</form>', home.content.decode(), re.S)
+        self.assertIsNotNone(form)
+        self.assertIn(f'action="{reverse("knowledge:search")}"', form[0])
+        self.assertIn('name="ask" value="1"', form[0])
+        result = self.client.get(reverse("knowledge:search"), {"q": "복사안개", "ask": "1"})
+        self.assertContains(result, "data-knowledge-result")
+        self.assertContains(result, "관련 자료")
+
 
 def chart_spec(html):
     """차트 자리(<div class="rchart">)의 data-spec 을 풀어 dict 로 돌려준다."""

@@ -53,8 +53,12 @@ try { var t = localStorage.getItem("wx-theme"); if (t === "dark" || t === "light
         <h1>{% block heading %}{% endblock %}</h1>
         <div class="page-sub">{% block sub %}{% endblock %}</div>
       </div>{% endblock %}
-      {% block top_ask %}<form class="top-ask" action="{% url 'assistant:chat' %}" method="get">
-        <input name="q" aria-label="AI 기상비서에 기상정보 또는 문서 질문" placeholder="AI 기상비서에 기상정보·지침 질문" maxlength="1000">
+      {% block top_ask %}
+      {% url 'knowledge:search' as knowledge_search_url %}
+      {% url 'assistant:chat' as assistant_chat_url %}
+      <form class="top-ask" action="{% if request.resolver_match.view_name == 'core:home' %}{{ knowledge_search_url }}{% else %}{{ assistant_chat_url }}{% endif %}" method="get">
+        {% if request.resolver_match.view_name == 'core:home' %}<input type="hidden" name="ask" value="1">{% endif %}
+        <input name="q" aria-label="AI 기상비서에 기상정보 또는 문서 질문" placeholder="AI 기상비서에 기상정보·지침 질문" {% if request.resolver_match.view_name == 'core:home' %}maxlength="200" required{% else %}maxlength="1000"{% endif %}>
         <button>질문</button>
       </form>{% endblock %}
       <div class="theme-toggle" role="group" aria-label="화면 테마">
