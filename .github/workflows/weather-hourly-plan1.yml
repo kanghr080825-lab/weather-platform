@@ -30,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -53,7 +53,7 @@ jobs:
         id: observation_upload
         uses: actions/upload-artifact@v4
         with:
-          name: weather-state-plan1
+          name: ${{ github.ref_name == 'main' && 'weather-state-plan1' || 'weather-candidate-state' }}
           path: live-output/checkpoint.zip
           retention-days: 90
           if-no-files-found: error
@@ -92,7 +92,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: weather-hourly-plan1-${{ github.run_id }}
+          name: ${{ github.ref_name == 'main' && 'weather-hourly-plan1' || 'weather-candidate-result' }}-${{ github.run_id }}
           path: |
             live-output/result.json
             live-output/manifest.json
@@ -104,13 +104,13 @@ jobs:
         if: ${{ success() && steps.observation_upload.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: weather-state-plan1-final
+          name: ${{ github.ref_name == 'main' && 'weather-state-plan1-final' || 'weather-candidate-state-final' }}
           path: live-output/checkpoint.zip
           retention-days: 90
           if-no-files-found: error
           compression-level: 0
       - name: Verify new checkpoint and keep two recoverable snapshots
-        if: ${{ always() && steps.save_state.outcome == 'success' }}
+        if: ${{ always() && steps.save_state.outcome == 'success' && github.ref_name == 'main' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python experiments/prediction-ui/live/github_store.py
@@ -118,7 +118,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: weather-raw-plan1-${{ github.run_id }}
+          name: ${{ github.ref_name == 'main' && 'weather-raw-plan1' || 'weather-candidate-raw' }}-${{ github.run_id }}
           path: live-output/raw-archive.zip
           retention-days: 1
           compression-level: 0
