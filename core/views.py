@@ -5,6 +5,7 @@ from django.conf import settings
 from django.http import Http404, JsonResponse
 from django.templatetags.static import static
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from forecasts.models import WeatherWarning, forecast_series
@@ -14,7 +15,7 @@ from observations.models import latest_observations
 from operations import impact
 from operations.models import MissionProfile
 
-from . import dashboard, demo_pages
+from . import dashboard, demo_pages, demo_severe
 from .models import Branch, Station
 from .utils import audit, get_profile
 
@@ -30,7 +31,7 @@ def home(request):
         "tile_url": settings.PLATFORM["MAP_TILE_URL"],
         "radar": radar[-1] if radar else None,
         "satellite": sat[-1] if sat else None,
-        "init": {k: request.GET.get(k, "") for k in ("station", "hour", "mission", "overlay")},
+        "init": {k: request.GET.get(k, "") for k in ("station", "hour", "mission", "overlay", "map")},
         "dash": dashboard.build(request.GET.get("base"), profile, request.GET.get("region", "south")),
         "provinces_url": static("data/kostat_provinces_2013.json"),
         "north_url": static("data/ne_korea_north.json"),  # 북한 도 경계·주변국 땅·휴전선 (Natural Earth)
@@ -65,6 +66,8 @@ def api_map(request):
     when = timezone.now() + timedelta(hours=hour)
     stations = list(Station.objects.filter(branch__in=MAP_BRANCHES))
     latest = latest_observations(stations)
+    wx, wx_source = _map_weather(stations, when)
+    demo_on = demo_severe.enabled()
     out = []
     for s in stations:
         values, src = _values_at(s, when, latest)
@@ -77,12 +80,29 @@ def api_map(request):
             "code": s.code, "name": s.name, "icao": s.icao, "lat": s.lat, "lon": s.lon, "branch": s.branch,
             "airbase": s.is_airbase, "gts": s.branch == Branch.GTS, "values": values, "source": src, "grade": grade,
             "grade_label": impact.LABEL[grade], "reasons": reasons,
-            "vtemp": dashboard.virtual_temp(s, when),  # 지도 라벨용 가상 기온
+            "wx": wx.get(s.code),  # 지도 날씨·기온·일강수 (wx_source 참고)
+            "rain_demo": demo_severe.daily_rain(s.lon, s.lat) if demo_on else None,  # 시연 집중호우 일강수
         })
     warns = [{"area": w.area, "kind": w.kind, "level": w.get_level_display(),
               "stations": [s.code for s in w.stations.all()]} for w in WeatherWarning.objects.filter(active=True)]
     return JsonResponse({"time": timezone.localtime(when).strftime("%m/%d %H:%M"), "mission": str(mission or ""),
+                         "date": timezone.localtime(when).strftime("%m/%d"), "wx_source": wx_source,
+                         "demo_severe": demo_severe.LABEL if demo_on else "",
                          "stations": out, "warnings": warns})
+
+
+def _map_weather(stations, when):
+    """지도 날씨 모드 값: 인터넷(Open-Meteo 모델)을 먼저 쓰고, 꺼졌거나 실패하면 가상값. (값, 출처 글)"""
+    from . import live_weather
+
+    if live_weather.enabled():
+        try:
+            got = live_weather.map_weather([(s.code, s.lat, s.lon) for s in stations], when)
+            if got:
+                return got, "Open-Meteo 모델값(관측 아님)"
+        except Exception:  # noqa: BLE001 — 인터넷 오류는 가상값으로 대신한다
+            pass
+    return {s.code: dashboard.virtual_weather(s, when) for s in stations}, "가상 데이터(시연)"
 
 
 def api_live(request):
@@ -102,7 +122,28 @@ def api_overlays(request):
 
     # 지도는 칸 모양에 맞춰 한반도보다 넓게 보이므로 영상도 한반도 범위보다 넉넉하게 받는다
     w, s, e, n = settings.PLATFORM["MAP_BBOX"]
-    return JsonResponse(live_weather.overlays([w - 3.5, s - 1.4, e + 3.3, n + 1.4]))
+    data = live_weather.overlays([w - 3.5, s - 1.4, e + 3.3, n + 1.4])
+    if demo_severe.enabled():   # 시연: 레이더를 가상 집중호우 영상으로 바꾼다 (위성은 그대로 인터넷 영상)
+        data["radar"] = {"tiles": [{"url": reverse("core:demo_radar"), "bbox": list(DEMO_RADAR_BBOX)}],
+                         "time": timezone.localtime().strftime("%H:%M"), "source": demo_severe.LABEL, "demo": True}
+    return JsonResponse(data)
+
+
+DEMO_RADAR_BBOX = (123.0, 32.5, 132.0, 43.5)
+
+
+def demo_radar(request):
+    """시연용 가상 집중호우 레이더 영상(PNG). 같은 그림이라 하루 캐시한다."""
+    from django.core.cache import cache
+    from django.http import HttpResponse
+
+    png = cache.get("demo:radar:v1")
+    if png is None:
+        png = demo_severe.radar_png(DEMO_RADAR_BBOX)
+        cache.set("demo:radar:v1", png, 86400)
+    resp = HttpResponse(png, content_type="image/png")
+    resp["Cache-Control"] = "public, max-age=3600"
+    return resp
 
 
 FEEDBACK_KINDS = {"sat_report", "radar_report", "graphcast_report", "answer", "knowledge_answer"}

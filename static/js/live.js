@@ -17,26 +17,8 @@
   };
   const vis = (m) => m === null || m === undefined ? "-" : (m >= 10000 ? "10km+" : `${m.toLocaleString()}m`);
 
-  // 날씨 아이콘 (SVG, 48×48). 키는 서버(core/live_weather.py)의 WMO·SKY_ICON 과 같다
-  const SUN = `<circle cx="24" cy="24" r="8.5" fill="#f6b40e"/><g stroke="#f6b40e" stroke-width="3" stroke-linecap="round">
-    <path d="M24 6v5M24 37v5M6 24h5M37 24h5M11.3 11.3l3.5 3.5M33.2 33.2l3.5 3.5M11.3 36.7l3.5-3.5M33.2 14.8l3.5-3.5"/></g>`;
-  const SUN_SM = `<g transform="translate(-5 -6) scale(.78)">${SUN}</g>`;
-  const CLOUD = (y, fill, stroke) => `<path transform="translate(0 ${y})" d="M15 36h20a7.5 7.5 0 0 0 .6-15A10.5 10.5 0 0 0 15.4 19 8.5 8.5 0 0 0 15 36z"
-    fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>`;
-  const W_CLOUD = CLOUD(0, "#ffffff", "#8b9bb0"), G_CLOUD = CLOUD(-4, "#d7dee8", "#8b9bb0");
-  const ICONS = {
-    clear: SUN,
-    mostly: SUN_SM + CLOUD(4, "#ffffff", "#8b9bb0"),
-    partly: SUN_SM + W_CLOUD,
-    cloudy: `<g transform="translate(6 -6) scale(.8)">${CLOUD(0, "#c9d2de", "#8b9bb0")}</g>` + W_CLOUD,
-    overcast: `<g transform="translate(6 -6) scale(.8)">${CLOUD(0, "#aab6c5", "#7d8ea4")}</g>` + CLOUD(0, "#c3ccd8", "#7d8ea4"),
-    fog: `<g stroke="#8b9bb0" stroke-width="3" stroke-linecap="round"><path d="M9 18h30M6 25h36M9 32h30M13 39h22"/></g>`,
-    drizzle: G_CLOUD + `<g stroke="#2f7fe0" stroke-width="2.5" stroke-linecap="round"><path d="M19 37l-1 3M27 37l-1 3"/></g>`,
-    rain: G_CLOUD + `<g stroke="#2f7fe0" stroke-width="3" stroke-linecap="round"><path d="M17 36l-2 6M24 36l-2 6M31 36l-2 6"/></g>`,
-    snow: G_CLOUD + `<g fill="#5aa0f0"><circle cx="17" cy="39" r="2.2"/><circle cx="24" cy="42" r="2.2"/><circle cx="31" cy="39" r="2.2"/></g>`,
-    thunder: CLOUD(-4, "#9aa8ba", "#6f8097") + `<path d="M25 30l-6 9h5l-2 7 8-10h-5l3-6z" fill="#f6b40e" stroke="#d99400" stroke-width="1"/>`,
-    unknown: `<circle cx="24" cy="24" r="10" fill="none" stroke="#8b9bb0" stroke-width="2.5" stroke-dasharray="3 3"/>`,
-  };
+  // 날씨 아이콘 (SVG, 48×48): static/js/wxicons.js 를 지도(map.js)와 같이 쓴다
+  const ICONS = window.WxIcons || {unknown: ""};
   const icon = (key, label, cls) => `<svg class="wx-ico ${cls || ""}" viewBox="0 0 48 48" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title>${ICONS[key] || ICONS.unknown}</svg>`;
 
   function setTag(text, kind, title) {
@@ -51,7 +33,8 @@
     const isObs = !!d.obs;
     let html;
     if (o) {
-      const cig = o.cig_ft ? `${Number(o.cig_ft).toLocaleString()}ft` : (isObs ? "없음" : "-");
+      // 운고: METAR 값이 있으면 그대로, 모델·시연은 하층운량·기온-이슬점으로 추정한 값(추정 표시). 구름이 없으면 '없음'
+      const cig = o.cig_ft ? `${Number(o.cig_ft).toLocaleString()}ft${o.cig_est && !isObs ? "<small> 추정</small>" : ""}` : "없음";
       html = `
         <div class="obs-now">${icon(o.icon, o.sky, "big")}
           <div><b class="obs-temp">${num(o.temp, 1)}<small>℃</small></b><span class="obs-sky">${esc(o.sky)}</span></div></div>
@@ -66,17 +49,21 @@
     } else {
       html = `<p class="obs-meta">관측 자료 없음</p>`;
     }
-    // 3일 예보: 오전·오후 아이콘(그 시간대 가장 궂은 날씨)과 최저/최고 기온만 보인다
-    html += d.days.length ? `<div class="fc-days">${d.days.map(day => `
+    // 5일 예보: 오전·오후 아이콘(그 시간대 가장 궂은 날씨)과 오전·오후 강수확률, 최저/최고 기온
+    const pop = (v) => v === null || v === undefined ? "-" : `${Math.round(v)}%`;
+    const half = (lab, w, p) => `<div class="fc-half"><small>${lab}</small>${icon(w[1], `${lab} ${w[0]}`)}
+      <span class="fc-pop${p >= 60 ? " hi" : p >= 30 ? " mid" : ""}" title="${lab} 강수확률">${pop(p)}</span></div>`;
+    html += d.days.length ? `<div class="fc-days fc5">${d.days.map(day => `
         <div class="fc-day live">
           <div class="fc-name"><b>${esc(day.name)}</b><small>${esc(day.date)}</small></div>
-          <div class="fc-sky">${icon(day.am[1], "오전 " + day.am[0])}${icon(day.pm[1], "오후 " + day.pm[0])}</div>
+          <div class="fc-sky">${half("오전", day.am, day.am_pop)}${half("오후", day.pm, day.pm_pop)}</div>
           <div class="fc-temp"><span class="t-min">${num(day.min, 1)}°</span> / <span class="t-max">${num(day.max, 1)}°</span></div>
         </div>`).join("")}</div>` : `<p class="muted small">예보 자료 없음</p>`;
-    html += `<p class="live-src">출처: ${isObs ? "METAR · Open-Meteo" : "Open-Meteo"}</p>`;
+    html += `<p class="live-src">출처: ${d.demo ? "시연 자료(인터넷 조회 불가)" : isObs ? "METAR · Open-Meteo" : "Open-Meteo"} · 강수확률은 오전(06~11시)·오후(12~17시) 최댓값</p>`;
     box.innerHTML = html;
     // 관측 시각·지점 번호 같은 세부 내용은 꼬리표에 마우스를 올리면 보인다
     const id = d.gts ? `WMO ${d.wmo}` : (d.icao || d.code);
+    if (d.demo) { setTag("시연 자료", "is-model", `${d.name} · 인터넷 조회가 안 되어 시연 자료로 채웠습니다`); return; }
     setTag(isObs ? "실시간 관측" : "모델 추정", isObs ? "is-obs" : "is-model", isObs
       ? `${d.name} · ${id} · METAR 관측 ${o.time}${o.raw ? "\n" + o.raw : ""}`
       : `${d.name} · ${id} · 공개 관측 자료 없음. Open-Meteo 모델 현재 추정값 ${o ? o.time : ""}`);

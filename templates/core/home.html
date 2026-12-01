@@ -22,6 +22,15 @@
         <select id="mission" aria-label="임무">{% for m in missions %}<option value="{{ m.pk }}">{{ m.name }}</option>{% endfor %}</select>
       </label>
       <span class="map-hint">스크롤: 확대·축소 · 드래그: 이동 · Shift+드래그: 영역 분석</span>
+      {# 지도 표출 요소: 판정(작전영향 색) · 날씨(아이콘) · 기온(범주 색, 오른쪽 범례) · 바람(kt, 풍향 화살표) · 시정(SM) · 강수(일강수 내삽 분포) #}
+      <div class="map-mode" role="group" aria-label="지도 표출 요소">
+        <button type="button" data-mode="grade" class="on" aria-pressed="true">판정</button>
+        <button type="button" data-mode="weather" aria-pressed="false">날씨</button>
+        <button type="button" data-mode="temp" aria-pressed="false">기온</button>
+        <button type="button" data-mode="wind" aria-pressed="false" title="풍향·풍속 (kt = 해리/시)">바람</button>
+        <button type="button" data-mode="vis" aria-pressed="false" title="시정 (SM = 법정마일)">시정</button>
+        <button type="button" data-mode="rain" aria-pressed="false">강수</button>
+      </div>
     </div>
     <div class="map-box">
       <svg id="map" role="img" aria-label="기상 지도"></svg>
@@ -35,10 +44,10 @@
         <label><input type="checkbox" id="ovSat" disabled> 위성 <small id="ovSatTime">조회 중</small></label>
         <label><input type="checkbox" id="ovRadar" disabled> 레이더 <small id="ovRadarTime">조회 중</small></label>
         <label><input type="checkbox" id="ovStations" checked> 지점</label>
-        <label><input type="checkbox" id="ovTemp" checked> 기온 라벨</label>
       </div>
-      <div class="map-src">경계: 남한 통계청(2013) · 북한 Natural Earth<br>기온 라벨은 가상 데이터</div>
-      <div class="legend">
+      <div class="map-scale hidden" id="mapScale" aria-live="polite"></div>
+      <div class="map-src">경계: 남한 통계청(2013) · 북한 Natural Earth<br><span id="wxSrc">판정: 합성 시연 데이터</span></div>
+      <div class="legend" id="gradeLegend">
         <span class="dot g-GO"></span>가능 <span class="dot g-LIMITED"></span>제한 <span class="dot g-NOGO"></span>불가
         <span class="dot g-UNKNOWN"></span>판단불가 <span class="dot g-GTS"></span>북한
       </div>
@@ -159,12 +168,13 @@
   "satellite": {% if satellite %}{"url": "{{ satellite.image.url }}", "bbox": [{{ satellite.west }}, {{ satellite.south }}, {{ satellite.east }}, {{ satellite.north }}], "time": "{{ satellite.valid_time|date:'H:i' }}"}{% else %}null{% endif %}
 }</script>
 {% endblock %}
-{% block footer_notice %}<footer class="foot">관측·예보 카드의 관측(METAR)·3일 예보(Open-Meteo)와 지도의 위성(NASA GIBS 히마와리)·레이더(RainViewer) 영상은 인터넷 공개 자료입니다. 그 밖의 수치(작전영향 판정, 기온 라벨, 차트 등)는 합성 시연 데이터입니다. 국방망(폐쇄망)에서는 LIVE_WEATHER=0 으로 인터넷 조회를 끕니다.</footer>{% endblock %}
+{% block footer_notice %}<footer class="foot">관측·예보 카드의 관측(METAR)·3일 예보(Open-Meteo)와 지도의 위성(NASA GIBS 히마와리)·레이더(RainViewer) 영상은 인터넷 공개 자료입니다. 지도의 날씨·기온·일강수는 Open-Meteo 모델값(관측 아님)이며 인터넷 조회가 안 되면 가상값으로 바뀝니다(지도 오른쪽 아래에 출처 표시). 그 밖의 수치(작전영향 판정, 차트 등)는 합성 시연 데이터입니다. 국방망(폐쇄망)에서는 LIVE_WEATHER=0 으로 인터넷 조회를 끕니다.</footer>{% endblock %}
 {% block scripts %}
 <script src="{% static 'js/weather-alerts.js' %}?v=20261201d" data-url="{% url 'core:weather_alerts' %}" defer></script>
 <script>window.URLS = {provinces: "{{ provinces_url }}", north: "{{ north_url }}", overlays: "{% url 'core:api_overlays' %}", live: "{% url 'core:api_live' %}", map: "{% url 'core:api_map' %}", aoi: "{% url 'core:api_aoi' %}", chat: "{% url 'assistant:chat' %}", station: "{% url 'observations:station' 'CODE' %}"};</script>
-<script src="{% static 'js/map.js' %}?v=20261202b"></script>
+<script src="{% static 'js/wxicons.js' %}?v=20261202a"></script>
+<script src="{% static 'js/map.js' %}?v=20261202g"></script>
 <script src="{% static 'js/viz.js' %}?v=20261201c"></script>
 <script src="{% static 'js/dash.js' %}?v=20261201c"></script>
-<script src="{% static 'js/live.js' %}?v=20261201c"></script>
+<script src="{% static 'js/live.js' %}?v=20261202b"></script>
 {% endblock %}

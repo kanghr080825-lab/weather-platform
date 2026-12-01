@@ -210,7 +210,32 @@ textarea { width: 100%; }
   color: var(--ink); font: inherit; font-size: 17px; font-weight: 800; line-height: 1; cursor: pointer; box-shadow: var(--shadow-1); }
 .map-zoom button.txt { font-size: 11.5px; font-weight: 700; }
 .map-zoom button:hover { border-color: var(--mode-accent); color: var(--mode-accent); }
-.map-hint { margin-left: auto; flex-shrink: 0; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.map-hint { margin-left: auto; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: var(--muted); white-space: nowrap; }
+/* 지도 표출 요소 버튼(판정·날씨·기온·강수) — 항공기상 누리집 지도의 요소 탭과 같은 모양 */
+.map-mode { display: inline-flex; flex-shrink: 0; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+.map-mode button { padding: 4px 11px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.map-mode button:hover { background: var(--accent); }
+.map-mode button.on { background: var(--wordmark); color: #fff; }
+/* 날씨·기온·강수 카드: 확대해도 화면에서 같은 크기 (map.js 가 1/배율로 줄인다) */
+#map .wx-card-box { stroke: #c9d3df; stroke-width: 1; filter: drop-shadow(0 1px 2px rgba(16,24,40,.22)); }
+#map .st.sel .wx-card-box { stroke: #0b2d5e; stroke-width: 2.5; }
+#map .wx-card-val { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#map .wx-card-unit { font-size: 11px; font-weight: 700; }
+#map .wx-card-name { font-size: 14px; font-weight: 800; }
+#map .card-pin { fill: #0b2d5e; stroke: #fff; stroke-width: 1.5; }
+#map .st.compact .wx-card { display: none; }          /* 겹치는 카드는 핀만 (확대하면 다시 카드) */
+#map .st.compact .card-pin { r: 5px; fill: #2f6fb0; stroke-width: 2; }
+#map .st:hover .wx-card-box { stroke: #2f6fb0; stroke-width: 2; }
+#map .rain-field { opacity: .85; image-rendering: auto; }
+/* 지도 오른쪽 범례 (기온 범주 · 일강수 범주) */
+.map-scale { position: absolute; right: 8px; top: 120px; z-index: 2; min-width: 96px; padding: 8px 10px; border: 1px solid var(--line);
+  border-radius: 8px; background: rgba(255,255,255,.94); box-shadow: var(--shadow-1); font-size: 11.5px; }
+.map-scale > b { display: block; margin-bottom: 5px; font-size: 12px; } .map-scale > b small { color: var(--muted); font-weight: 600; }
+.map-scale ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.map-scale li { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.map-scale li i { width: 18px; height: 13px; border-radius: 2px; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(16,24,40,.18); }
+.map-src .demo-src { color: #b45309; font-weight: 800; }   /* 시연(가상 집중호우) 표시 */
+.map-scale p { margin: 6px 0 0; max-width: 120px; color: var(--muted); font-size: 11px; line-height: 1.35; }
 #map .sea { fill: var(--sea); } #map .land { fill: var(--land); stroke: var(--land-line); stroke-width: 1.2; }
 #map .grid { stroke: #ffffff; stroke-width: .6; opacity: .8; } #map .dmz { fill: none; stroke: #b4544b; stroke-dasharray: 4 3; stroke-width: 1.2; }
 #map .st { cursor: pointer; } #map .st circle { stroke: #fff; stroke-width: 2; }
@@ -319,8 +344,8 @@ textarea { width: 100%; }
 .map-head .play:hover { filter: brightness(1.08); }
 .map-ref { margin-left: auto; font-size: var(--fs-xs); color: #b9c6da; white-space: nowrap; }
 .map-ref b { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
-.map-tools { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: var(--fs-sm); border-bottom: 1px solid var(--line); }
-.map-tools label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; font-weight: 700; color: var(--muted); }
+.map-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; font-size: var(--fs-sm); border-bottom: 1px solid var(--line); }
+.map-tools label { display: flex; align-items: center; gap: 8px; flex: 1 1 170px; min-width: 150px; font-weight: 700; color: var(--muted); white-space: nowrap; }
 .map-tools select { flex: 1; min-width: 0; font-weight: 700; }
 .dash-map .map-box { border: 0; border-radius: 0; }
 .dash-map #map { height: 640px; min-height: 0; }
@@ -466,6 +491,8 @@ textarea { width: 100%; }
 [data-theme="dark"] .legend { background: rgba(13, 29, 64, .9); color: var(--ink); }
 [data-theme="dark"] #map .grid { stroke: #2c4a78; }
 [data-theme="dark"] #map .st-label { fill: #e6edf8; stroke: #0f2a52; }
+[data-theme="dark"] .map-scale { background: rgba(13, 29, 64, .92); }
+[data-theme="dark"] .map-mode button.on { background: #8fbaff; color: #0b1a33; }
 [data-theme="dark"] .frame-box { background: #0d1d40; }
 [data-theme="dark"] .dial-ring { fill: #11234a; stroke: #8fa6cc; } [data-theme="dark"] .dial-core { fill: #0d1d40; stroke: #4d64a0; }
 [data-theme="dark"] .dial-tick { stroke: #8fa6cc; } [data-theme="dark"] .dial-label { fill: #c3d0e6; }
@@ -485,7 +512,7 @@ textarea { width: 100%; }
 #map .prov-label { font-size: calc(13px / var(--z, 1)); font-weight: 700; fill: var(--prov-label); pointer-events: none; }
 #map .prov-label.sm { font-size: calc(10px / var(--z, 1)); }
 #map .grid-label { font-size: calc(9px / var(--z, 1)); fill: var(--muted); }
-#map .st-label { font-size: 13.2px; font-weight: 700; }  /* 지점 이름: 11px → 20% 키움 */
+#map .st-label { font-size: 15.8px; font-weight: 700; }  /* 지점 이름: 13.2px → 20% 더 키움 */
 #map .temp-text { font-size: 10px; font-weight: 800; fill: #fff; }
 #map.no-temp .temp-tag { display: none; }
 #map.no-temp .st-label { transform: translateY(6px); }
@@ -526,8 +553,16 @@ body { --land: #f6f3ea; --land-hover: #efe9d8; --land-far: #e8e4da; --land-line:
 .wx-ico.big { width: 58px; height: 58px; }
 .obs-live .obs-now { margin-bottom: 10px; }
 .fc-day.live { grid-template-columns: 78px auto 1fr; }
-.fc-day.live .fc-sky { display: flex; gap: 4px; }
+.fc-day.live .fc-sky { display: flex; gap: 10px; }
 .fc-day.live .fc-temp { font-size: 13px; }
+/* 5일 예보: 오전·오후 칸마다 작은 머리글 + 아이콘 + 강수확률 */
+.fc5 { gap: 5px; } .fc5 .fc-day { padding: 4px 8px; }
+.fc-half { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-items: center; column-gap: 3px; }
+.fc-half small { grid-column: 1 / -1; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.1; }
+.fc-half .wx-ico { width: 26px; height: 26px; }
+.fc-pop { min-width: 30px; font-size: 11.5px; font-weight: 800; color: #4a7fb8; font-variant-numeric: tabular-nums; }
+.fc-pop.mid { color: #1f6fd1; } .fc-pop.hi { color: #0b4fa8; text-decoration: underline 2px #7fb3f0; }
+.obs-grid b small { font-size: 10.5px; color: var(--muted); font-weight: 700; }
 .dcard.expanded .wx-ico { width: 36px; height: 36px; } .dcard.expanded .wx-ico.big { width: 72px; height: 72px; }
 .metar-raw { margin: 6px 0 0; font-family: Consolas, "D2Coding", monospace; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
 .live-src { margin: 8px 0 0; font-size: 11px; color: var(--muted); }

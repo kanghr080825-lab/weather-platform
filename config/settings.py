@@ -167,6 +167,8 @@ PLATFORM = {
     "MAP_BBOX": (124.0, 32.9, 131.2, 43.1),  # 한반도 전체(북한 포함) (서, 남, 동, 북)
     # 인터넷 실시간 기상(METAR·Open-Meteo·RainViewer·NASA GIBS) 조회. 국방망(폐쇄망)에서는 LIVE_WEATHER=0 으로 끈다
     "LIVE_WEATHER": os.environ.get("LIVE_WEATHER", "1") != "0",
+    # 시연용 가상 집중호우(core/demo_severe.py): 지도 '강수' 모드·레이더 겹치기에 '시연'으로 표시해 보인다. DEMO_SEVERE=0 으로 끈다
+    "DEMO_SEVERE": os.environ.get("DEMO_SEVERE", "1") != "0",
     # 폐쇄망 내부 타일 서버 주소 (비어 있으면 개략 해안선만 표출)
     "MAP_TILE_URL": os.environ.get("MAP_TILE_URL", ""),
 }

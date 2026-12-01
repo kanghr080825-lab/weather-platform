@@ -56,6 +56,9 @@
   }
   const farLayer = el("g", {class: "far-layer"});      // 중국·러시아·일본 땅
   const provLayer = el("g", {class: "prov-layer"});    // 남한 시도 + 북한 도
+  // 강수 모드: 지점 일강수를 내삽한 분포 영상. 한반도 땅(남한 시도 + 북한 도) 모양으로 자른다
+  const landClip = el("clipPath", {id: "landClip"}, el("defs", {}));
+  const fieldLayer = el("g", {class: "field-layer", "clip-path": "url(#landClip)"});
   const dmzLayer = el("g", {class: "dmz-layer"});      // 휴전선(군사분계선)
   const provLabels = el("g", {class: "prov-labels"});
   const ovLayer = el("g", {});
@@ -64,8 +67,10 @@
 
   const pathOf = (polys) => polys.map(poly => poly.map(r => "M" + ring(r).replace(/ /g, "L") + "Z").join("")).join("");
   function addProvince(polys, fullName, short, extraClass) {
-    el("path", {d: pathOf(polys), class: "prov" + (extraClass || "")}, provLayer)
+    const d = pathOf(polys);
+    el("path", {d, class: "prov" + (extraClass || "")}, provLayer)
       .appendChild(document.createElementNS(NS, "title")).textContent = fullName;
+    el("path", {d}, landClip);
     // 라벨 위치: 가장 큰 외곽 링의 꼭짓점 평균
     const outer = polys.map(p => p[0]).sort((a, b) => b.length - a.length)[0];
     const cx = outer.reduce((s, p) => s + p[0], 0) / outer.length;
@@ -102,7 +107,7 @@
   //    인터넷 조회가 안 되면 서버에 있는 시연 영상(overlays JSON)으로 대신한다. 영상은 최신 1장이다(시간 슬라이더와 무관).
   const ovImages = {};
   const $ = (id) => document.getElementById(id);
-  const ovRadar = $("ovRadar"), ovSat = $("ovSat"), ovSt = $("ovStations"), ovTemp = $("ovTemp");
+  const ovRadar = $("ovRadar"), ovSat = $("ovSat"), ovSt = $("ovStations");
   const imageAt = (href, b, parent, attrs) => el("image", Object.assign({href, x: px(b[0]), y: py(b[3]),
     width: px(b[2]) - px(b[0]), height: py(b[1]) - py(b[3]), preserveAspectRatio: "none"}, attrs || {}), parent);
   function setLayer(key, box, label, node) {
@@ -128,7 +133,7 @@
     if (radar) {
       const g = el("g", {class: "hidden", opacity: 0.85}, ovLayer);
       radar.tiles.forEach(t => imageAt(t.url, t.bbox, g));
-      setLayer("radar", ovRadar, `${radar.time} 레이더`, g);
+      setLayer("radar", ovRadar, radar.demo ? `${radar.time} 시연` : `${radar.time} 레이더`, g);
       ovRadar.parentElement.title = `${radar.source} · ${radar.time} KST`;
     } else demoLayer("radar", ovRadar);
     syncLayers();
@@ -137,10 +142,9 @@
     if (ovImages.radar) ovImages.radar.classList.toggle("hidden", !ovRadar.checked);
     if (ovImages.satellite) ovImages.satellite.classList.toggle("hidden", !ovSat.checked);
     if (ovSt) stLayer.classList.toggle("hidden", !ovSt.checked);
-    if (ovTemp) svg.classList.toggle("no-temp", !ovTemp.checked);
     document.querySelectorAll(".map-layers label").forEach(l => l.classList.toggle("on", !!l.querySelector("input:checked")));
   }
-  [ovRadar, ovSat, ovSt, ovTemp].forEach(c => c && (c.onchange = syncLayers));
+  [ovRadar, ovSat, ovSt].forEach(c => c && (c.onchange = syncLayers));
   if (init.overlay === "radar") ovRadar.checked = true;
   if (init.overlay === "satellite") ovSat.checked = true;
   syncLayers();
@@ -158,44 +162,176 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const fmt = (v, u) => v === null || v === undefined ? "결측" : `${v}${u || ""}`;
-  // 기온 색상: 0℃ 이하 파랑 → 10℃ 초록 → 20℃ 이상 빨강
-  function tempColor(t) {
-    const stops = [[-5, [59, 111, 216]], [5, [47, 182, 163]], [12, [94, 176, 64]], [18, [240, 169, 46]], [25, [226, 87, 76]]];
-    if (t <= stops[0][0]) return `rgb(${stops[0][1]})`;
-    for (let i = 1; i < stops.length; i++) {
-      if (t <= stops[i][0]) {
-        const [t0, c0] = stops[i - 1], [t1, c1] = stops[i], k = (t - t0) / (t1 - t0);
-        return `rgb(${c0.map((c, j) => Math.round(c + (c1[j] - c) * k))})`;
+  // ── 표출 요소(판정·날씨·기온·강수) ──────────────────────────────────
+  // 기온 범주: 5℃ 간격. [하한, 색, 글자색] — 하한 이상이면 그 범주 (첫 칸은 그 아래 전부)
+  const TEMP_BINS = [[-Infinity, "#5b2a86", "#fff"], [-10, "#3b4fc4", "#fff"], [-5, "#3d86e0", "#fff"], [0, "#5fb8ec", "#0b2540"],
+    [5, "#4fc9a8", "#0b2d24"], [10, "#8ccf4b", "#1b2c06"], [15, "#f2d230", "#2d2400"], [20, "#f5a02b", "#2d1800"],
+    [25, "#e8582e", "#fff"], [30, "#b81f3b", "#fff"]];
+  // 일강수 범주(mm): 기상청 강수 색에 가깝게. 0.1mm 미만은 칠하지 않는다
+  const RAIN_BINS = [[0.1, "#b8e6fb"], [1, "#6fc6f2"], [5, "#2f8fe0"], [10, "#22b45a"], [20, "#f2d22e"],
+    [30, "#f59a23"], [50, "#e8462e"], [80, "#c22b9c"], [100, "#6a2bbf"]];
+  // 풍속(kt = 해리/시) 범주 · 시정(SM = 법정마일) 범주 — 시정은 비행 범주(LIFR<1 · IFR 1~3 · MVFR 3~5 · VFR 5 이상)
+  const WIND_BINS = [[0, "#ffffff", "#1d3557"], [10, "#dbeafe", "#1d3557"], [17, "#fde68a", "#3a2a00"], [25, "#f59a23", "#2d1800"], [34, "#d63a2f", "#fff"]];
+  const WIND_LABEL = ["10kt 미만", "10 ~ 17kt", "17 ~ 25kt", "25 ~ 34kt", "34kt 이상"];
+  const VIS_BINS = [[0, "#c23bd4", "#fff"], [1, "#d63a2f", "#fff"], [3, "#2f6fd0", "#fff"], [5, "#ffffff", "#1d3557"]];
+  const VIS_LABEL = ["1SM 미만 (LIFR)", "1 ~ 3SM (IFR)", "3 ~ 5SM (MVFR)", "5SM 이상 (VFR)"];
+  const binOf = (bins, v) => { let b = null; for (const x of bins) if (v >= x[0]) b = x; return b; };
+  const tempBin = (t) => binOf(TEMP_BINS, t) || TEMP_BINS[0];
+  const rainBin = (r) => binOf(RAIN_BINS, r);
+  const ICONS = window.WxIcons || {};
+  // 강수 모드 값: 시연(가상 집중호우)이 켜져 있으면 그 값, 아니면 지점 일강수
+  const rainOf = (s) => (state && state.demo_severe && s.rain_demo !== null && s.rain_demo !== undefined) ? s.rain_demo : (s.wx ? s.wx.rain_day : null);
+  const MODE_SRC = {grade: "판정: 합성 시연 데이터"};
+  let mode = "grade";
+
+  const scaleBox = $("mapScale"), gradeLegend = $("gradeLegend"), wxSrc = $("wxSrc");
+  function drawScale() {
+    // 지도 오른쪽 범례: 기온 범주 · 일강수 범주 (위에서 높은 값부터)
+    if (mode === "temp") {
+      const rows = [...TEMP_BINS].reverse().map((b, i, arr) => {
+        const lab = b[0] === -Infinity ? `${arr[i - 1][0]} 미만` : (i === 0 ? `${b[0]} 이상` : `${b[0]} ~ ${arr[i - 1][0]}`);
+        return `<li><i style="background:${b[1]}"></i>${lab}</li>`;
+      }).join("");
+      scaleBox.innerHTML = `<b>기온 <small>℃</small></b><ul>${rows}</ul>`;
+    } else if (mode === "rain") {
+      const rows = [...RAIN_BINS].reverse().map((b, i, arr) =>
+        `<li><i style="background:${b[1]}"></i>${i === 0 ? `${b[0]} 이상` : `${b[0]} ~ ${arr[i - 1][0]}`}</li>`).join("");
+      scaleBox.innerHTML = `<b>일강수 <small>mm</small></b><ul>${rows}</ul><p id="rainNote"></p>`;
+    } else if (mode === "wind" || mode === "vis") {
+      const [bins, labels] = mode === "wind" ? [WIND_BINS, WIND_LABEL] : [VIS_BINS, VIS_LABEL];
+      const rows = bins.map((b, i) => `<li><i style="background:${b[1]}"></i>${labels[i]}</li>`).reverse().join("");
+      scaleBox.innerHTML = mode === "wind"
+        ? `<b>풍속 <small>kt (해리/시)</small></b><ul>${rows}</ul><p>화살표: 바람이 불어 가는 방향</p>`
+        : `<b>시정 <small>SM (법정마일)</small></b><ul>${rows}</ul><p>1SM ≈ 1.6km</p>`;
+    }
+    scaleBox.classList.toggle("hidden", ["grade", "weather"].includes(mode));
+    gradeLegend.classList.toggle("hidden", mode !== "grade");
+    wxSrc.textContent = mode === "grade" ? MODE_SRC.grade
+      : mode === "rain" && state && state.demo_severe ? `일강수: ${state.demo_severe}`
+      : `${{weather: "날씨", temp: "기온", wind: "바람", vis: "시정", rain: "일강수"}[mode]}: ${state ? state.wx_source : ""}`;
+    wxSrc.classList.toggle("demo-src", mode === "rain" && !!(state && state.demo_severe));
+  }
+
+  // 일강수 분포: 지점값을 역거리가중(IDW, 가까운 8곳 · 거듭제곱 3)으로 0.04° 격자에 내삽·외삽해 캔버스에 칠하고,
+  // 한반도 땅 모양으로 자른다
+  const FIELD_STEP = 0.04, NEAR = 8;
+  function drawRainField() {
+    fieldLayer.innerHTML = "";
+    if (mode !== "rain" || !state) return;
+    const pts = state.stations.map(s => [s.lon, s.lat, rainOf(s)]).filter(p => p[2] !== null && p[2] !== undefined);
+    const note = $("rainNote");
+    const wet = pts.filter(p => p[2] >= 0.1).length;
+    if (note) note.textContent = !pts.length ? "자료 없음"
+      : state.demo_severe ? `${state.demo_severe} · 지점 ${pts.length}곳 내삽`
+      : wet ? `${state.date} 하루 합계 · 지점 ${pts.length}곳 내삽` : `${state.date} 강수 없음 (0.1mm 미만)`;
+    if (!pts.length || !wet) return;
+    const cols = Math.round((E - W) / FIELD_STEP), rows = Math.round((N - S) / FIELD_STEP);
+    const cv = document.createElement("canvas");
+    cv.width = cols; cv.height = rows;
+    const ctx = cv.getContext("2d"), img = ctx.createImageData(cols, rows);
+    const cosLat = Math.cos((S + N) / 2 * Math.PI / 180);
+    const rgb = (hex) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const colors = RAIN_BINS.map(b => rgb(b[1]));
+    for (let j = 0; j < rows; j++) {
+      const lat = N - (j + 0.5) * FIELD_STEP;
+      for (let i = 0; i < cols; i++) {
+        const lon = W + (i + 0.5) * FIELD_STEP;
+        // 가까운 지점 NEAR 곳만, 거듭제곱 3 — 먼 지점의 비가 맑은 지역까지 번지지 않게 한다
+        const near = pts.map(p => { const dx = (lon - p[0]) * cosLat, dy = lat - p[1]; return [dx * dx + dy * dy, p[2]]; })
+          .sort((a, b) => a[0] - b[0]).slice(0, NEAR);
+        let v;
+        if (near[0][0] < 1e-6) v = near[0][1];
+        else { let num = 0, den = 0; for (const [d2, r] of near) { const w = 1 / (d2 * Math.sqrt(d2)); num += w * r; den += w; } v = num / den; }
+        let k = -1;
+        for (let b = 0; b < RAIN_BINS.length; b++) if (v >= RAIN_BINS[b][0]) k = b;
+        if (k < 0) continue;
+        const o = (j * cols + i) * 4, c = colors[k];
+        img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 200;
       }
     }
-    return `rgb(${stops[stops.length - 1][1]})`;
+    ctx.putImageData(img, 0, 0);
+    imageAt(cv.toDataURL(), [W, S, E, N], fieldLayer, {class: "rain-field"});
   }
+
+  function setMode(m, redraw) {
+    mode = m;
+    document.querySelectorAll(".map-mode button").forEach(x => {
+      x.classList.toggle("on", x.dataset.mode === m); x.setAttribute("aria-pressed", x.dataset.mode === m ? "true" : "false");
+    });
+    svg.dataset.mode = m;
+    if (redraw && state) { drawScale(); drawRainField(); draw(); }
+  }
+  document.querySelectorAll(".map-mode button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode, true)));
+  if (["weather", "temp", "wind", "vis", "rain"].includes(init.map)) setMode(init.map, false);   // ?map=weather|temp|wind|vis|rain 로 바로 열기
 
   async function load() {
     const r = await fetch(`${URLS.map}?hour=${hour.value}&mission=${missionSel.value}`);
     state = await r.json();
     hourLabel.textContent = hour.value === "0" ? `현재 (${state.time})` : `+${hour.value}h (${state.time})`;
-    draw();
+    drawScale(); drawRainField(); draw();
+  }
+
+  // 날씨·기온·강수 모드의 지점 카드 (항공기상 누리집 지도처럼 흰 카드: 위 = 값/아이콘, 아래 = 지점 이름)
+  function card(g, s, name) {
+    const wx = s.wx || {};
+    const CW = CARD_W, CH = CARD_H, top = -CH - 6;
+    const has = (v) => v !== null && v !== undefined;
+    el("title", {}, g).textContent = `${name} · ${wx.sky || "-"} · ${wx.temp ?? "-"}℃ · ${has(wx.wind_dir) ? wx.wind_dir + "° " : ""}${wx.wind_kt ?? "-"}kt`
+      + ` · 시정 ${wx.vis_sm ?? "-"}SM · 일강수 ${wx.rain_day ?? "-"}mm`;
+    el("circle", {r: 3, class: "card-pin"}, g);
+    const c = el("g", {class: "wx-card", transform: `translate(${-CW / 2},${top})`}, g);
+    let fill = "#ffffff", ink = "#1d3557";
+    const paint = (b) => { if (b) { fill = b[1]; ink = b[2]; } };
+    if (mode === "temp" && has(wx.temp)) paint(tempBin(wx.temp));
+    if (mode === "wind" && has(wx.wind_kt)) paint(binOf(WIND_BINS, wx.wind_kt));
+    if (mode === "vis" && has(wx.vis_sm)) paint(binOf(VIS_BINS, wx.vis_sm));
+    el("rect", {width: CW, height: CH, rx: 7, class: "wx-card-box", fill}, c);
+    if (mode === "weather") {
+      const ic = el("g", {transform: `translate(${CW / 2 - 15},1) scale(.62)`}, c);
+      ic.innerHTML = ICONS[wx.icon] || ICONS.unknown || "";
+    } else if (mode === "wind") {
+      // 화살표: 바람이 불어 가는 쪽(풍향 + 180°). 고요(0kt)면 원
+      const a = el("g", {transform: `translate(14,16)`}, c);
+      if (has(wx.wind_dir) && wx.wind_kt > 0) {
+        el("path", {d: "M0 -8 L5 4 L0 1.5 L-5 4 Z", fill: ink, transform: `rotate(${(wx.wind_dir + 180) % 360})`}, a);
+      } else el("circle", {r: 4, fill: "none", stroke: ink, "stroke-width": 1.6}, a);
+      const t = el("text", {x: CW - 6, y: 22, "text-anchor": "end", class: "wx-card-val", fill: ink}, c);
+      t.textContent = has(wx.wind_kt) ? wx.wind_kt : "-";
+      el("tspan", {class: "wx-card-unit", dx: 1}, t).textContent = "kt";
+    } else {
+      const v = mode === "temp" ? wx.temp : mode === "vis" ? wx.vis_sm : rainOf(s);
+      const txt = !has(v) ? "-" : mode === "temp" ? v.toFixed(1)
+        : mode === "vis" ? (v >= 10 ? "10+" : v < 3 ? v.toFixed(1) : v.toFixed(0))
+        : (v >= 10 ? v.toFixed(0) : v.toFixed(1));
+      const t = el("text", {x: CW / 2, y: 22, "text-anchor": "middle", class: "wx-card-val", fill: ink}, c);
+      t.textContent = txt;
+      el("tspan", {class: "wx-card-unit", dx: 1}, t).textContent = {temp: "°", vis: "SM", rain: "mm"}[mode];
+      if (mode === "rain" && v !== null && v !== undefined) {
+        const rb = rainBin(v);
+        el("rect", {x: 6, y: 26, width: CW - 12, height: 3, rx: 1.5, fill: rb ? rb[1] : "#e3e8ef"}, c);
+      }
+    }
+    el("text", {x: CW / 2, y: CH - 6, "text-anchor": "middle", class: "wx-card-name", fill: ink}, c).textContent = name;
   }
 
   function draw() {
     stLayer.innerHTML = "";
     const warned = new Set(state.warnings.flatMap(w => w.stations));
-    // 관측소를 먼저, 비행장(판정 색상)을 위에 그린다
-    const ordered = [...state.stations].sort((a, b) => (a.airbase === b.airbase ? 0 : a.airbase ? 1 : -1));
+    // 관측소를 먼저, 비행장(판정 색상)을 위에 그린다. 카드 모드는 북쪽부터 그려 남쪽 카드가 위에 온다
+    const ordered = mode === "grade"
+      ? [...state.stations].sort((a, b) => (a.airbase === b.airbase ? 0 : a.airbase ? 1 : -1))
+      : [...state.stations].sort((a, b) => b.lat - a.lat);
     for (const s of ordered) {
       // 지점 표시는 확대해도 화면에서 같은 크기로 보이게 1/배율로 줄인다
-      const g = el("g", {class: "st" + (s.code === selected ? " sel" : ""), "data-x": px(s.lon), "data-y": py(s.lat),
+      const g = el("g", {class: "st" + (s.code === selected ? " sel" : ""), "data-x": px(s.lon), "data-y": py(s.lat), "data-code": s.code,
         transform: `translate(${px(s.lon)},${py(s.lat)}) scale(${1 / zoomLevel()})`}, stLayer);
-      if (warned.has(s.code)) el("circle", {r: 12, class: "warn-ring"}, g);
-      el("circle", {r: s.airbase ? 7 : 5, class: s.airbase ? `g-${s.grade}` : (s.gts ? "g-GTS" : "g-OBS")}, g);
       const name = s.name.replace("(기상청)", "");
-      el("text", {x: 10, y: -2, class: "st-label"}, g).textContent = name;
-      if (s.vtemp !== null && s.vtemp !== undefined) {
-        const t = `${s.vtemp.toFixed(1)}°`;
-        const tg = el("g", {class: "temp-tag", transform: "translate(10,3)"}, g);
-        el("rect", {x: 0, y: 0, width: t.length * 6.4 + 6, height: 13, rx: 3, fill: tempColor(s.vtemp)}, tg);
-        el("text", {x: 3.5, y: 10, class: "temp-text"}, tg).textContent = t;
+      if (mode === "grade") {
+        if (warned.has(s.code)) el("circle", {r: 12, class: "warn-ring"}, g);
+        el("circle", {r: s.airbase ? 7 : 5, class: s.airbase ? `g-${s.grade}` : (s.gts ? "g-GTS" : "g-OBS")}, g);
+        el("text", {x: 11, y: 5.5, class: "st-label"}, g).textContent = name;
+      } else {
+        card(g, s, name);
       }
       g.addEventListener("click", (ev) => {
         ev.stopPropagation(); selected = s.code; draw(); showStation(s);
@@ -205,9 +341,30 @@
       g.addEventListener("mousedown", (ev) => ev.stopPropagation());
       g.addEventListener("pointerdown", (ev) => ev.stopPropagation());
     }
+    declutter();
     const sel = state.stations.find(s => s.code === selected);
     if (sel) showStation(sel);
     else showSummary();
+  }
+
+  // 카드가 화면에서 겹치면 뒤에 놓일 카드를 핀(작은 점)으로 줄인다. 확대하면 다시 카드가 된다.
+  // 우선순위: 선택한 지점 → 공군 비행장 → 그 밖의 지점(북한 GTS)
+  const CARD_W = 62, CARD_H = 52, CARD_GAP = 2;
+  function declutter() {
+    if (mode === "grade" || !state) return;
+    const k = svg.getScreenCTM() ? svg.getScreenCTM().a : 1;   // 화면 px / 지도 단위
+    const u = k / zoomLevel();                                   // 카드 단위 → 화면 px (카드는 1/배율로 그린다)
+    const groups = [...stLayer.children];
+    const byCode = Object.fromEntries(state.stations.map(s => [s.code, s]));
+    const rank = (g) => (g.dataset.code === selected ? 0 : byCode[g.dataset.code] && byCode[g.dataset.code].airbase ? 1 : 2);
+    const placed = [];
+    for (const g of groups.sort((a, b) => rank(a) - rank(b))) {
+      const x = +g.dataset.x * k, y = +g.dataset.y * k;
+      const box = [x - (CARD_W / 2 + CARD_GAP) * u, y - (CARD_H + 6 + CARD_GAP) * u, x + (CARD_W / 2 + CARD_GAP) * u, y - (6 - CARD_GAP) * u];
+      const hit = placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
+      g.classList.toggle("compact", hit);
+      if (!hit) placed.push(box);
+    }
   }
 
   // 선택한 지점이 없을 때: 비행장 판정 요약 (지도 아래 남는 공간을 채운다). 행을 누르면 그 지점 상세.
@@ -241,7 +398,7 @@
       <button type="button" class="linkbtn sum-back">← 기지 판정 요약</button>
       <h3>${esc(s.name)} <small class="muted">${esc(s.gts ? `북한 · WMO ${s.code.replace("GTS-", "")}` : (s.icao || s.code))}</small>
         ${s.airbase ? `<span class="pill g-${s.grade}">${esc(state.mission)} ${esc(s.grade_label)}</span>` : ""}</h3>
-      <div class="muted small">${esc(s.source || "자료 없음")} · 라벨 기온 ${s.vtemp}°(가상)</div>
+      <div class="muted small">${esc(s.source || "자료 없음")}${s.wx ? ` · 날씨 ${esc(s.wx.sky)} · 기온 ${fmt(s.wx.temp, "℃")} · 일강수 ${fmt(s.wx.rain_day, "mm")} (${esc(state.wx_source)})` : ""}</div>
       <table class="kv inline"><tr><th>바람</th><td>${fmt(v.wind_dir, "°")} / ${fmt(v.wind_speed_kt, "kt")}${v.gust_kt ? " G" + v.gust_kt : ""}</td>
       <th>시정</th><td>${fmt(v.visibility_m, "m")}</td></tr><tr><th>운고</th><td>${fmt(v.ceiling_ft, "ft")}</td>
       <th>강수</th><td>${fmt(v.precip_mm, "mm/h")}</td></tr></table>
@@ -283,6 +440,7 @@
     lonLabels.forEach(t => { t.setAttribute("x", +t.dataset.x + 3 / z); t.setAttribute("y", view.y + view.h - 4 / z); });
     latLabels.forEach(t => { t.setAttribute("x", view.x + 3 / z); t.setAttribute("y", +t.dataset.y - 3 / z); });
     svg.classList.toggle("zoomed", z > 1.001);
+    if (typeof declutter === "function") declutter();
   }
   function setView(x, y, w) {
     w = Math.min(FULL.w, Math.max(FULL.w / MAX_ZOOM, w));

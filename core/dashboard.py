@@ -51,6 +51,31 @@ def virtual_temp(station, when):
     return round(base + diurnal + jitter, 1)
 
 
+def virtual_weather(station, when):
+    """인터넷 조회가 꺼졌거나 실패했을 때 지도에 쓰는 가상 날씨·기온·일강수. 실측 아님.
+    일강수는 날짜마다 위치가 바뀌는 강수대(가우스 모양)로 만들어 내삽 화면을 시연한다."""
+    local = timezone.localtime(when)
+    day = local.toordinal()
+    clat = 34.6 + (day % 7) * 0.9                     # 강수대 중심이 날짜마다 남→북으로 옮겨 간다
+    clon = 126.4 + (day % 5) * 0.6
+    peak = 8 + (day % 4) * 12                          # 8~44mm
+    d2 = (station.lat - clat) ** 2 / 1.1 + (station.lon - clon) ** 2 / 2.2
+    rain = max(0.0, peak * math.exp(-d2) - 0.8)
+    if rain >= 10:
+        icon, sky = "rain", "비"
+    elif rain >= 1:
+        icon, sky = "drizzle", "이슬비"
+    else:
+        icon, sky = (("clear", "맑음"), ("partly", "구름조금"), ("cloudy", "구름많음"))[(sum(map(ord, station.code)) + day) % 3]
+        if (local.hour < 6 or local.hour >= 18) and icon != "cloudy":
+            icon += "-night"
+    seed = sum(map(ord, station.code)) + day + local.hour
+    wind_kt = 3 + seed % 14 + (6 if station.lon > 128.5 else 0)          # 동해안이 조금 더 강하게
+    vis_sm = 10.0 if rain < 1 else round(max(0.6, 7 - rain / 5), 1)       # 비가 많을수록 시정이 낮아진다
+    return {"temp": virtual_temp(station, when), "icon": icon, "sky": sky, "rain_day": round(rain, 1),
+            "wind_kt": wind_kt, "wind_dir": (seed * 37) % 360, "vis_sm": vis_sm}
+
+
 SEVERE_WX = ("TS", "FG", "SN", "+RA", "GR", "FZ")
 
 

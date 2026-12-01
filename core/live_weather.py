@@ -7,6 +7,7 @@
 - 모두 키가 필요 없는 공개 서비스다. 서버에서 조회해 캐시한다(관측 5분 · 예보 15분 · 영상 5분).
 - 국방망(폐쇄망)에서는 인터넷을 쓸 수 없으므로 settings.PLATFORM["LIVE_WEATHER"] = False(환경변수 LIVE_WEATHER=0)로 끈다.
 """
+import hashlib
 import json
 import logging
 import math
@@ -131,28 +132,51 @@ def metar_obs(icao, all_icaos):
 
 def open_meteo(lat, lon):
     params = {
-        "latitude": round(lat, 3), "longitude": round(lon, 3), "timezone": "Asia/Seoul", "forecast_days": 3,
+        "latitude": round(lat, 3), "longitude": round(lon, 3), "timezone": "Asia/Seoul", "forecast_days": FORECAST_DAYS,
         "wind_speed_unit": "kn",
         "current": "temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,"
-                   "weather_code,pressure_msl,visibility",
-        "hourly": "weather_code",
+                   "weather_code,pressure_msl,visibility,cloud_cover_low",
+        "hourly": "weather_code,precipitation_probability",
         "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
     }
-    return _get(OPEN_METEO_URL, params, f"live:om:{lat:.3f},{lon:.3f}", 900)
+    return _get(OPEN_METEO_URL, params, f"live:om5:{lat:.3f},{lon:.3f}", 900)
+
+
+FORECAST_DAYS = 5
+
+
+def ceiling_estimate(temp, dew, low_cover):
+    """공식 운고가 없을 때의 추정 운고(ft): 하층운량 50% 이상이면 (기온-이슬점)×400ft(상승응결고도 근사), 아니면 None(구름 없음)."""
+    if temp is None or dew is None or low_cover is None or low_cover < 50:
+        return None
+    return max(200, int(round(max(0.0, temp - dew) * 400 / 100) * 100))
 
 
 def model_now(om):
     c = om.get("current") or {}
     sky, icon = wmo(c.get("weather_code"))
     vis = c.get("visibility")
+    t, td = c.get("temperature_2m"), c.get("dew_point_2m")
     return {
         "kind": "MODEL", "time": (c.get("time") or "").replace("T", " ")[5:].replace("-", "."),
-        "temp": c.get("temperature_2m"), "dew": c.get("dew_point_2m"), "hum": c.get("relative_humidity_2m"),
+        "temp": t, "dew": td, "hum": c.get("relative_humidity_2m"),
         "wind": _wind(c.get("wind_direction_10m"), c.get("wind_speed_10m"), c.get("wind_gusts_10m")),
         "vis_m": None if vis is None else (10000 if vis >= 10000 else int(round(vis / 100) * 100)),
-        "cig_ft": None, "qnh": round(c["pressure_msl"]) if c.get("pressure_msl") else None,
+        "cig_ft": ceiling_estimate(t, td, c.get("cloud_cover_low")), "cig_est": True,
+        "qnh": round(c["pressure_msl"]) if c.get("pressure_msl") else None,
         "sky": sky, "icon": icon, "raw": "", "cat": "",
     }
+
+
+def fill_from_model(obs, model):
+    """METAR 에 빠진 값(습도·이슬점·QNH·시정)을 모델 현재값으로 채운다. 채운 항목은 filled 에 적는다."""
+    if not obs or not model:
+        return obs
+    obs = dict(obs)
+    obs["filled"] = [k for k in ("hum", "dew", "qnh", "vis_m", "temp") if obs.get(k) is None and model.get(k) is not None]
+    for k in obs["filled"]:
+        obs[k] = model[k]
+    return obs
 
 
 def _worst(by_hour, date, hours):
@@ -162,18 +186,32 @@ def _worst(by_hour, date, hours):
     return max(codes) if codes else None
 
 
-def three_days(om):
+def _max_at(by_hour, date, hours):
+    vals = [by_hour.get(f"{date}T{hh:02d}:00") for hh in hours]
+    vals = [v for v in vals if v is not None]
+    return max(vals) if vals else None
+
+
+def day_name(i, dt):
+    return ("오늘", "내일", "모레")[i] if i < 3 else f"{WEEKDAY[dt.weekday()]}요일"
+
+
+def three_days(om, n=FORECAST_DAYS):
+    """일별 예보(기본 5일): 오전·오후 날씨(그 시간대 가장 궂은 것)와 오전·오후 강수확률(시간별 최댓값), 최저·최고 기온."""
     d, h = om.get("daily") or {}, om.get("hourly") or {}
     by_hour = dict(zip(h.get("time", []), h.get("weather_code", [])))
+    by_pop = dict(zip(h.get("time", []), h.get("precipitation_probability") or []))
     days = []
-    for i, date in enumerate(d.get("time", [])[:3]):
+    for i, date in enumerate(d.get("time", [])[:n]):
         dt = datetime.strptime(date, "%Y-%m-%d")
         am, pm = wmo(_worst(by_hour, date, AM_HOURS)), wmo(_worst(by_hour, date, PM_HOURS))
+        pop = (d.get("precipitation_probability_max") or [None] * (i + 1))[i]
+        am_pop, pm_pop = _max_at(by_pop, date, AM_HOURS), _max_at(by_pop, date, PM_HOURS)
         days.append({
-            "name": ("오늘", "내일", "모레")[i], "date": f"{dt.month}/{dt.day}({WEEKDAY[dt.weekday()]})",
+            "name": day_name(i, dt), "date": f"{dt.month}/{dt.day}({WEEKDAY[dt.weekday()]})",
             "am": am, "pm": pm, "sky": wmo(d["weather_code"][i])[0],
             "min": d["temperature_2m_min"][i], "max": d["temperature_2m_max"][i],
-            "pop": d["precipitation_probability_max"][i],
+            "pop": pop, "am_pop": am_pop if am_pop is not None else pop, "pm_pop": pm_pop if pm_pop is not None else pop,
         })
     return days
 
@@ -187,7 +225,7 @@ def station_live(station, af_icaos):
            "fetched": datetime.now(KST).strftime("%H:%M")}
     if not enabled():
         out["errors"].append("인터넷 조회 꺼짐(LIVE_WEATHER=0)")
-        return out
+        return _demo_fill(out, station)
     if station.icao and not gts:
         try:
             out["obs"] = metar_obs(station.icao, af_icaos)
@@ -198,9 +236,43 @@ def station_live(station, af_icaos):
         om = open_meteo(station.lat, station.lon)
         out["days"] = three_days(om)
         out["model"] = model_now(om)
+        out["obs"] = fill_from_model(out["obs"], out["model"])
     except Exception as e:  # noqa: BLE001
         log.warning("Open-Meteo 조회 실패 %s: %s", station.code, e)
         out["errors"].append("예보 조회 실패")
+    if not out["obs"] and not out["model"]:
+        return _demo_fill(out, station)
+    return out
+
+
+def _demo_fill(out, station):
+    """인터넷 자료를 하나도 못 받았을 때(폐쇄망·조회 실패) 시연 자료로 카드를 채운다. 화면에는 '시연 자료'로 표시한다."""
+    from django.utils import timezone
+
+    from .dashboard import virtual_weather
+
+    now = timezone.now()
+    wx = virtual_weather(station, now)
+    t = wx["temp"]
+    dew = round(t - 3 - (sum(map(ord, station.code)) % 6), 1)
+    seed = sum(map(ord, station.code))
+    out["model"] = {"kind": "DEMO", "time": timezone.localtime(now).strftime("%m.%d %H:%M"), "temp": t, "dew": dew,
+                    "hum": _rh(t, dew), "wind": _wind(wx["wind_dir"], wx["wind_kt"]),
+                    "vis_m": 10000 if wx["vis_sm"] >= 6.2 else int(round(wx["vis_sm"] * 1609.34 / 100) * 100),
+                    "cig_ft": None if wx["rain_day"] < 1 else max(800, 3500 - int(wx["rain_day"]) * 60), "cig_est": True,
+                    "qnh": 1013 + (seed % 15), "sky": wx["sky"], "icon": wx["icon"], "raw": "", "cat": ""}
+    days = []
+    for i in range(FORECAST_DAYS):
+        w_am = virtual_weather(station, now + timedelta(days=i, hours=10 - timezone.localtime(now).hour))
+        w_pm = virtual_weather(station, now + timedelta(days=i, hours=15 - timezone.localtime(now).hour))
+        dt = timezone.localtime(now + timedelta(days=i))
+        pop_of = lambda w: min(95, int(w["rain_day"] * 6) + (20 if w["icon"] == "cloudy" else 0))  # noqa: E731
+        icon_of = lambda w: w["icon"].replace("-night", "")  # noqa: E731
+        days.append({"name": day_name(i, dt), "date": f"{dt.month}/{dt.day}({WEEKDAY[dt.weekday()]})",
+                     "am": (w_am["sky"], icon_of(w_am)), "pm": (w_pm["sky"], icon_of(w_pm)), "sky": w_pm["sky"],
+                     "min": round(w_am["temp"] - 4, 1), "max": round(w_pm["temp"] + 1, 1),
+                     "pop": max(pop_of(w_am), pop_of(w_pm)), "am_pop": pop_of(w_am), "pm_pop": pop_of(w_pm)})
+    out["days"], out["demo"] = days, True
     return out
 
 
@@ -273,3 +345,51 @@ def overlays(bbox):
             log.warning("%s 영상 정보 조회 실패: %s", key, e)
             out["errors"].append(f"{key} 조회 실패")
     return out
+
+
+# ── 지도 날씨·기온·일강수 (Open-Meteo 여러 지점 한 번에) ─────────────────────
+def _is_night(hour):
+    return hour < 6 or hour >= 18
+
+
+def map_weather(points, when):
+    """points = [(code, lat, lon)], when = 시각(aware). 지점별 {temp, icon, sky, rain_day} — Open-Meteo 모델값(관측 아님).
+    한 번의 요청으로 모든 지점을 받고 15분 캐시한다. 실패하면 예외를 올린다(부르는 쪽에서 가상값으로 대신)."""
+    lats = ",".join(f"{p[1]:.3f}" for p in points)
+    lons = ",".join(f"{p[2]:.3f}" for p in points)
+    params = {"latitude": lats, "longitude": lons, "timezone": "Asia/Seoul", "forecast_days": 3, "wind_speed_unit": "kn",
+              "hourly": "temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,visibility", "daily": "precipitation_sum"}
+    key = "live:ommap2:" + hashlib.md5((lats + lons + params["hourly"]).encode()).hexdigest()
+    data = _get(OPEN_METEO_URL, params, key, 900)
+    if isinstance(data, dict):
+        data = [data]
+    local = when.astimezone(KST)
+    hkey, dkey = local.strftime("%Y-%m-%dT%H:00"), local.strftime("%Y-%m-%d")
+    out = {}
+    for (code, _lat, _lon), d in zip(points, data):
+        hourly, daily = d.get("hourly") or {}, d.get("daily") or {}
+        try:
+            hi = hourly["time"].index(hkey)
+        except (KeyError, ValueError):
+            continue
+        t = hourly["temperature_2m"][hi]
+        sky, icon = wmo(hourly["weather_code"][hi])
+        if _is_night(local.hour) and icon in ("clear", "mostly", "partly"):
+            icon += "-night"
+        rain = None
+        if dkey in (daily.get("time") or []):
+            rain = daily["precipitation_sum"][daily["time"].index(dkey)]
+        pick = lambda k: (hourly.get(k) or [None] * (hi + 1))[hi]  # noqa: E731
+        ws, wd, vis = pick("wind_speed_10m"), pick("wind_direction_10m"), pick("visibility")
+        out[code] = {"temp": None if t is None else round(t, 1), "icon": icon, "sky": sky,
+                     "rain_day": None if rain is None else round(rain, 1),
+                     "wind_kt": None if ws is None else round(ws), "wind_dir": None if wd is None else round(wd),
+                     "vis_sm": vis_sm(vis)}
+    return out
+
+
+def vis_sm(m):
+    """시정 m → 법정마일(SM), 소수 첫째 자리. 10SM 이상은 10 으로 둔다(항공 표기 10SM+)."""
+    if m is None:
+        return None
+    return min(10.0, round(m / 1609.34, 1))
