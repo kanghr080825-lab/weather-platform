@@ -19,5 +19,5 @@
 {% block scripts %}
 <script>window.URLS = {ask: "{% url 'assistant:api_ask' %}", review: "{% url 'assistant:request_review' 0 %}"};
 window.AUTO_ASK = {{ prefill|yesno:"true,false" }};</script>
-<script src="{% static 'js/chat.js' %}"></script>
+<script src="{% static 'js/chat.js' %}?v=feedback"></script>
 {% endblock %}

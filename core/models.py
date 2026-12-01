@@ -107,3 +107,32 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"{self.created_at:%Y-%m-%d %H:%M} {self.user} {self.action}"
+
+
+class AIFeedback(models.Model):
+    """AI 해석에 대한 예보관 평가(좋아요 +1 / 나빠요 -1). 해석 품질 개선·강화학습용 선호 자료로 모은다.
+
+    kind: 해석 종류(sat_report·radar_report·graphcast_report·answer 등), ref: 그 해석을 가리키는 키(시각·변수·메시지 번호 등).
+    summary 에는 평가할 때 보이던 해석 문장을 그대로 남겨, 나중에 해석이 바뀌어도 무엇을 평가했는지 알 수 있게 한다.
+    """
+
+    class Rating(models.IntegerChoices):
+        UP = 1, "좋아요"
+        DOWN = -1, "나빠요"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="ai_feedback")
+    kind = models.CharField("해석 종류", max_length=30, db_index=True)
+    ref = models.CharField("대상", max_length=200, db_index=True)
+    rating = models.SmallIntegerField("평가", choices=Rating.choices)
+    summary = models.TextField("평가한 해석", blank=True)
+    comment = models.CharField("의견", max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "kind", "ref"], name="uniq_ai_feedback_user_target")]
+        ordering = ["-updated_at"]
+        verbose_name = verbose_name_plural = "AI 해석 평가"
+
+    def __str__(self):
+        return f"{self.kind}:{self.ref} {self.get_rating_display()} ({self.user})"

@@ -21,6 +21,7 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("api/map", views.api_map, name="api_map"),
     path("api/aoi", views.api_aoi, name="api_aoi"),
+    path("api/feedback", views.api_feedback, name="api_feedback"),  # AI 해석 평가(좋아요·나빠요)
     path("api/live", views.api_live, name="api_live"),            # 지점 인터넷 관측·3일 예보
     path("api/overlays", views.api_overlays, name="api_overlays"),  # 인터넷 레이더·위성 영상 정보
     path("todo/<str:name>/", views.placeholder, name="placeholder"),

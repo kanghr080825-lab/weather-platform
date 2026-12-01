@@ -614,6 +614,20 @@ body { --land: #f6f3ea; --land-hover: #efe9d8; --land-far: #e8e4da; --land-line:
 .content .lx-doc footer { padding: 8px 0 0; font-size: 11px; line-height: 1.6; }
 @media (max-width: 950px) { .content .lx-doc .overview { grid-template-columns: 1fr; } .content .lx-doc .lx-main > .segmented { grid-column: 1 / -1; } }
 
+/* ── AI 해석 평가 👍/👎 (static/js/feedback.js) ── */
+.wx-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13px; }
+.wx-feedback .fb-q { font-weight: 700; color: var(--ink); }
+.wx-feedback button { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--panel); color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; transition: background-color .15s, color .15s, border-color .15s; }
+.wx-feedback button:hover { border-color: var(--mode-accent); color: var(--ink); }
+.wx-feedback button[aria-pressed="true"][data-rating="1"] { background: #e3f4ea; border-color: #1b8049; color: #146c3c; }
+.wx-feedback button[aria-pressed="true"][data-rating="-1"] { background: #fbe4e2; border-color: #cc3b33; color: #9b2c25; }
+[data-theme="dark"] .wx-feedback button[aria-pressed="true"][data-rating="1"] { background: #133d2a; color: #8be0b0; }
+[data-theme="dark"] .wx-feedback button[aria-pressed="true"][data-rating="-1"] { background: #48201d; color: #ffaaa3; }
+.wx-feedback .fb-ico { width: 16px; height: 16px; } .wx-feedback .fb-ico.down { transform: rotate(180deg); }
+.wx-feedback .fb-note { flex-basis: 100%; color: var(--muted); font-size: 11.5px; }
+.wx-feedback.busy { opacity: .6; pointer-events: none; }
+
 /* ── 레이다 화면 (static/js/radar.js) ── */
 .radar-box { position: relative; border-radius: 6px; overflow: hidden; background: var(--sea); }
 #radarMap { display: block; width: 100%; height: auto; }

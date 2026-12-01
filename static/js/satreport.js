@@ -46,6 +46,8 @@
       <h4>4. 작전 참고</h4>
       <ul class="sr-notes">${rep.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>
       <p class="sr-src">분석 자료: ${esc(rep.source)} (${esc(rep.time_utc)}). 기준: ${esc(rep.thresholds)}. 색을 온도로 바꿔 계산한 자동 분석이며, 화면의 천리안(GK2A) 영상과 같은 시각의 다른 위성 자료입니다.</p>`;
+    // 예보관 평가 👍/👎 (해석 개선·강화학습 자료)
+    if (window.WxFeedback) WxFeedback.mount(body, {kind: "sat_report", ref: `sat:${rep.time_utc}`, summary: rep.summary + "\n" + rep.notes.join("\n")});
   }
 
   async function load(id) {

@@ -53,8 +53,13 @@
     <p class="muted">문서 질문과 승인된 근거 구절이 Cloudflare로 전송됩니다.</p>
     {% endif %}
     {% if ai_answer %}
+      <div id="kbAnswer">
       {{ ai_answer|linebreaks }}
       <ol>{% for entry, page in sources %}<li><a href="{{ entry.url }}">{{ entry.title }}{% if page %} · PDF {{ page }}페이지{% endif %}</a></li>{% endfor %}</ol>
+      </div>
+      {# 예보관 평가 👍/👎 (static/js/feedback.js) #}
+      {{ ai_answer|json_script:"kbAnswerText" }}
+      <script>WxFeedback.mount(document.getElementById("kbAnswer"), {kind: "knowledge_answer", ref: "q:{{ q|escapejs }}", summary: JSON.parse(document.getElementById("kbAnswerText").textContent)});</script>
     {% endif %}
     {% if ai_status %}<p role="status">{{ ai_status }}</p>{% endif %}
   {% endif %}
@@ -87,6 +92,6 @@
 window.URLS = {ask: "{% url 'assistant:api_ask' %}", review: "{% url 'assistant:request_review' 0 %}"};
 window.AUTO_ASK = true;
 </script>
-<script src="{% static 'js/chat.js' %}?v=knowledge-stream"></script>
+<script src="{% static 'js/chat.js' %}?v=knowledge-stream-feedback"></script>
 {% endif %}
 {% endblock %}

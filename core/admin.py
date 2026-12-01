@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import AuditLog, Station, UserProfile
+from .models import AIFeedback, AuditLog, Station, UserProfile
 
 
 @admin.register(Station)
@@ -27,3 +27,13 @@ class AuditLogAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(AIFeedback)
+class AIFeedbackAdmin(admin.ModelAdmin):
+    """예보관의 AI 해석 평가(좋아요·나빠요). 해석 개선·강화학습용 자료를 여기서 확인·내보낸다."""
+
+    list_display = ("updated_at", "user", "kind", "ref", "rating", "comment")
+    list_filter = ("kind", "rating")
+    search_fields = ("ref", "summary", "comment")
+    readonly_fields = ("created_at", "updated_at")

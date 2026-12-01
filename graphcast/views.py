@@ -94,3 +94,21 @@ def field(request):
         "values": row.values,
         "stations": stations,
     })
+
+
+@require_GET
+def interp(request):
+    """예보 해석 보고서(JSON): var, lead 는 GET 인자 (graphcast/interp.py)."""
+    from . import interp as gc_interp
+
+    var = request.GET.get("var", "t2m_c")
+    try:
+        lead = int(request.GET.get("lead", DEFAULT_LEAD_H))
+    except ValueError:
+        return JsonResponse({"available": False, "errors": ["lead 는 숫자여야 합니다"]}, status=400)
+    if var not in source.FIELDS or lead % source.STEP_H or not 0 <= lead <= source.MAX_LEAD_H:
+        return JsonResponse({"available": False, "errors": ["지원하지 않는 항목이나 예보시각입니다"]}, status=400)
+    run = services.ready_run()
+    if run is None:
+        return JsonResponse({"available": False, "errors": ["준비된 자료가 없습니다"]})
+    return JsonResponse(gc_interp.report(run, var, lead))

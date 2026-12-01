@@ -10,6 +10,7 @@
 </div>
 
 
+<div class="viewer">
 <div class="card" id="gcMap" data-url="{% url 'graphcast:field' %}" data-coast="{% static 'data/east_asia_coast.json' %}">
   <header class="dcard-head"><h3>영역 예보도</h3></header>
   <div class="filters">
@@ -20,5 +21,12 @@
   <div id="gcLegend" class="gc-legend small"></div>
   <p id="gcInfo" class="muted small">항목과 예보시각을 고르면 영역도가 바뀝니다. 흰 점은 기상관측 지점입니다(한반도·북한). 해안선: Natural Earth 1:50m (퍼블릭 도메인).</p>
 </div>
+{# 예보 해석 보고서: 선택한 예보시각의 4개 항목을 계산해 문장으로 정리 (graphcast/interp.py, static/js/gcreport.js) #}
+<div class="card sat-report" id="gcReport" data-url="{% url 'graphcast:interp' %}">
+  <header class="dcard-head"><h3>AI 예보 해석</h3><span class="badge unreviewed">자동 분석 · 예보관 검토 전</span></header>
+  <div id="gcReportBody" aria-live="polite"><p class="muted">예보를 해석하고 있습니다…</p></div>
+</div>
+</div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/graphcast.js' %}?v=20261125a"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/graphcast.js' %}?v=20261125a"></script>
+<script src="{% static 'js/gcreport.js' %}?v=20261202a"></script>{% endblock %}

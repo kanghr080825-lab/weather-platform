@@ -104,6 +104,45 @@ def api_overlays(request):
     return JsonResponse(live_weather.overlays([w - 3.5, s - 1.4, e + 3.3, n + 1.4]))
 
 
+FEEDBACK_KINDS = {"sat_report", "radar_report", "graphcast_report", "answer", "knowledge_answer"}
+
+
+def api_feedback(request):
+    """AI 해석 평가(👍/👎). GET ?kind&ref → 내 평가·집계, POST {kind, ref, rating(1/-1/0), summary} → 저장(0이면 취소)."""
+    import json
+
+    from django.db.models import Count, Q
+
+    from .models import AIFeedback
+
+    if request.method == "POST":
+        try:
+            body = json.loads(request.body or "{}")
+        except ValueError:
+            return JsonResponse({"error": "invalid json"}, status=400)
+        kind, ref = str(body.get("kind", "")), str(body.get("ref", ""))[:200]
+        rating = body.get("rating")
+    else:
+        kind, ref, rating = request.GET.get("kind", ""), request.GET.get("ref", "")[:200], None
+    if kind not in FEEDBACK_KINDS or not ref:
+        return JsonResponse({"error": "kind·ref 가 필요합니다"}, status=400)
+    if request.method == "POST":
+        if rating in (1, -1):
+            AIFeedback.objects.update_or_create(
+                user=request.user, kind=kind, ref=ref,
+                defaults={"rating": rating, "summary": str(body.get("summary", ""))[:4000],
+                          "comment": str(body.get("comment", ""))[:500]})
+        elif rating == 0:
+            AIFeedback.objects.filter(user=request.user, kind=kind, ref=ref).delete()
+        else:
+            return JsonResponse({"error": "rating 은 1, -1, 0"}, status=400)
+        audit(request, "ai_feedback", f"{kind}:{ref}", rating=rating)
+    qs = AIFeedback.objects.filter(kind=kind, ref=ref)
+    agg = qs.aggregate(up=Count("pk", filter=Q(rating=1)), down=Count("pk", filter=Q(rating=-1)))
+    mine = qs.filter(user=request.user).values_list("rating", flat=True).first()
+    return JsonResponse({"kind": kind, "ref": ref, "mine": mine or 0, **agg})
+
+
 def api_aoi(request):
     """관심지역(AOI) 요약: bbox=W,S,E,N 안의 지점 실황·작전영향 (설계서 7.2)."""
     try:

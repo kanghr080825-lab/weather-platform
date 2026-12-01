@@ -56,6 +56,8 @@
         </div>`;
     }
     log.appendChild(div);
+    // 예보관 평가 👍/👎: 저장된 AI 답변(번호가 있는 것)마다 붙인다 (static/js/feedback.js)
+    if (m.role !== "user" && m.id && window.WxFeedback) WxFeedback.mount(div, {kind: "answer", ref: `msg:${m.id}`, summary: m.content});
     log.scrollTop = log.scrollHeight;
     return div;
   }

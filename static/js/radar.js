@@ -94,6 +94,7 @@
         : "에코가 생기고 사라지는 변화가 커서 이동을 믿을 만하게 잴 수 없습니다.") : "에코가 적어 이동을 계산하지 않았습니다."}</p>
       <h4>4. 작전 참고</h4><ul class="sr-notes">${rep.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>
       <p class="sr-src">분석 자료: ${esc(rep.source)}. 기준: ${esc(rep.thresholds)}. 화면 색을 반사도로 바꿔 계산한 자동 분석입니다.</p>`;
+    if (window.WxFeedback) WxFeedback.mount(body, {kind: "radar_report", ref: `radar:${rep.ts}`, summary: rep.summary + "\n" + rep.notes.join("\n")});
   }
   async function loadReport(ts) {
     want = ts;
