@@ -1,0 +1,31 @@
+{
+  "model": "lightning-history U-Net",
+  "candidate": "finetune_x2p0",
+  "thresholds": {
+    "30": {
+      "caution": 0.7,
+      "danger": 0.8
+    },
+    "60": {
+      "caution": 0.7,
+      "danger": 0.8
+    },
+    "120": {
+      "caution": 0.7,
+      "danger": 0.8
+    },
+    "180": {
+      "caution": 0.7,
+      "danger": 0.8
+    }
+  },
+  "comparator": ">=",
+  "source": "User fixed probability thresholds; not target recall",
+  "training_years": [
+    2016,
+    2023
+  ],
+  "validation_year": 2024,
+  "test_year": 2025,
+  "production_applied": false
+}
