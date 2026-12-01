@@ -171,7 +171,7 @@ def latest_result():
     LATEST_CHECK = time.time()
     try:
         token = github_token()
-        runs = github('actions/runs?status=completed&per_page=20', token)['workflow_runs']
+        runs = github('actions/runs?status=completed&branch='+urllib.parse.quote(BRANCH, safe='')+'&per_page=20', token)['workflow_runs']
         allowed = ['.github/workflows/lightning-current-test.yml', '.github/workflows/weather-hourly-plan1.yml', '.github/workflows/forecast-horizons.yml']
         newest_failure = None
         for run in [r for r in runs if r['path'] in allowed][:5]:

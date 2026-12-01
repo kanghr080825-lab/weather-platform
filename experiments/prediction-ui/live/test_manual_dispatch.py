@@ -56,5 +56,20 @@ class ManualDispatchTests(unittest.TestCase):
             with self.assertRaises(ValueError): pipeline.main()
         execute.assert_not_called()
 
+    def test_latest_queries_only_operating_branch_and_uses_latest_attempt(self):
+        result = {'status': 'success', 'model_plan': 'plan1', 'target_registry_version': bridge.TARGET_REGISTRY_VERSION,
+                  'rain_model_selection_version': 'selected-fixture', 'forecasts': {'9001': {}}}
+        raw = io.BytesIO()
+        with zipfile.ZipFile(raw, 'w') as z: z.writestr('result.json', json.dumps(result))
+        assets = [{'name': 'weather-hourly-plan1-12', 'expired': False, 'id': 99, 'created_at': '2026-12-01T01:00:00Z'},
+                  {'name': 'weather-hourly-plan1-12', 'expired': False, 'id': 1, 'created_at': '2026-12-01T02:00:00Z'}]
+        api = Mock(side_effect=[{'workflow_runs': [{'id': 12, 'path': '.github/workflows/weather-hourly-plan1.yml'}]},
+                                {'artifacts': assets}, raw.getvalue()])
+        with tempfile.TemporaryDirectory() as root, patch.object(bridge, 'CACHE', Path(root)), patch.object(bridge, 'LATEST_CHECK', 0), patch.object(bridge, 'github_token', return_value='fixture'), patch.object(bridge, 'github', api):
+            output = bridge.latest_result()
+        self.assertEqual(output['rain_model_selection_version'], 'selected-fixture')
+        self.assertIn('branch=main', api.call_args_list[0].args[0])
+        self.assertEqual(api.call_args_list[2].args[0], 'actions/artifacts/1/zip')
+
 
 if __name__ == '__main__': unittest.main()
