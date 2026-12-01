@@ -1,0 +1,13 @@
+{
+  "actual_colab_device": "Tesla T4",
+  "all_six_files_match_colab_sha256": true,
+  "sha256": {
+    "per_day.csv": "cb10099ed0a5c45ade0ff9a82aa7b94ddd3c1711e87ebb954717a35ae4ce26da",
+    "thresholds.json": "0245a7016a2aae3ba1bf79bf416f5f0e63513b5e66dbf1c4aea0c9e331c86b0d",
+    "gpu_execution.json": "54f9d6b9a65a27a493847a84bf4ed69af71f579fdaa2fd3ddeae2f81ef971fb2",
+    "performance.csv": "caad83228e07d6870667d6cf6beec431f9786c4b9e633576799b0a8f629620e5",
+    "validation_frontier.csv": "ede4febe0c0eb8f808691e9c7ba8eb36a13c33f2ff3d840307e9c8257422e66f",
+    "validation_curve.csv": "9535335b5e75e7fcc6f7b9bad168ed9a270886de361581e9280eb8f7b5d4a90a"
+  },
+  "transfer_method": "GPU output and SHA256 read from Colab UI; identical CSV bytes reused from independent CPU replay, JSON reconstructed from observed GPU runtime and verified byte-for-byte by SHA256."
+}
