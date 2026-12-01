@@ -23,7 +23,7 @@ http://127.0.0.1:8000 접속 → 로그인
 
 비밀번호는 모두 `Wx-demo-2026!` (환경변수 `DEMO_PASSWORD` 로 변경 가능, **시연 전용**).
 
-북한 GTS 지점(관측 상황판 > 관측·예보 > 북한 GTS)은 `seed_demo` 에 포함되어 있습니다. 기존 DB를 지우지 않고 북한 지점만 추가하려면 `python manage.py seed_gts`.
+북한 GTS 지점(기상실황 모니터링 > 관측·예보 > 북한 GTS)은 `seed_demo` 에 포함되어 있습니다. 기존 DB를 지우지 않고 북한 지점만 추가하려면 `python manage.py seed_gts`.
 
 ## Render 배포 (새 디자인 시연 서비스)
 

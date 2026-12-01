@@ -11,6 +11,6 @@
 {% for d in drafts %}<tr><td><span class="pill st-{{ d.status }}">{{ d.get_status_display }}</span></td>
 <td><a href="{% url 'review:detail' d.pk %}">{{ d.title }}</a></td><td>{{ d.get_kind_display }}</td><td>v{{ d.version }}</td>
 <td><span class="badge conf-{{ d.confidence }}">{{ d.get_confidence_display }}</span></td><td>{{ d.created_at|date:"m-d H:i" }}</td>
-<td>{{ d.reviewer|default:"-" }}</td></tr>
+<td>{{ d.reviewer|default:"미검토" }}</td></tr>
 {% empty %}<tr><td colspan="7" class="muted">없음</td></tr>{% endfor %}</table>
 {% endblock %}

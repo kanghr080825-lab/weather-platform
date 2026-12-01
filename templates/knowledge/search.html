@@ -1,12 +1,11 @@
 {% extends "base.html" %}{% load static %}
-{% block title %}기상지식 · {{ PLATFORM_NAME }}{% endblock %}
+{% block title %}기상GPT · {{ PLATFORM_NAME }}{% endblock %}
 {% block page_head %}{% endblock %}
 {% block top_ask %}{% endblock %}
 {% block head %}
 <style>
   .content-top { justify-content: flex-end; }
   .knowledge-search { width: min(100%, 44rem); margin: 0 auto 1.25rem; }
-  .knowledge-search--home { margin-top: clamp(2rem, 19vh, 12rem); }
   .knowledge-search h1 { text-align: center; margin: 0 0 1.5rem; }
   .knowledge-search-bar { display: flex; gap: .5rem; }
   .knowledge-search-bar input { flex: 1; min-width: 0; padding: .8rem 1rem; border-radius: 1.5rem; }
@@ -15,49 +14,74 @@
   .knowledge-result { width: min(100%, 56rem); margin: 0 auto 1rem; padding: clamp(1rem, 3vw, 1.5rem); }
   .knowledge-result h2 { margin: 0 0 .75rem; overflow-wrap: anywhere; }
   .knowledge-result h3 { margin: .75rem 0 .4rem; }
-  .knowledge-result .msg { margin: 0; padding: 0; border: 0; background: transparent; }
-  .knowledge-result .tbl { overflow-x: auto; }
-  .knowledge-result .answer-part + .answer-part,
   .knowledge-result .related-materials { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; }
   .knowledge-result summary { cursor: pointer; }
   .knowledge-result .related-materials > summary { font-weight: 600; }
-  .knowledge-result .related-list { padding-left: 1.25rem; }
-  .knowledge-result .related-list li + li { margin-top: .75rem; }
-  .knowledge-result .related-list p { margin: .25rem 0; }
+  .related-list { padding-left: 1.25rem; }
+  .related-list li + li { margin-top: .75rem; }
+  .related-list p { margin: .25rem 0; }
 </style>
 {% endblock %}
 {% block content %}
-<form class="knowledge-search{% if not q %} knowledge-search--home{% endif %}" method="get" action="{% url 'knowledge:search' %}" role="search">
-  <h1>기상지식</h1>
+{% if combined or not q %}
+{# ── 기상GPT 대화형 화면 (static/js/gpt.js). 답변은 assistant:api_chat 이 한 줄씩(NDJSON) 흘려 보낸다 ── #}
+<div class="gpt" id="gpt">
+  <div class="gpt-thread" id="chatLog" data-knowledge-result aria-live="polite">
+    <div class="gpt-hero" id="gptHero"{% if q %} hidden{% endif %}>
+      <h1><span class="gpt-mark">AI</span>기상GPT</h1>
+      <p>관측 자료와 기상 지침 문서를 근거로 답합니다. 궁금한 것을 편하게 물어보세요.</p>
+      <div class="gpt-examples">
+        {% for e in examples %}<button type="button" class="gpt-ex">{{ e }}</button>{% endfor %}
+      </div>
+    </div>
+  </div>
+  <form class="gpt-input" id="gptForm" autocomplete="off">
+    {% csrf_token %}
+    <textarea id="gptInput" rows="1" maxlength="1000" placeholder="기상 정보나 지침을 물어보세요" aria-label="기상GPT에게 질문"></textarea>
+    <button type="submit" class="gpt-send" id="gptSend" aria-label="보내기">{% include "partials/icon.html" with name="send" %}</button>
+  </form>
+  <div class="gpt-foot">
+    <span>답변은 AI가 문서·관측 자료로 만든 초안이며, 예보관 검토 전 자료입니다.</span>
+    <button type="button" class="linkbtn" id="gptNew">새 대화</button>
+    <a href="{% url 'knowledge:search' %}?q={{ q|urlencode }}" id="gptListLink"{% if not q %} hidden{% endif %}>문서 검색 목록으로 보기</a>
+  </div>
+</div>
+{% if q %}
+<details class="gpt-related">
+  <summary>‘{{ q }}’ 관련 자료 {{ hits|length }}건</summary>
+  {% if hits %}
+  {% include "knowledge/related_list.html" with items=hits|slice:":5" only %}
+  {% if hits|length > 5 %}
+  <details>
+    <summary>나머지 자료 {{ hits|length|add:"-5" }}건 보기</summary>
+    {% include "knowledge/related_list.html" with items=hits|slice:"5:" only %}
+  </details>
+  {% endif %}
+  {% else %}<p class="muted">일치하는 자료가 없습니다.</p>{% endif %}
+</details>
+{% endif %}
+{{ q|json_script:"gptInitial" }}
+{{ conf_label|json_script:"confLabel" }}
+{% else %}
+{# ── 문서 검색 목록 (검색어만 있을 때). 자료 유형 필터·AI 요약(ai=1)을 그대로 쓴다 ── #}
+<form class="knowledge-search" method="get" action="{% url 'knowledge:search' %}" role="search">
+  <h1>기상GPT 문서 검색</h1>
   <input type="hidden" name="ask" value="1">
   <div class="knowledge-search-bar">
-    <input type="search" name="q" value="{{ q }}" aria-label="기상지식 검색어 또는 질문" placeholder="기상자료 검색 또는 질문" maxlength="200" required>
+    <input type="search" name="q" value="{{ q }}" aria-label="기상GPT 검색어 또는 질문" placeholder="기상자료 검색 또는 질문" maxlength="200" required>
     <button class="btn primary" type="submit">AI에게 질문</button>
   </div>
 </form>
-{% if q %}
 <section class="card knowledge-result" aria-labelledby="knowledge-result-heading">
   <h2 id="knowledge-result-heading">{{ q }}</h2>
-  {% if combined %}
-  <p class="muted small">문서 질문과 승인된 근거 구절이 AI 서비스로 전송될 수 있습니다.</p>
-  <form id="askForm" hidden aria-hidden="true">
-    {% csrf_token %}
-    <input id="question" value="{{ q }}">
-    <button id="sendBtn" type="submit">보내기</button>
-  </form>
-  <div id="chatLog" aria-live="polite" data-knowledge-result></div>
-  <noscript>답변을 표시하려면 자바스크립트가 필요합니다.</noscript>
-  {{ conf_label|json_script:"confLabel" }}
-  {% else %}
-    {% if ai_answer and ai_cloudflare %}
-    <p class="muted">문서 질문과 승인된 근거 구절이 Cloudflare로 전송됩니다.</p>
-    {% endif %}
-    {% if ai_answer %}
-      {{ ai_answer|linebreaks }}
-      <ol>{% for entry, page in sources %}<li><a href="{{ entry.url }}">{{ entry.title }}{% if page %} · PDF {{ page }}페이지{% endif %}</a></li>{% endfor %}</ol>
-    {% endif %}
-    {% if ai_status %}<p role="status">{{ ai_status }}</p>{% endif %}
+  {% if ai_answer and ai_cloudflare %}
+  <p class="muted">문서 질문과 승인된 근거 구절이 Cloudflare로 전송됩니다.</p>
   {% endif %}
+  {% if ai_answer %}
+    {{ ai_answer|linebreaks }}
+    <ol>{% for entry, page in sources %}<li><a href="{{ entry.url }}">{{ entry.title }}{% if page %} · PDF {{ page }}페이지{% endif %}</a></li>{% endfor %}</ol>
+  {% endif %}
+  {% if ai_status %}<p role="status">{{ ai_status }}</p>{% endif %}
   <section class="related-materials" aria-labelledby="related-materials-heading">
     <h3 id="related-materials-heading">관련 자료 {{ hits|length }}건</h3>
     {% if hits %}
@@ -82,11 +106,11 @@
 {% endif %}
 {% endblock %}
 {% block scripts %}
-{% if combined %}
+{% if combined or not q %}
 <script>
-window.URLS = {ask: "{% url 'assistant:api_ask' %}", review: "{% url 'assistant:request_review' 0 %}"};
-window.AUTO_ASK = true;
+window.URLS = {chat: "{% url 'assistant:api_chat' %}", ask: "{% url 'assistant:api_ask' %}",
+  review: "{% url 'assistant:request_review' 0 %}", search: "{% url 'knowledge:search' %}"};
 </script>
-<script src="{% static 'js/chat.js' %}?v=knowledge-sources"></script>
+<script src="{% static 'js/gpt.js' %}?v=20261202b"></script>
 {% endif %}
 {% endblock %}

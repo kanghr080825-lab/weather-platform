@@ -10,8 +10,16 @@ from . import rag
 from .models import DataType, Document, DocType
 
 
+GPT_EXAMPLES = [
+    "지침상 시정 관측 방법은?",
+    "복사안개가 생기는 조건은?",
+    "뇌우가 접근하면 지상작업은 언제 중지하나?",
+    "내일 06~09시 청주기지 훈련비행 가능한가?",
+]
+
+
 def search(request):
-    """기상기술자료·사례·예보문·영상 분석 통합 검색 (FR-02)."""
+    """기상GPT: 질문이 없거나 ask=1 이면 대화형 화면, 검색어만 있으면 기존 문서 검색 목록 (FR-02)."""
     q = request.GET.get("q", "").strip()[:200]
     types = request.GET.getlist("type")
     profile = get_profile(request.user)
@@ -39,7 +47,7 @@ def search(request):
         "hits": [(h, h.snippet(q)) for h in hits],
         "ai_enabled": rag.enabled(), "ai_answer": ai_answer,
         "ai_status": ai_status, "sources": sources, "ai_cloudflare": rag.uses_cloudflare(),
-        "combined": combined, "conf_label": CONF_LABEL,
+        "combined": combined, "conf_label": CONF_LABEL, "examples": GPT_EXAMPLES,
     })
 
 

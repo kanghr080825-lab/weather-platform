@@ -7,7 +7,7 @@ from .context_processors import MODES, PLANNED
 class MenuStructureTests(SimpleTestCase):
     def test_six_top_groups_in_final_order(self):
         titles = [title for title, _, _ in MODES["general"]["menu"]]
-        self.assertEqual(titles, ["종합기상상황판", "기상관측실황", "작전기상지원", "기상예보모델", "기상통계", "AI 기상비서"])
+        self.assertEqual(titles, ["기상실황 모니터링", "기상관측실황", "작전기상지원", "기상예보모델", "기상통계", "AI 기상비서"])
 
     def test_every_menu_link_resolves(self):
         for _, _, items in MODES["general"]["menu"]:

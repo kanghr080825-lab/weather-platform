@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · {{ PLATFORM_NAME }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block sub %}{{ group }} · 기준 {{ obs_time|date:"m-d H:i" }} KST{% endblock %}
+{% block content %}
+<p class="demo-note"><b>예시(합성) 자료</b> 실제 재난·안전 통보가 아닙니다. 기상특보는 플랫폼의 시연 특보를 쓰고,
+  산불·미세먼지·지진·해상·낙뢰는 데이터원 연계 전까지 화면 구성을 보여 주는 시연값입니다.</p>
+
+<div class="demo-grid">
+  <section class="dcard demo-wide">
+    <header class="dcard-head"><h3>기지 안전 조치 권고</h3><span class="tag">아래 항목에서 자동 정리 · 예시(합성)</span></header>
+    <ul class="action-list">{% for a in actions %}<li>{% include "partials/icon.html" with name="alert" %}<span>{{ a }}</span></li>{% endfor %}</ul>
+  </section>
+
+  <section class="dcard">
+    <header class="dcard-head"><h3>발효 중 기상특보</h3><a class="more" href="{% url 'forecasts:warnings' %}">More</a></header>
+    <table class="grid-table demo-table">
+      <thead><tr><th>구역</th><th>특보</th><th>발표</th></tr></thead>
+      <tbody>{% for w in warnings %}<tr><td class="l">{{ w.area }}</td><td>{{ w.kind }}{{ w.get_level_display }}</td><td>{{ w.issued_at|date:"m-d H:i" }}</td></tr>
+      {% empty %}<tr><td colspan="3">발효 중인 특보 없음</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+
+  <section class="dcard">
+    <header class="dcard-head"><h3>최근 지진</h3><span class="tag">국내 · 최근 3일 · 예시(합성)</span></header>
+    <table class="grid-table demo-table">
+      <thead><tr><th>발생</th><th>위치</th><th>규모</th><th>최대 진도</th></tr></thead>
+      <tbody>{% for q in quakes %}<tr><td>{{ q.time|date:"m-d H:i" }}</td><td class="l">{{ q.place }}</td><td>{{ q.mag }}</td><td>{{ q.intensity }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+
+  <section class="dcard">
+    <header class="dcard-head"><h3>산불 위험</h3><span class="tag">지역별 지수 · 예시(합성)</span></header>
+    <table class="grid-table demo-table">
+      <thead><tr><th>지역</th><th>지수</th><th>단계</th></tr></thead>
+      <tbody>{% for f in fire %}<tr><td class="l">{{ f.region }}</td><td>{{ f.index }}</td><td><span class="risk risk-{{ f.level }}">{{ f.level }}</span></td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+
+  <section class="dcard">
+    <header class="dcard-head"><h3>미세먼지</h3><span class="tag">㎍/㎥ · 예시(합성)</span></header>
+    <table class="grid-table demo-table">
+      <thead><tr><th>지역</th><th>PM10</th><th>PM2.5</th><th>등급</th></tr></thead>
+      <tbody>{% for d in dust %}<tr><td class="l">{{ d.region }}</td><td>{{ d.pm10 }}</td><td>{{ d.pm25 }}</td><td><span class="risk risk-{{ d.grade }}">{{ d.grade }}</span></td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+
+  <section class="dcard">
+    <header class="dcard-head"><h3>해상 파고</h3><span class="tag">m · 예시(합성)</span></header>
+    <table class="grid-table demo-table">
+      <thead><tr><th>해역</th><th>유의파고</th></tr></thead>
+      <tbody>{% for s in sea %}<tr><td class="l">{{ s.area }}</td><td>{{ s.wave }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+
+  <section class="dcard">
+    <header class="dcard-head"><h3>낙뢰 관측</h3><span class="tag">최근 1시간 건수 · 예시(합성)</span></header>
+    <table class="grid-table demo-table">
+      <thead><tr><th>지역</th><th>건수</th></tr></thead>
+      <tbody>{% for l in lightning %}<tr><td class="l">{{ l.region }}</td><td>{{ l.count }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

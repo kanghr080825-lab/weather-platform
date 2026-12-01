@@ -4,8 +4,8 @@
 <h3>발효 중</h3>
 <table class="grid-table"><tr><th>구역</th><th>특보</th><th>발표</th><th>해제 예정</th><th>관할 기지</th><th>내용</th></tr>
 {% for w in active %}<tr><td>{{ w.area }}</td><td><span class="badge warn">{{ w.kind }}{{ w.get_level_display }}</span></td>
-<td>{{ w.issued_at|date:"m-d H:i" }}</td><td>{{ w.valid_until|date:"m-d H:i"|default:"-" }}</td>
-<td>{% for s in w.stations.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}-{% endfor %}</td><td>{{ w.text }}</td></tr>
+<td>{{ w.issued_at|date:"m-d H:i" }}</td><td>{{ w.valid_until|date:"m-d H:i"|default:"해제 시 통보" }}</td>
+<td>{% for s in w.stations.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}해당 기지 없음 (해상·원거리 구역){% endfor %}</td><td>{{ w.text }}</td></tr>
 {% empty %}<tr><td colspan="6" class="muted">없음</td></tr>{% endfor %}</table>
 <h3>최근 해제</h3>
 <ul>{% for w in past %}<li>{{ w }} ({{ w.issued_at|date:"m-d H:i" }})</li>{% empty %}<li class="muted">없음</li>{% endfor %}</ul>
