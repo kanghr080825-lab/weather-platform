@@ -1,0 +1,8 @@
+{
+  "candidate": "finetune_x2p0",
+  "caution": 0.8,
+  "danger": 0.9,
+  "comparator": ">=",
+  "test_year": 2025,
+  "optimized": false
+}
