@@ -1,0 +1,26 @@
+{
+  "all_passed": true,
+  "confusion_matrices_verified": 48,
+  "exact_unet75_ensemble25_formula_verified": true,
+  "same_ground_truth_and_samples": true,
+  "ensemble_values_match_supplied_input": true,
+  "date_splits_disjoint": true,
+  "actual_gpu": {
+    "device": "cuda",
+    "gpu": "Tesla T4",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "seconds": 18.17731785774231
+  },
+  "fixed_probability_thresholds": [
+    0.7,
+    0.8
+  ],
+  "counts": {
+    "0": 1974,
+    "1": 462,
+    "2": 861
+  },
+  "aggregate_count_digest": "0a16daef75d1fcbda2c3a8ed5534fb6bf0e943333c69427fb057c3c7e786a0f3",
+  "transfer": "Aggregate rows read from Colab UI and reconstructed; canonical count digest matches Colab"
+}
