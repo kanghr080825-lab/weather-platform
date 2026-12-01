@@ -559,6 +559,61 @@ body { --land: #f6f3ea; --land-hover: #efe9d8; --land-far: #e8e4da; --land-line:
 .sr-caption { margin-top: 12px; font-size: 13px; } .sr-caption summary { cursor: pointer; color: var(--muted); }
 @media (max-width: 700px) { .sr-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
+/* ── 낙뢰예측모델 화면 촘촘하게: 팀원 화면(experiments/prediction-ui/preview.html, .lx-doc 로 감쌈)은 그대로 두고
+      여기서 우선순위를 높여(.content .lx-doc …) 폭·여백·글자 크기만 다른 화면에 맞춘다 ── */
+.content .lx-doc { background: transparent; color: var(--ink); }
+/* 팀원 페이지의 <main> 은 끼워 넣을 때 div.lx-main 으로 바뀐다 (core/inline_doc.py) */
+.content .lx-doc .lx-main { max-width: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; align-items: center; }
+.content .lx-doc .lx-main > * { grid-column: 1 / -1; }
+.content .lx-doc .lx-main > .intro { grid-column: 1; }
+.content .lx-doc .lx-main > .segmented { grid-column: 2; margin: 0; }
+.content .lx-doc .intro h1 { display: none; }                      /* 화면 제목(낙뢰예측모델)과 겹친다 */
+.content .lx-doc .intro p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.content .lx-doc .segmented button { padding: 6px 12px; font-size: 13px; }
+.content .lx-doc #current-status { margin: 0; font-size: 13px; }
+.content .lx-doc .overview { grid-template-columns: minmax(0, 1.75fr) minmax(300px, .75fr); gap: 14px; margin: 0; }
+.content .lx-doc .station-map, .content .lx-doc .rain-summary, .content .lx-doc .summary, .content .lx-doc .table-section {
+  border-radius: var(--r-card); border-color: var(--line); box-shadow: var(--shadow-1); }
+.content .lx-doc .overview .station-map { padding: 14px 16px; }
+.content .lx-doc .map-heading { margin-bottom: 4px; }
+.content .lx-doc .map-heading strong { font-size: 19px; }
+.content .lx-doc .station-map .controls { padding: 6px 0 10px; gap: 10px; }
+.content .lx-doc .station-map .controls .label { font-size: 12.5px; }
+.content .lx-doc .station-map .controls .segmented { margin-top: 5px; }
+.content .lx-doc .station-map .controls button { padding: 6px 10px; font-size: 13px; }
+.content .lx-doc .station-map .issued { font-size: 12px; min-width: 200px; }
+.content .lx-doc .station-map .issued strong { font-size: 13.5px; margin-top: 3px; }
+.content .lx-doc .station-map .caption { margin: 6px 0 0; font-size: 12px; }
+.content .lx-doc .overview .station-map svg { height: clamp(460px, calc(100vh - 330px), 700px); }
+.content .lx-doc .map-legend { margin-top: 8px; }
+.content .lx-doc .right-stack { gap: 12px; align-content: start; }
+.content .lx-doc .rain-summary, .content .lx-doc .summary { padding: 14px 16px; }
+.content .lx-doc .card-title { margin-bottom: 4px; }
+.content .lx-doc .card-title h2, .content .lx-doc .summary .card-title h2, .content .lx-doc .rain-summary .card-title h2 { font-size: 16px; }
+.content .lx-doc .card-title > span { font-size: 12.5px; }
+.content .lx-doc .rain-summary > p, .content .lx-doc .summary > p:not(.eyebrow) { margin: 2px 0; font-size: 13px; }
+.content .lx-doc .summary #window { font-size: 14px; margin: 2px 0; }
+.content .lx-doc .prediction-result, .content .lx-doc .rain-summary .prediction-result { margin: 8px 0; gap: 6px; }
+.content .lx-doc .prediction-result strong, .content .lx-doc .rain-summary .prediction-result strong,
+.content .lx-doc .summary .prediction-result strong { font-size: 21px; }
+.content .lx-doc .prediction-result span { font-size: 17px; }
+.content .lx-doc .rain-volume { padding: 8px 12px; font-size: 13px; }
+.content .lx-doc .rain-volume strong { font-size: 18px; }
+.content .lx-doc .rain-day-volume { margin-top: 6px; }
+.content .lx-doc .distance-detail { margin-top: 8px; }
+.content .lx-doc .mini { padding-top: 10px; gap: 28px; }
+.content .lx-doc .mini span { font-size: 12.5px; } .content .lx-doc .mini strong { font-size: 19px; margin-top: 2px; }
+.content .lx-doc .text-button { margin-top: 10px; font-size: 13px; }
+.content .lx-doc .table-section { padding: 14px 16px; }
+.content .lx-doc .table-section .eyebrow { display: none; }
+.content .lx-doc .section-head h2 { margin: 0 0 8px; font-size: 16px; }
+.content .lx-doc .check { margin-bottom: 8px; font-size: 13px; }
+.content .lx-doc th, .content .lx-doc td { padding: 8px 12px; }
+.content .lx-doc tbody th { font-size: 13.5px; } .content .lx-doc .probability { font-size: 17px; }
+.content .lx-doc .caption { font-size: 12px; margin: 6px 0 0; }
+.content .lx-doc footer { padding: 8px 0 0; font-size: 11px; line-height: 1.6; }
+@media (max-width: 950px) { .content .lx-doc .overview { grid-template-columns: 1fr; } .content .lx-doc .lx-main > .segmented { grid-column: 1 / -1; } }
+
 /* ── 레이다 화면 (static/js/radar.js) ── */
 .radar-box { position: relative; border-radius: 6px; overflow: hidden; background: var(--sea); }
 #radarMap { display: block; width: 100%; height: auto; }
