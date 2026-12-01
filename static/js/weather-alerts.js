@@ -3,17 +3,20 @@
   const url=document.currentScript?.dataset.url;
   const list=document.getElementById('prediction-warning-values');
   const info=document.getElementById('prediction-warning-time');
-  if(!url||!list||!info)return;
+  const label=document.getElementById('prediction-warning-label');
+  if(!url||!list||!info||!label)return;
+  function visible(show){for(const el of [label,list,info]){el.hidden=!show;el.style.display=show?'':'none';}}
+  visible(false);
   let latest=null,busy=false;
   const stamp=v=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(v));
-  function message(text){const li=document.createElement('li');li.className='muted';li.textContent=text;list.replaceChildren(li);}
   function render(){
     info.textContent='공식 특보와 별개인 내부 시험예측입니다.';
     if(!latest||!['ok','partial'].includes(latest.status)||Date.now()>=new Date(latest.valid_until).getTime()){
-      message(latest?.status==='stale'?'예측 유효시간 만료 · 새 자료 대기':'예측 자료 확인 중 또는 조회 불가');return;
+      list.replaceChildren();info.textContent='';visible(false);return;
     }
     list.replaceChildren();
-    if(!latest.alerts.length)message('확인 가능한 예측 중 내부 알림 기준 초과 없음');
+    if(!Array.isArray(latest.alerts)||!latest.alerts.length){info.textContent='';visible(false);return;}
+    visible(true);
     for(const a of latest.alerts){
       const li=document.createElement('li'),badge=document.createElement('b'),text=document.createElement('span'),detail=document.createElement('small');
       badge.textContent='예';
