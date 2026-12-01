@@ -37,6 +37,8 @@ jobs:
           cache: pip
           cache-dependency-path: experiments/prediction-ui/live/requirements-observation-db.txt
       - run: python -m pip install -r experiments/prediction-ui/live/requirements-observation-db.txt
+      - name: Restore checksum-verified selected rain weights
+        run: python experiments/prediction-ui/live/install_selected_rain.py
       - name: Collect and save observations before prediction
         env:
           WEATHER_DB_PHASE: observe
@@ -119,3 +121,6 @@ jobs:
           compression-level: 0
           if-no-files-found: ignore
 # END: jeraldinekr-max hourly plan1 data collection and guarded learning
+      - name: Report prediction status
+        if: always()
+        run: python experiments/prediction-ui/live/prediction_status_summary.py
