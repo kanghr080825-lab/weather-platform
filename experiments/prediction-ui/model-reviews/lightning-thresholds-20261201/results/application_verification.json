@@ -1,0 +1,8 @@
+{
+  "saved_prediction_replay": true,
+  "eight_confusion_matrices_match": true,
+  "threshold_boundaries": true,
+  "invalid_inputs_rejected": true,
+  "model_identity_rejected": true,
+  "device": "Colab Tesla T4 GPU result replay verified"
+}
