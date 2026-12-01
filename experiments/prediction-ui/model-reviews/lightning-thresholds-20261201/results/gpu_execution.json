@@ -1,0 +1,11 @@
+{
+  "device": "cuda",
+  "gpu_name": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "python": "3.13.16",
+  "seconds": 1.0110290150000765,
+  "cuda_curve_cpu_counts_verified": true,
+  "validation_only_selection": true,
+  "cuda_version": "13.0",
+  "method": "torch.float64 cuda exact sort+cumsum at every distinct probability breakpoint"
+}
