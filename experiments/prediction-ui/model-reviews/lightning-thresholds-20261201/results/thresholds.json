@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "version": "lightning-unet75-gpu-20261201-v1",
+  "blend": {
+    "unet": 0.75,
+    "ensemble": 0.25
+  },
+  "horizons": {
+    "30": {
+      "caution": 0.09871901078432434,
+      "danger": 0.12955644996363996,
+      "validation_caution": {
+        "threshold": 0.09871901078432434,
+        "TP": 166,
+        "FP": 81,
+        "POD": 0.9822485207100592,
+        "FAR": 0.32793522267206476,
+        "CSI": 0.664
+      },
+      "validation_danger": {
+        "threshold": 0.12955644996363996,
+        "TP": 161,
+        "FP": 69,
+        "POD": 0.9526627218934911,
+        "FAR": 0.3,
+        "CSI": 0.6764705882352942
+      },
+      "checkpoint": "artifacts/unet_heads4.pt",
+      "head_index": 0
+    },
+    "60": {
+      "caution": 0.04145857775746777,
+      "danger": 0.06165613157753149,
+      "validation_caution": {
+        "threshold": 0.04145857775746777,
+        "TP": 197,
+        "FP": 315,
+        "POD": 0.9800995024875622,
+        "FAR": 0.615234375,
+        "CSI": 0.3817829457364341
+      },
+      "validation_danger": {
+        "threshold": 0.06165613157753149,
+        "TP": 191,
+        "FP": 226,
+        "POD": 0.9502487562189055,
+        "FAR": 0.5419664268585132,
+        "CSI": 0.44730679156908665
+      },
+      "checkpoint": "artifacts/unet_heads4.pt",
+      "head_index": 1
+    },
+    "120": {
+      "caution": 0.007310170378231761,
+      "danger": 0.03339196460587732,
+      "validation_caution": {
+        "threshold": 0.007310170378231761,
+        "TP": 123,
+        "FP": 410,
+        "POD": 0.984,
+        "FAR": 0.7692307692307693,
+        "CSI": 0.22990654205607478
+      },
+      "validation_danger": {
+        "threshold": 0.03339196460587732,
+        "TP": 119,
+        "FP": 331,
+        "POD": 0.952,
+        "FAR": 0.7355555555555555,
+        "CSI": 0.26096491228070173
+      },
+      "checkpoint": "artifacts/unet_heads4.pt",
+      "head_index": 2
+    },
+    "180": {
+      "caution": 0.005903384504671193,
+      "danger": 0.017486958491977844,
+      "validation_caution": {
+        "threshold": 0.005903384504671193,
+        "TP": 128,
+        "FP": 414,
+        "POD": 0.9846153846153847,
+        "FAR": 0.7638376383763837,
+        "CSI": 0.23529411764705882
+      },
+      "validation_danger": {
+        "threshold": 0.017486958491977844,
+        "TP": 124,
+        "FP": 245,
+        "POD": 0.9538461538461539,
+        "FAR": 0.6639566395663956,
+        "CSI": 0.33066666666666666
+      },
+      "checkpoint": "artifacts/unet_heads5.pt",
+      "head_index": 3
+    }
+  },
+  "identity": {
+    "unet_checkpoints": {
+      "heads4": "bdfab4e492379ae9ec85132d65be5e933aa55bd03c0439882085454ebc36ac1d",
+      "heads5": "efb325bc1da7a4cbf9725daa354761a7cba94ea226d949a8fefa7126f85a66de"
+    },
+    "legacy_components": {
+      "legacy_30_60": {
+        "name": "model.joblib",
+        "sha256": "ce7773e5ce11eb341d4a45bbd1ed28be52b5a94dc620d35feefbeccb3f9bb23e"
+      },
+      "legacy_extension_120": {
+        "name": "horizon-extension.joblib",
+        "sha256": "7669f1b3e0c532fc9f9b4d1a6a57e3fae7ed15661ac0b85dd1181ca8efb62ca9"
+      },
+      "legacy_180_LogisticRegression": {
+        "name": "LogisticRegression_lgt180.joblib",
+        "sha256": "91785f1a53a79411cea6ed17391d329edbcc7a74154aeefb6b20eda7d78ee3e8"
+      },
+      "legacy_180_RandomForest": {
+        "name": "RandomForest_lgt180.joblib",
+        "sha256": "a47b2fb851acb54a9ce9e381b41380d5b0bdc4caef6f2968d2b6287cdb530d82"
+      },
+      "legacy_180_HistGradientBoosting": {
+        "name": "HistGradientBoosting_lgt180.joblib",
+        "sha256": "84e29f0d7d232c6c6b9bc6d463a4691ad47b1343368ef9597506df47f3e43915"
+      },
+      "legacy_180_calibration": {
+        "name": "lightning_3h_calibrator.joblib",
+        "sha256": "0b8599b8d92d58660e3d5d5bb0081b41d7debe352760fc757b2fd66ead6e8265"
+      }
+    },
+    "input_sha256": "569c918a2e6205b744214450427bf8097e5197aa0bdee4e9ed570e76cd97479a"
+  },
+  "policy": {
+    "caution_min_validation_POD": 0.98,
+    "danger_min_validation_POD": 0.95,
+    "objective": "minimize validation FAR subject to POD floor; tie-break higher CSI, higher POD, fewer FP",
+    "fixed_weights": true,
+    "validation_only": true
+  },
+  "runtime": {
+    "device": "cuda",
+    "gpu_name": "Tesla T4",
+    "torch": "2.14.1+cu130",
+    "python": "3.13.16",
+    "seconds": 1.0110290150000765,
+    "cuda_curve_cpu_counts_verified": true,
+    "validation_only_selection": true,
+    "cuda_version": "13.0",
+    "method": "torch.float64 cuda exact sort+cumsum at every distinct probability breakpoint"
+  },
+  "validation_dates": [
+    "2025-07-29",
+    "2025-08-03"
+  ],
+  "test_dates": [
+    "2025-08-13",
+    "2025-08-25",
+    "2025-08-26",
+    "2025-08-31"
+  ],
+  "status": "retrospective_candidate_not_airport_validated",
+  "comparator": ">=",
+  "note": "U-Net retrained checkpoint; 120m legacy HistGB extension; 180m legacy retrained comparator. Repeatedly inspected four-day test is retrospective, not fresh external validation."
+}
