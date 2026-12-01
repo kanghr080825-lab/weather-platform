@@ -101,21 +101,16 @@ def execute(job_id):
     try:
         token = github_token()
         request = {'id': job_id, 'requested_at': dt.datetime.now(dt.timezone.utc).isoformat(), 'action': 'predict', 'trigger': 'manual'}
-        path = 'contents/'+REQUEST_PATH
-        payload = {'message': 'test: current lightning request '+job_id, 'branch': BRANCH, 'content': base64.b64encode(json.dumps(request).encode()).decode()}
-        try:
-            existing = github(path+'?ref='+urllib.parse.quote(BRANCH, safe=''), token)
-            payload['sha'] = existing['sha']
-        except BridgeError as exc:
-            if str(exc) != 'GitHub HTTP 404':
-                raise
-        commit = github(path, token, payload, method='PUT')['commit']['sha']
+        github('actions/workflows/weather-hourly-plan1.yml/dispatches', token,
+               {'ref': BRANCH, 'inputs': {'action': 'predict', 'request_id': job_id,
+                                        'requested_at': request['requested_at']}}, method='POST')
         update(job_id, message='GitHub 시험 작업 대기 중입니다.')
         deadline = time.monotonic()+30*60
         run = None
         while time.monotonic() < deadline:
-            runs = github('actions/runs?head_sha='+commit+'&event=push&per_page=20', token)['workflow_runs']
-            candidates = [r for r in runs if r['path'] == '.github/workflows/lightning-current-test.yml']
+            runs = github('actions/workflows/weather-hourly-plan1.yml/runs?event=workflow_dispatch&branch='+urllib.parse.quote(BRANCH, safe='')+'&per_page=30', token)['workflow_runs']
+            candidates = [r for r in runs if r['path'] == '.github/workflows/weather-hourly-plan1.yml'
+                          and r.get('display_title') == 'Weather prediction '+job_id]
             if candidates:
                 run = candidates[0]
                 update(job_id, run_url=run['html_url'], message='최신 자료 수집·전처리·모델 계산 중입니다.')
@@ -125,7 +120,7 @@ def execute(job_id):
         else:
             raise BridgeError('시험 작업 대기 시간이 초과되었습니다. GitHub 실행 상태를 확인해 주세요.')
         artifacts = github(f"actions/runs/{run['id']}/artifacts", token)['artifacts']
-        artifact = next((a for a in artifacts if a['name'] == 'current-lightning-'+commit and not a['expired']), None)
+        artifact = newest_artifact(artifacts, lambda a: a['name'] == 'weather-hourly-plan1-'+str(run['id']))
         if artifact is None:
             raise BridgeError('결과 아티팩트가 없습니다. GitHub 실행 로그를 확인해 주세요.')
         archive = github(f"actions/artifacts/{artifact['id']}/zip", token, binary=True)
@@ -162,6 +157,12 @@ def cached_airport_result(path):
     return {'status': 'unavailable', 'message': '고정된 21개 비행장의 최신 예측을 준비 중입니다.'}
 
 
+def newest_artifact(artifacts, matches):
+    """A rerun may leave two artifacts with the same name; API order is not time order."""
+    return max((a for a in artifacts if not a['expired'] and matches(a)),
+               key=lambda a: a.get('created_at', ''), default=None)
+
+
 def latest_result():
     global LATEST_CHECK
     path = CACHE/'latest-result.json'
@@ -170,12 +171,12 @@ def latest_result():
     LATEST_CHECK = time.time()
     try:
         token = github_token()
-        runs = github('actions/runs?status=completed&per_page=20', token)['workflow_runs']
+        runs = github('actions/runs?status=completed&branch='+urllib.parse.quote(BRANCH, safe='')+'&per_page=20', token)['workflow_runs']
         allowed = ['.github/workflows/lightning-current-test.yml', '.github/workflows/weather-hourly-plan1.yml', '.github/workflows/forecast-horizons.yml']
         newest_failure = None
         for run in [r for r in runs if r['path'] in allowed][:5]:
             artifacts = github(f"actions/runs/{run['id']}/artifacts", token)['artifacts']
-            artifact = next((a for a in artifacts if not a['expired'] and a['name'].startswith(('current-lightning-', 'weather-hourly-plan1-', 'weather-horizons-'))), None)
+            artifact = newest_artifact(artifacts, lambda a: a['name'].startswith(('current-lightning-', 'weather-hourly-plan1-', 'weather-horizons-')))
             if artifact is None:
                 continue
             raw = github(f"actions/artifacts/{artifact['id']}/zip", token, binary=True)
