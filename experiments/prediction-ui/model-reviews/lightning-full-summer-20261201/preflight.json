@@ -1,0 +1,19 @@
+{
+  "all_passed": true,
+  "positive_loss_gradient_doubles": true,
+  "unet_output_shape": true,
+  "threshold_search": true,
+  "all_ten_year_arrays_valid": true,
+  "source_rows": 4173932,
+  "unique_rows": 4173854,
+  "region_rows": 4065129,
+  "unknown_days": {
+    "2022": [
+      "20220607"
+    ],
+    "2025": [
+      "20250727"
+    ]
+  },
+  "gpu_training_completed": false
+}
