@@ -25,7 +25,7 @@ def radar(request):
     from . import radar_live
 
     try:
-        fl = radar_live.frames() if radar_live.enabled() else []
+        fl = radar_live.frames() if radar_live.available() else []
     except Exception:  # noqa: BLE001 — 인터넷 조회 실패 시 시연 영상으로 대신한다
         fl = []
     if not fl:
@@ -35,8 +35,16 @@ def radar(request):
     return render(request, "imagery/radar.html", {
         "frames": fl, "bbox": list(radar_live.BBOX),
         "provinces_url": static("data/kostat_provinces_2013.json"), "north_url": static("data/ne_korea_north.json"),
-        "live": settings.PLATFORM.get("LIVE_WEATHER", True),
+        "live": settings.PLATFORM.get("LIVE_WEATHER", True), "demo": radar_live.demo(), **_kma_context(),
     })
+
+
+def _kma_context():
+    """시연 레이더를 기상청 실황 레이더 모양으로 그릴 자료: 강수강도 색표(위가 강한 비)·관측소 반경."""
+    from core import demo_severe
+
+    return {"kma_scale": [{"lo": lo, "color": c} for lo, c in reversed(demo_severe.KMA_SCALE)],
+            "kma_sites": {"range_km": demo_severe.RADAR_RANGE_KM, "sites": [[x, y] for _, x, y in demo_severe.RADAR_SITES]}}
 
 
 def radar_frame(request, ts):
@@ -45,7 +53,7 @@ def radar_frame(request, ts):
 
     from . import radar_live
 
-    frame = radar_live._frame(ts) if radar_live.enabled() else None
+    frame = radar_live._frame(ts) if radar_live.available() else None
     if frame is None:
         raise Http404
     try:

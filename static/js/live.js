@@ -51,16 +51,17 @@
     }
     // 5일 예보: 오전·오후 아이콘(그 시간대 가장 궂은 날씨)과 오전·오후 강수확률, 최저/최고 기온
     const pop = (v) => v === null || v === undefined ? "-" : `${Math.round(v)}%`;
-    const half = (lab, w, p) => `<div class="fc-half"><small>${lab}</small>${icon(w[1], `${lab} ${w[0]}`)}
+    // 한 줄에 하루: 날짜 | 오전(아이콘·강수확률) | 오후 | 최저/최고. 오전·오후 머리글은 맨 위에 한 번만
+    const half = (lab, w, p) => `<div class="fc-half">${icon(w[1], `${lab} ${w[0]}`)}
       <span class="fc-pop${p >= 60 ? " hi" : p >= 30 ? " mid" : ""}" title="${lab} 강수확률">${pop(p)}</span></div>`;
-    html += d.days.length ? `<div class="fc-days fc5">${d.days.map(day => `
-        <div class="fc-day live">
+    html += d.days.length ? `<div class="fc-days fc5">
+        <div class="fc5-head"><span></span><span>오전</span><span>오후</span><span>최저 / 최고</span></div>${d.days.map(day => `
+        <div class="fc-day fc5-row">
           <div class="fc-name"><b>${esc(day.name)}</b><small>${esc(day.date)}</small></div>
-          <div class="fc-sky">${half("오전", day.am, day.am_pop)}${half("오후", day.pm, day.pm_pop)}</div>
+          ${half("오전", day.am, day.am_pop)}${half("오후", day.pm, day.pm_pop)}
           <div class="fc-temp"><span class="t-min">${num(day.min, 1)}°</span> / <span class="t-max">${num(day.max, 1)}°</span></div>
         </div>`).join("")}</div>` : `<p class="muted small">예보 자료 없음</p>`;
-    html += `<p class="live-src">출처: ${d.demo ? "시연 자료(인터넷 조회 불가)" : isObs ? "METAR · Open-Meteo" : "Open-Meteo"} · 강수확률은 오전(06~11시)·오후(12~17시) 최댓값</p>`;
-    box.innerHTML = html;
+    box.innerHTML = html;   // 출처·자료 종류는 카드 꼬리표(실시간 관측·모델 추정·시연 자료)에 마우스를 올리면 보인다
     // 관측 시각·지점 번호 같은 세부 내용은 꼬리표에 마우스를 올리면 보인다
     const id = d.gts ? `WMO ${d.wmo}` : (d.icao || d.code);
     if (d.demo) { setTag("시연 자료", "is-model", `${d.name} · 인터넷 조회가 안 되어 시연 자료로 채웠습니다`); return; }

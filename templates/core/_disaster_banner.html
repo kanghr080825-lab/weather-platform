@@ -1,12 +1,21 @@
-{# 상황판 재난·안전 경보 띠: 경계 단계가 '주의' 이상일 때만 뜬다 (core/demo_pages.py disaster_brief). 누르면 재난/안전 실황으로 간다 #}
+{# 상황판 재난·안전 아이콘(주의 이상, core/demo_pages.py disaster_brief): 단계 배지 + 위험 요소별 아이콘, 올리거나 누르면 내용이 펼쳐진다 #}
 {% if disaster %}
-<a class="ds-banner lv-{{ disaster.overall.key }}" href="{% url 'core:planned' 'disaster-safety' %}" role="alert"
-   aria-label="재난·안전 {{ disaster.overall.label }} 단계: {{ disaster.headline }}. 재난/안전 실황 보기">
-  <span class="ds-banner-ico" aria-hidden="true">{% include "partials/icon.html" with name="siren" %}</span>
-  <span class="ds-banner-level"><small>재난·안전</small><b>{{ disaster.overall.label }}</b></span>
-  <span class="ds-banner-text"><b>{{ disaster.headline }}</b>
-    <span class="ds-banner-chips">{% for h in disaster.hot %}<span class="ds-chip">{% include "partials/icon.html" with name=h.icon %}{{ h.name }} {{ h.label }}</span>{% endfor %}</span>
-  </span>
-  <span class="ds-banner-meta">기준 {{ disaster.obs_time|date:"m-d H:i" }} · 예시(합성)<b>재난/안전 실황 →</b></span>
-</a>
+{% url 'core:planned' 'disaster-safety' as ds_url %}
+<div class="ds-mini" role="group" aria-label="재난·안전 {{ disaster.overall.label }} 단계">
+  <a class="ds-mini-level lv-{{ disaster.overall.key }}" href="{{ ds_url }}" title="재난·안전 {{ disaster.overall.label }} 단계 · {{ disaster.headline }} — 재난/안전 실황 보기">
+    {% include "partials/icon.html" with name="siren" %}<span>재난·안전</span><b>{{ disaster.overall.label }}</b>
+  </a>
+  {% for h in disaster.hot %}
+  <div class="ds-mini-item lv-{{ h.key }}">
+    <button type="button" class="ds-mini-ico" aria-describedby="dsm-{{ h.id }}" aria-label="{{ h.name }} {{ h.label }}">{% include "partials/icon.html" with name=h.icon %}</button>
+    <div class="ds-mini-pop" role="tooltip" id="dsm-{{ h.id }}">
+      <p class="ds-mini-head"><b>{{ h.name }}</b><span class="ds-chip lv-{{ h.key }}">{{ h.label }}</span></p>
+      <p class="ds-mini-val">{{ h.value }}{% if h.unit %}<small> {{ h.unit }}</small>{% endif %}</p>
+      <p class="ds-mini-where">{{ h.where }}</p>
+      <a href="{{ ds_url }}#ds-{{ h.id }}">재난/안전 실황에서 보기 →</a>
+    </div>
+  </div>
+  {% endfor %}
+  <small class="ds-mini-meta">기준 {{ disaster.obs_time|date:"H:i" }} · 예시(합성)</small>
+</div>
 {% endif %}

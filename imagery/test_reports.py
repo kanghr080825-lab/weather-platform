@@ -108,3 +108,26 @@ class RadarPageTests(TestCase):
     def test_falls_back_to_demo_viewer_when_offline(self):
         with patch("imagery.radar_live.frames", side_effect=OSError("offline")):
             self.assertEqual(self.client.get(reverse("imagery:radar")).status_code, 200)
+
+
+class RadarDemoTests(TestCase):
+    """시연(가상 집중호우) 레이더: 인터넷 없이도 영상·보고서가 나오고 '시연'으로 표시된다."""
+    @override_settings(PLATFORM={**settings.PLATFORM, "LIVE_WEATHER": False, "DEMO_SEVERE": True})
+    def test_demo_frames_report_strong_echo_and_northeast_motion(self):
+        from django.core.cache import cache
+
+        from imagery import radar_live
+        cache.clear()
+        fl = radar_live.frames()
+        self.assertEqual(len(fl), 13)
+        r = radar_live.report(fl[-1]["ts"])
+        self.assertTrue(r["available"] and r["demo"])
+        self.assertGreater(r["whole"]["strong"], 0)                       # 40dBZ 이상 강한 에코
+        names = {x["name"]: x for x in r["regions"]}
+        self.assertIn(names["충청"]["category"], ("강한 에코", "다소 강한 에코"))
+        self.assertEqual(names["제주"]["category"], "에코 없음")               # 강수대 밖은 비가 없다
+        self.assertTrue(r["motion"] and r["motion"]["reliable"])
+        self.assertIn(r["motion"]["dir"], ("북동", "동북동", "북북동"))
+        self.assertIn("시연", r["notes"][0])
+        png = radar_live.frame_png(fl[-1])
+        self.assertEqual(png[:4], b"\x89PNG")

@@ -20,8 +20,18 @@
   const pathOf = (polys) => polys.map(poly => poly.map(r => "M" + ring(r) + "Z").join("")).join("");
 
   el("rect", {x: 0, y: 0, width: px(E), height: py(S), class: "r-sea"});
-  const far = el("g", {}), prov = el("g", {}), dmz = el("g", {}), grid = el("g", {});
+  // 기상청 실황 레이더 모양(시연): 관측 범위 밖은 회색, 관측소 반경 안은 흰 바탕, 에코는 해안선·경계선 아래에 깐다
+  const kma = !!svg.closest(".kma");
+  const sitesEl = document.getElementById("radarSites");
+  if (kma && sitesEl) {
+    const {range_km: R, sites} = JSON.parse(sitesEl.textContent);
+    const cov = el("g", {class: "r-cover"});
+    sites.forEach(([lon, lat]) => el("ellipse", {cx: px(lon), cy: py(lat),
+      rx: R / (111.32 * Math.cos(lat * Math.PI / 180)) * K, ry: R / 110.57 * 100}, cov));
+  }
   const echo = el("image", {x: 0, y: 0, width: px(E), height: py(S), preserveAspectRatio: "none", class: "r-echo"});
+  const far = el("g", {}), prov = el("g", {}), dmz = el("g", {}), grid = el("g", {});
+  if (!kma) svg.appendChild(echo);   // 인터넷 레이더는 예전처럼 지도 위에 겹친다
   for (let lon = Math.ceil(W); lon <= E; lon++) {
     el("line", {x1: px(lon), y1: 0, x2: px(lon), y2: py(S), class: "r-grid"}, grid);
     el("text", {x: px(lon) + 3, y: py(S) - 4, class: "r-grid-label"}, grid).textContent = `${lon}°E`;
@@ -49,6 +59,8 @@
     const f = frames[i];
     echo.setAttribute("href", f.url);
     label.textContent = `${f.time_kst} KST`;
+    const kt = document.getElementById("kmaTime");
+    if (kt) kt.textContent = `${new Date(f.ts * 1000).getFullYear()}.${f.time_kst.replace("-", ".")}`;
     clearTimeout(reportTimer);
     reportTimer = setTimeout(() => loadReport(f.ts), 600);
   }

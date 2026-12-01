@@ -67,13 +67,14 @@ class PageTests(TestCase):
     def test_home_banner_appears_for_warning(self):
         WeatherWarning.objects.create(kind="강풍", level="WARNING", area="강원영동", issued_at=timezone.now())
         html = self.client.get(reverse("core:home")).content.decode()
-        self.assertIn('class="ds-banner', html)
-        self.assertIn("재난/안전 실황 →", html)
+        self.assertIn('class="ds-mini"', html)
+        self.assertIn('class="ds-mini-pop"', html)               # 아이콘에 올리면 펼쳐지는 내용
+        self.assertIn("재난/안전 실황에서 보기 →", html)
 
     def test_home_banner_hidden_below_caution(self):
         with mock.patch.object(demo_pages, "disaster_brief", return_value=None):
             html = self.client.get(reverse("core:home")).content.decode()
-        self.assertNotIn('class="ds-banner', html)
+        self.assertNotIn('class="ds-mini"', html)
 
 
 class AirObsTests(TestCase):

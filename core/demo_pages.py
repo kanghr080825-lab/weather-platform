@@ -260,7 +260,7 @@ def disaster_brief():
     d = disaster_safety()
     if d["overall"]["level"] < BANNER_MIN:
         return None
-    return {"overall": d["overall"], "headline": d["headline"], "hot": d["hot"][:4], "obs_time": d["obs_time"]}
+    return {"overall": d["overall"], "headline": d["headline"], "hot": d["hot"], "obs_time": d["obs_time"]}
 
 
 def context(slug):

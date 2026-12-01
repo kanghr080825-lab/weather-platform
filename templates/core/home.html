@@ -1,9 +1,8 @@
 {% extends "base.html" %}{% load static %}
 {% block heading %}기상실황 모니터링{% endblock %}
-{% block sub %}{% endblock %}
+{% block sub %}{% include "core/_disaster_banner.html" %}{% endblock %}
 {% block content %}
 {% url 'assistant:chat' as chat_url %}
-{% include "core/_disaster_banner.html" %}
 
 <div class="dash">
 
@@ -176,5 +175,5 @@
 <script src="{% static 'js/map.js' %}?v=20261202g"></script>
 <script src="{% static 'js/viz.js' %}?v=20261201c"></script>
 <script src="{% static 'js/dash.js' %}?v=20261201c"></script>
-<script src="{% static 'js/live.js' %}?v=20261202b"></script>
+<script src="{% static 'js/live.js' %}?v=20261202d"></script>
 {% endblock %}

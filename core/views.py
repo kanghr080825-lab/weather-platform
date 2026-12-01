@@ -137,10 +137,10 @@ def demo_radar(request):
     from django.core.cache import cache
     from django.http import HttpResponse
 
-    png = cache.get("demo:radar:v1")
+    png = cache.get("demo:radar:v3")
     if png is None:
         png = demo_severe.radar_png(DEMO_RADAR_BBOX)
-        cache.set("demo:radar:v1", png, 86400)
+        cache.set("demo:radar:v3", png, 86400)
     resp = HttpResponse(png, content_type="image/png")
     resp["Cache-Control"] = "public, max-age=3600"
     return resp

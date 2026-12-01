@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load static %}
 {% block heading %}레이다{% endblock %}
-{% block sub %}RainViewer 합성 레이더 · 최근 2시간 · 10분 간격{% endblock %}
+{% block sub %}{% if demo %}<b class="demo-src">시연(가상 집중호우)</b>{% else %}RainViewer 합성 레이더{% endif %} · 최근 2시간 · 10분 간격{% endblock %}
 {% block content %}
 {# 인터넷 합성 레이더(RainViewer) 영상을 지도에 겹치고, 오른쪽에 레이다영상 분석 보고서 (imagery/radar_live.py, static/js/radar.js) #}
 <div class="viewer">
@@ -8,15 +8,24 @@
     <div class="frame-bar"><button class="btn" id="radarPlay" type="button">▶</button>
       <input type="range" id="radarSlider" min="0" max="{{ frames|length|add:'-1' }}" value="{{ frames|length|add:'-1' }}" aria-label="레이더 영상 시각">
       <b id="radarTime"></b></div>
-    <div class="radar-box">
+    <div class="radar-box{% if demo %} kma{% endif %}">
       <svg id="radarMap" role="img" aria-label="레이더 영상 지도"></svg>
+      {% if demo %}
+      {# 기상청 실황 레이더처럼: 왼쪽 위 제목·시각, 오른쪽 강수강도(mm/h) 세로 색 막대 #}
+      <div class="kma-title"><b>실황 레이더</b><span id="kmaTime"></span><em>시연</em></div>
+      <div class="kma-scale" aria-label="강수강도 범례(mm/h)"><small>mm/h</small>
+        <ol>{% for s in kma_scale %}<li><i style="background:{{ s.color }}"></i><span>{{ s.lo }}</span></li>{% endfor %}
+          <li><i style="background:#fff"></i><span>0.0</span></li></ol>
+      </div>
+      {% else %}
       <div class="radar-legend" aria-label="반사도 범례">
         <span><i style="background:#cec087"></i>10</span><span><i style="background:#00a3e0"></i>20</span>
         <span><i style="background:#00ad42"></i>31</span><span><i style="background:#ffee00"></i>40</span>
         <span><i style="background:#f23600"></i>46</span><span><i style="background:#c10000"></i>50+</span><b>dBZ</b>
       </div>
+      {% endif %}
     </div>
-    <p class="radar-src">레이더: RainViewer 합성 레이더 · 경계: 남한 통계청(2013) · 북한 Natural Earth · 북한 북동부·동해 북부는 관측 범위 밖</p>
+    <p class="radar-src">레이더: {% if demo %}<b class="demo-src">시연(가상 집중호우) — 실제 관측 아님</b>{% else %}RainViewer 합성 레이더{% endif %} · 경계: 남한 통계청(2013) · 북한 Natural Earth · 북한 북동부·동해 북부는 관측 범위 밖</p>
   </div>
   <div class="card sat-report" id="radarReport" data-url="{% url 'imagery:radar_report' %}">
     <header class="dcard-head"><h3>레이다영상 분석 보고서</h3><span class="badge unreviewed">자동 분석 · 예보관 검토 전</span></header>
@@ -25,8 +34,9 @@
 </div>
 {{ frames|json_script:"radarFrames" }}
 {{ bbox|json_script:"radarBbox" }}
+{% if demo %}{{ kma_sites|json_script:"radarSites" }}{% endif %}
 {% endblock %}
 {% block scripts %}
 <script>window.RADAR_URLS = {provinces: "{{ provinces_url }}", north: "{{ north_url }}"};</script>
-<script src="{% static 'js/radar.js' %}?v=20261202b"></script>
+<script src="{% static 'js/radar.js' %}?v=20261203a"></script>
 {% endblock %}

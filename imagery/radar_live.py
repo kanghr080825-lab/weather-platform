@@ -31,7 +31,7 @@ COLS = int(round((BBOX[2] - BBOX[0]) / RES))
 ROWS = int(round((BBOX[3] - BBOX[1]) / RES))
 ECHO, MOD, STRONG = 10.0, 30.0, 40.0      # dBZ 기준: 강수 에코 · 다소 강한 비 · 강한 비/대류
 KST = dt_timezone(timedelta(hours=9))
-VERSION = "v1"
+VERSION = "v4"
 
 # RainViewer 'Universal Blue' 색표 (dBZ → RGBA). https://www.rainviewer.com/files/rainviewer_api_colors_table.csv
 UNIVERSAL_BLUE = {
@@ -70,14 +70,34 @@ def enabled():
     return settings.PLATFORM.get("LIVE_WEATHER", True)
 
 
+def demo():
+    """시연용 가상 집중호우(core/demo_severe.py)가 켜져 있으면 인터넷 레이더 대신 그 영상·분석을 쓴다."""
+    from core import demo_severe
+
+    return demo_severe.enabled()
+
+
+def available():
+    return demo() or enabled()
+
+
 def _fetch(url, timeout=20):
     req = urllib.request.Request(url, headers=HEADERS)
     with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 — 고정된 https 주소만 부른다
         return r.read()
 
 
+def _demo_frames():
+    """시연 프레임: 최근 2시간, 10분 간격 13장 (오래된 것 → 최신)."""
+    now = int(datetime.now(KST).timestamp()) // 600 * 600
+    return [{"ts": now - 600 * k, "path": "demo", "host": "", "demo": True,
+             "time_kst": datetime.fromtimestamp(now - 600 * k, KST).strftime("%m-%d %H:%M")} for k in range(12, -1, -1)]
+
+
 def frames():
-    """최근 레이더 프레임 목록 [{ts, path, time_kst}] (오래된 것 → 최신). 5분 캐시."""
+    """최근 레이더 프레임 목록 [{ts, path, time_kst}] (오래된 것 → 최신). 5분 캐시. 시연이 켜져 있으면 가상 집중호우 프레임."""
+    if demo():
+        return _demo_frames()
     data = cache.get("radar:maps")
     if data is None:
         data = json.loads(_fetch(MAPS_URL))
@@ -112,12 +132,16 @@ def dbz_grid(frame):
     """프레임 하나 → dBZ 격자(ROWS×COLS, 북→남). 에코 없는 칸은 NaN. 1시간 캐시."""
     from PIL import Image
 
-    key = f"radar:grid:{VERSION}:{frame['ts']}"
+    key = f"radar:grid:{VERSION}:{'demo:' if frame.get('demo') else ''}{frame['ts']}"
     raw = cache.get(key)
     if raw is not None:
         return np.frombuffer(raw, dtype=np.float32).reshape(ROWS, COLS).copy()
     lons = BBOX[0] + (np.arange(COLS) + 0.5) * RES
     lats = BBOX[3] - (np.arange(ROWS) + 0.5) * RES
+    if frame.get("demo"):
+        grid = _demo_grid(frame, lons, lats)
+        cache.set(key, grid.tobytes(), 3600)
+        return grid
     wx, _ = _world_px(lons, np.full_like(lons, 35.0))
     _, wy = _world_px(np.full_like(lats, 127.0), lats)
     tx0, tx1 = int(wx.min() // 256), int(wx.max() // 256)
@@ -144,13 +168,45 @@ def dbz_grid(frame):
     return grid
 
 
+def _demo_rate(frame, lons=None, lats=None):
+    """시연 프레임의 강수강도(mm/h) 격자. 레이더 관측 범위 밖은 0."""
+    from core import demo_severe
+
+    if lons is None:
+        lons = BBOX[0] + (np.arange(COLS) + 0.5) * RES
+        lats = BBOX[3] - (np.arange(ROWS) + 0.5) * RES
+    latest = max(f["ts"] for f in _demo_frames())
+    lon2, lat2 = np.meshgrid(lons, lats)
+    rate = demo_severe.rate_grid(lon2, lat2, (latest - frame["ts"]) / 3600)
+    return np.where(demo_severe.coverage(lon2, lat2), rate, 0.0)
+
+
+def _demo_grid(frame, lons, lats):
+    """시연 집중호우 dBZ 격자: 강수강도(mm/h) → Z=200R^1.6 → dBZ 정수(색표 단계), 12dBZ 미만은 에코 없음(NaN)."""
+    from core import demo_severe
+
+    rate = _demo_rate(frame, lons, lats)
+    with np.errstate(divide="ignore"):
+        dbz = 10 * np.log10(200 * np.maximum(rate, 1e-6) ** 1.6)
+    dbz = np.clip(np.floor(dbz), -10, 50)
+    return np.where(dbz >= 12, dbz, np.nan).astype(np.float32)
+
+
 def frame_png(frame):
     """화면에 겹칠 PNG (경위도 격자, 투명 바탕, Universal Blue 색). 1시간 캐시."""
     from PIL import Image
 
-    key = f"radar:png:{VERSION}:{frame['ts']}"
+    key = f"radar:png:{VERSION}:{'demo:' if frame.get('demo') else ''}{frame['ts']}"
     png = cache.get(key)
     if png:
+        return png
+    if frame.get("demo"):                 # 시연: 기상청 실황 레이더처럼 강수강도(mm/h) 색표로 칠한다
+        from core import demo_severe
+
+        buf = io.BytesIO()
+        Image.fromarray(demo_severe.colorize(_demo_rate(frame)), "RGBA").save(buf, "PNG", optimize=True)
+        png = buf.getvalue()
+        cache.set(key, png, 3600)
         return png
     grid = dbz_grid(frame)
     rgba = np.zeros((ROWS, COLS, 4), dtype=np.uint8)
@@ -259,12 +315,13 @@ def compose(when_kst, rows, whole, delta1h, move):
 
 def report(ts):
     """프레임(ts) 하나의 레이다영상 분석 보고서(dict)."""
-    key = f"radar:report:{VERSION}:{ts}"
+    is_demo = demo()
+    key = f"radar:report:{VERSION}:{'demo:' if is_demo else ''}{ts}"
     cached = cache.get(key)
     if cached:
         return cached
     base = {"available": False, "ts": int(ts), "errors": []}
-    if not enabled():
+    if not available():
         base["errors"].append("인터넷 조회 꺼짐(LIVE_WEATHER=0)")
         return base
     try:
@@ -296,10 +353,13 @@ def report(ts):
             log.info("radar trend skipped: %s", exc)
     when_kst = datetime.fromtimestamp(int(ts), KST)
     summary, notes = compose(when_kst, rows, whole, delta1h, move)
+    if is_demo:
+        notes.insert(0, "시연(가상 집중호우) 영상으로 만든 보고서입니다. 실제 관측이 아닙니다.")
     out = {**base, "available": True, "time_kst": when_kst.strftime("%m-%d %H:%M"), "summary": summary,
            "whole": {**whole, "category": category(whole)}, "regions": rows, "trend": delta1h is not None,
            "delta1h": delta1h, "motion": move, "notes": notes,
-           "source": "RainViewer 합성 레이더(Universal Blue 색표 → dBZ)",
+           "source": "시연(가상 집중호우) 레이더 — 실제 관측 아님" if is_demo else "RainViewer 합성 레이더(Universal Blue 색표 → dBZ)",
+           "demo": is_demo,
            "thresholds": "강수 에코 10dBZ 이상 · 다소 강한 에코 30dBZ 이상 · 강한 에코 40dBZ 이상 · 강수강도는 Z=200R^1.6 환산"}
     cache.set(key, out, 1800)
     return out

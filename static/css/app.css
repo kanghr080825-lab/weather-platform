@@ -234,7 +234,7 @@ textarea { width: 100%; }
 .map-scale ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
 .map-scale li { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .map-scale li i { width: 18px; height: 13px; border-radius: 2px; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(16,24,40,.18); }
-.map-src .demo-src { color: #b45309; font-weight: 800; }   /* 시연(가상 집중호우) 표시 */
+.map-src .demo-src, .demo-src { color: #b45309; font-weight: 800; }   /* 시연(가상 집중호우) 표시 */
 .map-scale p { margin: 6px 0 0; max-width: 120px; color: var(--muted); font-size: 11px; line-height: 1.35; }
 #map .sea { fill: var(--sea); } #map .land { fill: var(--land); stroke: var(--land-line); stroke-width: 1.2; }
 #map .grid { stroke: #ffffff; stroke-width: .6; opacity: .8; } #map .dmz { fill: none; stroke: #b4544b; stroke-dasharray: 4 3; stroke-width: 1.2; }
@@ -361,9 +361,10 @@ textarea { width: 100%; }
 .map-info h3 { font-size: 14px; }
 .map-info p { margin: 0; }
 /* 관측 상황판 지도 카드: 지도 아래 남는 높이는 기지 판정 요약(또는 선택 지점 상세)이 채운다 */
-.dash-map .map-box { flex: 1 1 auto; min-height: 600px; }  /* 한반도 전체(세로로 긴 지도)가 작아지지 않게 */
+/* 지도는 옆 두 줄 카드 높이에 맞춰 늘어난다(최소 460px). 지도가 줄 높이를 키워 옆 카드 아래에 빈칸이 생기지 않게 한다 */
+.dash-map .map-box { flex: 1 1 auto; min-height: 460px; }
 .dash-map #map { position: absolute; inset: 0; width: 100%; height: 100%; }
-.dash-map #stationPanel { flex: 0 0 210px; overflow-y: auto; }
+.dash-map #stationPanel { flex: 0 0 170px; overflow-y: auto; }
 .dash-map #aoiPanel { flex: 0 1 auto; max-height: 50%; overflow-y: auto; }
 .dash-map.expanded #map { position: static; }
 .sum-count { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
@@ -555,13 +556,19 @@ body { --land: #f6f3ea; --land-hover: #efe9d8; --land-far: #e8e4da; --land-line:
 .fc-day.live { grid-template-columns: 78px auto 1fr; }
 .fc-day.live .fc-sky { display: flex; gap: 10px; }
 .fc-day.live .fc-temp { font-size: 13px; }
-/* 5일 예보: 오전·오후 칸마다 작은 머리글 + 아이콘 + 강수확률 */
-.fc5 { gap: 5px; } .fc5 .fc-day { padding: 4px 8px; }
-.fc-half { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-items: center; column-gap: 3px; }
-.fc-half small { grid-column: 1 / -1; font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.1; }
-.fc-half .wx-ico { width: 26px; height: 26px; }
-.fc-pop { min-width: 30px; font-size: 11.5px; font-weight: 800; color: #4a7fb8; font-variant-numeric: tabular-nums; }
-.fc-pop.mid { color: #1f6fd1; } .fc-pop.hi { color: #0b4fa8; text-decoration: underline 2px #7fb3f0; }
+/* 5일 예보: 한 줄에 하루 (날짜 | 오전 | 오후 | 최저/최고). 머리글은 맨 위 한 번 */
+.fc5 { gap: 3px; margin-top: 8px; }
+.fc5-head, .fc5-row { display: grid; grid-template-columns: 92px 1fr 1fr 1.25fr; align-items: center; gap: 6px; }
+.fc5-head { padding: 0 8px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.fc5-head span:not(:first-child) { text-align: center; }
+.fc5-row { padding: 2px 8px; border-radius: 6px; background: var(--chip-bg); }
+.fc5-row .fc-name { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; font-size: 13px; }
+.fc5-row .fc-name small { display: inline; font-size: 11px; }
+.fc-half { display: flex; align-items: center; justify-content: center; gap: 3px; }
+.fc-half .wx-ico { width: 24px; height: 24px; }
+.fc-pop { min-width: 34px; font-size: 13px; font-weight: 800; color: #4a7fb8; font-variant-numeric: tabular-nums; }
+.fc-pop.mid { color: #1f6fd1; } .fc-pop.hi { color: #0b4fa8; }
+.fc5-row .fc-temp { font-size: 13px; white-space: nowrap; }
 .obs-grid b small { font-size: 10.5px; color: var(--muted); font-weight: 700; }
 .dcard.expanded .wx-ico { width: 36px; height: 36px; } .dcard.expanded .wx-ico.big { width: 72px; height: 72px; }
 .metar-raw { margin: 6px 0 0; font-family: Consolas, "D2Coding", monospace; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
@@ -676,6 +683,28 @@ body { --land: #f6f3ea; --land-hover: #efe9d8; --land-far: #e8e4da; --land-line:
   background: var(--panel); font-size: 11.5px; color: var(--ink); opacity: .92; }
 .radar-legend i { display: inline-block; width: 12px; height: 10px; margin-right: 3px; vertical-align: -1px; border-radius: 2px; }
 .radar-src { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+/* 시연 레이더: 기상청 실황 레이더 모양 — 범위 밖 회색, 관측 범위 흰 바탕, 검은 해안선, 점선 경위도, 오른쪽 mm/h 색 막대 */
+.radar-box.kma { background: #a6a6a6; padding-right: 64px; }
+.radar-box.kma #radarMap { background: #a6a6a6; }
+.radar-box.kma #radarMap .r-sea { fill: #a6a6a6; }
+.radar-box.kma #radarMap .r-cover ellipse { fill: #fff; }
+.radar-box.kma #radarMap .r-land, .radar-box.kma #radarMap .r-far { fill: none; stroke: #111; stroke-width: .7; }
+.radar-box.kma #radarMap .r-dmz { stroke: #111; stroke-width: .9; stroke-dasharray: none; opacity: .6; }
+.radar-box.kma #radarMap .r-grid { stroke: #5a5a5a; stroke-width: .6; stroke-dasharray: 3 3; opacity: .7; }
+.radar-box.kma #radarMap .r-grid-label { fill: #333; }
+.radar-box.kma #radarMap .r-echo { image-rendering: auto; }
+.kma-title { position: absolute; left: 0; top: 0; display: flex; gap: 14px; align-items: baseline; padding: 4px 12px;
+  background: rgba(255,255,255,.92); font-size: 14px; font-family: "Malgun Gothic", sans-serif; }
+.kma-title b { color: #1d3fbf; font-weight: 800; } .kma-title span { font-weight: 700; color: #111; font-variant-numeric: tabular-nums; }
+.kma-title em { font-style: normal; font-size: 11px; font-weight: 800; color: #b45309; }
+.kma-scale { position: absolute; right: 0; top: 0; bottom: 0; width: 64px; display: flex; flex-direction: column; padding: 4px 4px 6px;
+  background: #fff; border-left: 1px solid #888; font-size: 10.5px; color: #111; }
+.kma-scale small { text-align: right; font-size: 10.5px; padding-right: 2px; }
+.kma-scale ol { list-style: none; margin: 2px 0 0; padding: 0; flex: 1; display: flex; flex-direction: column; }
+.kma-scale li { flex: 1; display: flex; align-items: center; gap: 4px; min-height: 0; }
+.kma-scale li i { width: 14px; align-self: stretch; border: 1px solid #555; border-bottom: 0; }
+.kma-scale li:last-child i { border-bottom: 1px solid #555; }
+.kma-scale li span { font-variant-numeric: tabular-nums; line-height: 1; }
 .sr-deep { background: #fde3c4; color: #8a4b00; }
 /* 작전영향 판단 (예정) */
 .planned-box { display: grid; place-items: center; min-height: 220px; border: 2px dashed var(--line); border-radius: 8px;
@@ -1051,26 +1080,33 @@ body.dash-modal { overflow: hidden; }
 .ds-mag { display: grid; place-items: center; width: 52px; height: 52px; flex-shrink: 0; border-radius: 50%; font-weight: 900; font-size: 15px;
   background: radial-gradient(circle, #fff 38%, #fde3cf 39% 62%, #fbd0b2 63%); color: #a8430a; }
 
-/* 상황판(홈) 경보 띠: 주의 이상일 때만 지도 위에 뜬다 (core/_disaster_banner.html) */
-.ds-banner { position: relative; display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 16px; margin: 0 0 14px;
-  padding: 12px 18px 12px 30px; border-radius: var(--r-card); background: var(--lv); color: var(--lv-ink); box-shadow: var(--shadow-2); overflow: hidden; }
-.ds-banner:hover { text-decoration: none; filter: brightness(1.04); }
-.ds-banner::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 12px;
-  background: repeating-linear-gradient(-45deg, #1b1b1b 0 7px, rgba(255,255,255,.9) 7px 14px); opacity: .85; }
-.ds-banner-ico { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%;
-  background: rgba(255,255,255,.25); border: 2px solid rgba(255,255,255,.6); }
-.ds-banner.lv-caution .ds-banner-ico { background: rgba(42,29,0,.1); border-color: rgba(42,29,0,.35); }
-.ds-banner-ico .ico { width: 26px; height: 26px; stroke-width: 2.1; }
-.ds-banner-ico::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 3px solid currentColor; animation: ds-pulse 1.6s ease-out infinite; }
-.ds-banner-level { display: grid; line-height: 1.1; padding-right: 16px; border-right: 2px solid currentColor; }
-.ds-banner-level small { font-size: 11px; font-weight: 800; letter-spacing: .06em; opacity: .9; }
-.ds-banner-level b { font-size: 26px; font-weight: 900; }
-.ds-banner-text { display: grid; gap: 5px; min-width: 0; }
-.ds-banner-text > b { font-size: var(--fs-lg); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ds-banner-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.ds-banner-chips .ds-chip { background: rgba(255,255,255,.94); color: var(--lv-text); }
-.ds-banner-meta { display: grid; justify-items: end; gap: 4px; font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; }
-.ds-banner-meta b { padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.94); color: var(--lv-text); font-size: var(--fs-sm); }
+/* 상황판(홈) 재난·안전 아이콘: 제목 옆 작은 묶음. 단계 배지 + 위험 요소별 원형 아이콘, 올리면 내용이 펼쳐진다 */
+.ds-mini { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; vertical-align: middle; }
+.ds-mini-level { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px 0 8px; border-radius: 999px;
+  background: var(--lv); color: var(--lv-ink); font-size: 12px; font-weight: 800; line-height: 1; }
+.ds-mini-level:hover { text-decoration: none; filter: brightness(1.05); }
+.ds-mini-level .ico { width: 17px; height: 17px; stroke-width: 2.2; }
+.ds-mini-level span { opacity: .85; font-weight: 700; } .ds-mini-level b { font-size: 14px; font-weight: 900; }
+.ds-mini-level.lv-alert::after, .ds-mini-level.lv-severe::after { content: ""; position: absolute; inset: -1px; border-radius: 999px;
+  border: 2px solid var(--lv); animation: ds-pulse 1.8s ease-out infinite; }
+.ds-mini-item { position: relative; }
+.ds-mini-ico { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 2px solid var(--lv); background: var(--lv-soft); color: var(--lv-text); transition: transform .12s; }
+.ds-mini-ico .ico { width: 16px; height: 16px; stroke-width: 2.1; }
+.ds-mini-item:hover .ds-mini-ico, .ds-mini-ico:focus-visible { transform: scale(1.12); background: var(--lv); color: var(--lv-ink); outline: none; }
+/* 펼침 상자: 아이콘 바로 아래. 위 여백(padding)으로 마우스가 상자로 옮겨 가도 닫히지 않는다 */
+.ds-mini-pop { position: absolute; left: 50%; top: 100%; z-index: 60; width: 240px; padding-top: 8px; transform: translateX(-50%);
+  visibility: hidden; opacity: 0; transition: opacity .12s, visibility .12s; }
+.ds-mini-pop::before { content: ""; position: absolute; inset: 8px 0 0; border-radius: 10px; background: var(--panel);
+  border: 1px solid var(--line); border-top: 4px solid var(--lv); box-shadow: var(--shadow-2); z-index: -1; }
+.ds-mini-item:hover .ds-mini-pop, .ds-mini-item:focus-within .ds-mini-pop { visibility: visible; opacity: 1; }
+.ds-mini-pop > * { margin: 0; padding: 0 12px; }
+.ds-mini-head { display: flex; align-items: center; justify-content: space-between; padding-top: 12px !important; font-size: 13px; color: var(--ink); }
+.ds-mini-val { margin-top: 4px !important; font-size: 22px; font-weight: 900; color: var(--lv-text); font-variant-numeric: tabular-nums; }
+.ds-mini-val small { font-size: 12px; color: var(--muted); font-weight: 700; }
+.ds-mini-where { font-size: 12.5px; color: var(--ink); line-height: 1.45; }
+.ds-mini-pop a { display: block; margin-top: 8px; padding: 8px 12px 10px; border-top: 1px solid var(--line); font-size: 12px; font-weight: 700; }
+.ds-mini-meta { font-size: 11px; color: var(--muted); white-space: nowrap; }
 
 /* 다크 테마: 옅은 단계 바탕을 어둡게, 진한 단계 색은 그대로 */
 [data-theme="dark"] .lv-normal    { --lv-soft: #14281d; --lv-text: #7fd3a1; }
@@ -1086,7 +1122,7 @@ body.dash-modal { overflow: hidden; }
 @media (max-width: 1000px) {
   .ds-status { grid-template-columns: auto 1fr; } .ds-gauge-wrap { grid-column: 1 / -1; justify-items: start; }
   .ds-main, .ds-details { grid-template-columns: 1fr; } .ds-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ds-banner { grid-template-columns: auto 1fr; } .ds-banner-level { grid-column: 2; border: 0; padding: 0; } .ds-banner-text, .ds-banner-meta { grid-column: 1 / -1; justify-items: start; }
+  .ds-mini { flex-wrap: wrap; margin-left: 0; } .ds-mini-pop { left: 0; transform: none; }
 }
 @media (max-width: 640px) {
   .ds-status { grid-template-columns: 1fr; gap: 12px; padding: 16px 16px 16px 30px; }
@@ -1095,7 +1131,6 @@ body.dash-modal { overflow: hidden; }
   .ds-gauge { width: 100%; } .ds-gauge li { flex: 1; min-width: 0; }
   .ds-tiles { grid-template-columns: 1fr 1fr; }
   .ds-bars li, .ds-bars-mark li { grid-template-columns: 5.5em 1fr auto auto; }
-  .ds-banner-text > b { white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; scroll-behavior: auto !important; }
