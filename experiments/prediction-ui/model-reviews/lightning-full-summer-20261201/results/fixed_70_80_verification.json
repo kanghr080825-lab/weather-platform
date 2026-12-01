@@ -1,0 +1,7 @@
+{
+  "eight_confusion_matrices_replayed": true,
+  "actual_checkpoint_cpu_inference_verified": true,
+  "cpu_gpu_max_probability_difference": 5.21540641784668e-08,
+  "thresholds_fixed_by_user": true,
+  "model_selected_using_validation_not_test": true
+}
