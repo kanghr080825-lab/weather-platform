@@ -8,12 +8,20 @@
     <div class="frame-bar"><button class="btn" id="playBtn">▶</button>
       <input type="range" id="frameSlider" min="0" max="{{ frames|length|add:'-1' }}" value="{{ frames|length|add:'-1' }}">
       <b id="frameTime"></b></div>
-    <div class="frame-box">{% for f in frames %}<img src="{{ f.image.url }}" data-time="{{ f.valid_time|date:'m-d H:i' }} KST" alt="{{ f }}" class="frame {{ kind.value }}{% if forloop.last %} on{% endif %}">{% endfor %}</div>
+    <div class="frame-box">{% for f in frames %}<img src="{{ f.image.url }}" data-id="{{ f.pk }}" data-time="{{ f.valid_time|date:'m-d H:i' }} KST" alt="{{ f }}" class="frame {{ kind.value }}{% if forloop.last %} on{% endif %}">{% endfor %}</div>
   </div>
+  {% if kind.value == "satellite" %}
+  {# 위성영상 분석 보고서: 보이는 영상과 같은 시각의 히마와리 적외 영상으로 계산 (imagery/sat_report.py, static/js/satreport.js) #}
+  <div class="card sat-report" id="satReport" data-url="{% url 'imagery:sat_report' %}">
+    <header class="dcard-head"><h3>위성영상 분석 보고서</h3><span class="badge unreviewed">자동 분석 · 예보관 검토 전</span></header>
+    <div id="satReportBody" aria-live="polite"><p class="muted">영상을 분석하고 있습니다…</p></div>
+    {% if current.caption %}<details class="sr-caption"><summary>등록된 영상 캡션</summary><p>{{ current.caption }}</p></details>{% endif %}
+  </div>
+  {% else %}
   <div class="card">
     <header class="dcard-head"><h3>AI 분석 캡션 <small class="muted">(색인되어 대화 검색에 사용)</small></h3></header>
     {% if current.caption %}<p>{{ current.caption }}</p>
-    {% else %}<p><span class="badge unreviewed">예시(합성)</span> 서해상에서 구름대가 동쪽으로 이동하며 중부 지방에 중·상층운이 늘고 있습니다. 남부 지방과 동해안은 대체로 맑고, 산악 지역에 국지 구름이 보입니다. (자동 캡션 생성 전 시연 문장)</p>{% endif %}
+    {% else %}<p><span class="badge unreviewed">예시(합성)</span> 서해상에서 강수 에코가 동쪽으로 이동하며 중부 지방에 약한 비가 이어지고 있습니다. 남부 지방은 대체로 에코가 약합니다. (자동 캡션 생성 전 시연 문장)</p>{% endif %}
     {% if detections %}
     <h3>자동 탐지 (FR-10)</h3>
     <table class="grid-table small"><tr><th>유형</th><th>최대(dBZ)</th><th>위치</th><th>면적</th><th>이동</th></tr>
@@ -22,7 +30,9 @@
     <p class="muted small">탐지 모델: {{ detections.0.model_name }} (운영 시 객체탐지 모델로 교체)</p>
     {% endif %}
   </div>
+  {% endif %}
 </div>
 {% else %}<p class="muted">영상 없음</p>{% endif %}
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/viewer.js' %}"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/viewer.js' %}?v=20261202a"></script>
+{% if kind.value == "satellite" %}<script src="{% static 'js/satreport.js' %}?v=20261202a"></script>{% endif %}{% endblock %}

@@ -533,6 +533,32 @@ body { --land: #f6f3ea; --land-hover: #efe9d8; --land-far: #e8e4da; --land-line:
 .live-src { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
 .fc-pop { color: var(--muted); font-size: var(--fs-xs); }
 
+/* ── 위성영상 분석 보고서 (static/js/satreport.js) ── */
+.sat-report { font-size: 14.5px; line-height: 1.7; }
+.sat-report h4 { margin: 16px 0 6px; font-size: 15px; font-weight: 800; color: var(--wordmark); }
+.sat-report #satReportBody { transition: opacity .15s; } .sat-report .sr-loading { opacity: .45; }
+.sr-when { margin: 0 0 10px; color: var(--muted); font-size: 13.5px; }
+.sr-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sr-kpis div { padding: 8px 10px; border-radius: 8px; background: var(--chip-bg); text-align: center; }
+.sr-kpis small { display: block; font-size: 12px; color: var(--muted); }
+.sr-kpis b { display: block; font-size: 20px; line-height: 1.3; }
+.sr-kpis span { font-size: 12px; color: var(--muted); }
+.sr-summary { margin: 0; }
+.sr-sub { margin: 8px 0 4px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.sr-table { margin-bottom: 6px; font-size: 13px; } .sr-table td:first-child { text-align: left; white-space: nowrap; }
+.sr-up { color: #d0453c; font-weight: 700; } .sr-down { color: #2f6fe0; font-weight: 700; }
+.sr-cat { display: inline-block; padding: 0 7px; border-radius: 9px; font-size: 11.5px; font-weight: 800; }
+.sr-clear { background: #dff1ff; color: #145a8c; } .sr-partly { background: #e6f2e6; color: #2e6a2e; }
+.sr-mostly { background: #eceff3; color: #4a5566; } .sr-overcast { background: #d9dee6; color: #2c3644; }
+.sr-deep { background: #fde3c4; color: #8a4b00; }
+[data-theme="dark"] .sr-clear { background: #12385a; color: #9fd0ff; } [data-theme="dark"] .sr-partly { background: #1d3d24; color: #a6e3a6; }
+[data-theme="dark"] .sr-mostly { background: #263652; color: #c3cee0; } [data-theme="dark"] .sr-overcast { background: #33415c; color: #e1e7f0; }
+[data-theme="dark"] .sr-deep { background: #5a3d0e; color: #ffd28a; }
+.sr-notes { margin: 0; padding-left: 1.3em; } .sr-notes li + li { margin-top: 4px; }
+.sr-src { margin: 14px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.sr-caption { margin-top: 12px; font-size: 13px; } .sr-caption summary { cursor: pointer; color: var(--muted); }
+@media (max-width: 700px) { .sr-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* ── 기상GPT 대화형 화면 (static/js/gpt.js) ── */
 .gpt { width: min(100%, 860px); margin: 0 auto; display: flex; flex-direction: column; min-height: calc(100vh - var(--mast-h) - 150px); }
 .gpt-thread { flex: 1; display: flex; flex-direction: column; gap: 26px; padding: 6px 0 24px; }
