@@ -2,6 +2,7 @@
 # GitHub schedules run only when this workflow exists on the default branch.
 # The hourly worker uses the deployed main source.
 name: Hourly weather plan1 collection and learning
+run-name: Weather prediction ${{ inputs.request_id || github.run_number }}
 on:
   push:
     paths:
@@ -17,6 +18,14 @@ on:
         type: choice
         options: [predict, retrain]
         default: predict
+      request_id:
+        description: Optional request identifier supplied by the website
+        type: string
+        required: false
+      requested_at:
+        description: Optional UTC request time supplied by the website
+        type: string
+        required: false
 permissions:
   contents: read
   actions: write
@@ -45,6 +54,8 @@ jobs:
           KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           WEATHER_TRIGGER: hourly
+          WEATHER_REQUEST_ID: ${{ inputs.request_id || '' }}
+          WEATHER_REQUESTED_AT: ${{ inputs.requested_at || '' }}
           WEATHER_ACTION: ${{ github.event.schedule == '0 18 * * *' && 'retrain' || inputs.action || 'predict' }}
           OMP_NUM_THREADS: '2'
           OPENBLAS_NUM_THREADS: '2'
@@ -69,6 +80,8 @@ jobs:
           KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           WEATHER_TRIGGER: hourly
+          WEATHER_REQUEST_ID: ${{ inputs.request_id || '' }}
+          WEATHER_REQUESTED_AT: ${{ inputs.requested_at || '' }}
           WEATHER_ACTION: ${{ github.event.schedule == '0 18 * * *' && 'retrain' || inputs.action || 'predict' }}
           OMP_NUM_THREADS: '2'
           OPENBLAS_NUM_THREADS: '2'

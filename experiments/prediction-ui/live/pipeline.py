@@ -157,7 +157,15 @@ def execute(request, store=None, out=None):
 
 def main():
     path = pathlib.Path(os.environ.get('WEATHER_REQUEST_FILE', str(HERE/'request.json')))
-    if path.exists() and os.environ.get('WEATHER_TRIGGER') != 'hourly':
+    dispatched_id = os.environ.get('WEATHER_REQUEST_ID', '')
+    if dispatched_id:
+        if len(dispatched_id) != 32 or any(c not in '0123456789abcdef' for c in dispatched_id):
+            raise ValueError('Invalid dispatched request ID')
+        stamp = os.environ['WEATHER_REQUESTED_AT']
+        if dt.datetime.fromisoformat(stamp).tzinfo is None:
+            raise ValueError('Dispatched request timestamp requires timezone')
+        request = {'id': dispatched_id, 'requested_at': stamp, 'action': 'predict', 'trigger': 'manual'}
+    elif path.exists() and os.environ.get('WEATHER_TRIGGER') != 'hourly':
         request = json.loads(path.read_text())
     else:
         request = {'id': uuid.uuid4().hex, 'requested_at': dt.datetime.now(dt.timezone.utc).isoformat(), 'action': 'predict', 'trigger': 'hourly'}
