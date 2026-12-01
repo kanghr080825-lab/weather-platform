@@ -6,6 +6,7 @@
 import logging
 import time
 from datetime import timedelta
+from http.client import HTTPException
 
 from django.urls import reverse
 from django.utils import timezone
@@ -15,7 +16,7 @@ from knowledge import rag
 
 from ..llm import GroundingError, TemplateBackend, get_backend
 from .parser import parse
-from .pdf import answer_pdf, split_question
+from .pdf import answer_pdf, answer_pdf_stream, split_question
 from .specialists import AGENTS, AgentResult
 
 log = logging.getLogger("platform")
@@ -61,6 +62,11 @@ def grade_confidence(results):
 
 
 def answer(text, user):
+    _, result = next(answer_events(text, user, stream_pdf=False))
+    return result
+
+
+def answer_events(text, user, *, stream_pdf=True):
     t0 = time.monotonic()
     profile = get_profile(user)
     ctx = {"user": user, "clearance": profile.clearance, "role": profile.role}
@@ -109,10 +115,12 @@ def answer(text, user):
     if pdf_question:
         started = time.monotonic()
         try:
-            pdf_text, pdf_result = answer_pdf(
-                pdf_question, profile.clearance, sum(len(result.evidence) for result in results),
-            )
-        except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:
+            offset = sum(len(result.evidence) for result in results)
+            if stream_pdf:
+                pdf_text, pdf_result = yield from answer_pdf_stream(pdf_question, profile.clearance, offset)
+            else:
+                pdf_text, pdf_result = answer_pdf(pdf_question, profile.clearance, offset)
+        except (OSError, HTTPException, ValueError, KeyError, IndexError, TypeError) as exc:
             log.warning("PDF answer failed: %s", type(exc).__name__)
             pdf_text = ""
             pdf_result = AgentResult("PDF 근거 검색", missing=["PDF 답변을 불러오지 못했습니다."])
@@ -141,7 +149,7 @@ def answer(text, user):
         overlay = next((r.links["map_overlay"] for r in results if "map_overlay" in r.links), "")
         map_link = reverse("core:home") + f"?station={pq.stations[0].code}&hour={hour}" + (
             f"&mission={pq.mission.pk}" if pq.mission else "") + (f"&overlay={overlay}" if overlay else "")
-    return {
+    yield "result", {
         "content": content,
         "intents": pq.intents,
         "evidence": [e for r in results for e in r.evidence],

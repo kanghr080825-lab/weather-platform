@@ -68,9 +68,12 @@
     log.appendChild(wait);
     btn.disabled = true;
     try {
-      const r = await fetch(URLS.ask, {method: "POST", headers: {"Content-Type": "application/json", "X-CSRFToken": csrf},
+      const headers = {"Content-Type": "application/json", "X-CSRFToken": csrf};
+      if (knowledgeResult) headers.Accept = "application/x-ndjson";
+      const r = await fetch(URLS.ask, {method: "POST", headers,
         body: JSON.stringify({question: q})});
-      const data = await r.json();
+      const data = r.ok && r.headers.get("Content-Type")?.includes("application/x-ndjson")
+        ? await readAnswer(r.body, wait) : await r.json();
       wait.remove();
       if (!r.ok) throw new Error(data.error || r.statusText);
       bubble(data);
@@ -79,6 +82,37 @@
       bubble({role: "assistant", content: "오류: " + e.message, confidence: "low", backend: "error", evidence: [], trace: []});
     } finally {
       btn.disabled = false;
+    }
+  }
+
+  async function readAnswer(body, wait) {
+    const reader = body.getReader();
+    const decoder = new TextDecoder();
+    let pending = "";
+    let preview = "";
+    try {
+      while (true) {
+        const {value, done} = await reader.read();
+        if (done) break;
+        pending += decoder.decode(value, {stream: true});
+        const lines = pending.split("\n");
+        pending = lines.pop();
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const {event, data} = JSON.parse(line);
+          if (event === "result") return data;
+          if (event === "delta") {
+            preview += data;
+            wait.classList.remove("waiting");
+            wait.classList.add("msg-body", "pre");
+            wait.textContent = preview;
+            log.scrollTop = log.scrollHeight;
+          }
+        }
+      }
+      throw new Error("답변 연결이 완료 전에 끊겼습니다. 다시 질문해 주세요.");
+    } finally {
+      reader.releaseLock();
     }
   }
 

@@ -37,21 +37,43 @@ class Gateway(BaseHTTPRequestHandler):
         except (ValueError, OSError):
             self.send_error(400)
             return
+        stream = self.path == "/api/chat" and payload.get("stream") is True
         if self.path == "/api/chat":
+            options = payload.get("options")
+            limit = options.get("num_predict") if isinstance(options, dict) else None
+            if type(limit) is not int or not 1 <= limit <= 256:
+                limit = 256
             payload = {"model": MODELS[self.path], "messages": payload.get("messages"),
-                       "stream": False, "options": {"num_predict": 256}}
+                       "stream": stream, "options": {"num_predict": limit}}
         else:
             payload = {"model": MODELS[self.path], "input": payload.get("input")}
         request = Request("http://127.0.0.1:11434" + self.path,
                           data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
+        response_started = False
         try:
             with urlopen(request, timeout=55) as upstream:
+                if stream:
+                    first_line = upstream.readline()
+                    if not first_line:
+                        self.send_error(502)
+                        return
+                    self.close_connection = True
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/x-ndjson")
+                    self.send_header("Connection", "close")
+                    response_started = True
+                    self.end_headers()
+                    self.wfile.write(first_line)
+                    for line in upstream:
+                        self.wfile.write(line)
+                    return
                 body = upstream.read()
         except HTTPError as error:
             self.send_error(400 if 400 <= error.code < 500 else 502)
             return
         except OSError:
-            self.send_error(502)
+            if not response_started:
+                self.send_error(502)
             return
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
