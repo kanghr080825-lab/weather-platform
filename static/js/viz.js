@@ -19,6 +19,7 @@
     slot.querySelector(".viz-ai").href = t.dataset.ai;
     slot.querySelector(".viz-more").href = t.dataset.more;
     slot.classList.toggle("is-map", t.content.querySelector(".vmap-host") !== null);
+    window.dispatchEvent(new Event('weather-viz-change'));
   }
   slots.forEach(s => show(s, load(s) || s.dataset.default));
 
