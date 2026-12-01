@@ -164,7 +164,9 @@ PLATFORM = {
     # 관측자료 최신성 기준(분) - 신뢰도 등급 산정
     "OBS_FRESH_MINUTES": 90,
     # 지도 범위 (경도 W,E / 위도 S,N)
-    "MAP_BBOX": (124.4, 32.9, 130.9, 38.9),  # 남한 중심 (서, 남, 동, 북)
+    "MAP_BBOX": (124.0, 32.9, 131.2, 43.1),  # 한반도 전체(북한 포함) (서, 남, 동, 북)
+    # 인터넷 실시간 기상(METAR·Open-Meteo·RainViewer·NASA GIBS) 조회. 국방망(폐쇄망)에서는 LIVE_WEATHER=0 으로 끈다
+    "LIVE_WEATHER": os.environ.get("LIVE_WEATHER", "1") != "0",
     # 폐쇄망 내부 타일 서버 주소 (비어 있으면 개략 해안선만 표출)
     "MAP_TILE_URL": os.environ.get("MAP_TILE_URL", ""),
 }

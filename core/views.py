@@ -33,7 +33,12 @@ def home(request):
         "init": {k: request.GET.get(k, "") for k in ("station", "hour", "mission", "overlay")},
         "dash": dashboard.build(request.GET.get("base"), profile, request.GET.get("region", "south")),
         "provinces_url": static("data/kostat_provinces_2013.json"),
+        "north_url": static("data/ne_korea_north.json"),  # 북한 도 경계·주변국 땅·휴전선 (Natural Earth)
     })
+
+
+# 상황판 지도 지점: 공군 비행장 + 북한 GTS 관측지점 (민간공항·기상청 지점은 지도에서 뺀다)
+MAP_BRANCHES = (Branch.AF, Branch.GTS)
 
 
 def _values_at(station, when, latest_obs):
@@ -57,7 +62,7 @@ def api_map(request):
     hour = max(0, min(int(request.GET.get("hour") or 0), 48))
     mission = _mission(request)
     when = timezone.now() + timedelta(hours=hour)
-    stations = list(Station.objects.exclude(branch=Branch.GTS))  # 상황판 지도는 남한 지점
+    stations = list(Station.objects.filter(branch__in=MAP_BRANCHES))
     latest = latest_observations(stations)
     out = []
     for s in stations:
@@ -69,7 +74,7 @@ def api_map(request):
             grade, reasons = res.grade, res.reasons
         out.append({
             "code": s.code, "name": s.name, "icao": s.icao, "lat": s.lat, "lon": s.lon, "branch": s.branch,
-            "airbase": s.is_airbase, "values": values, "source": src, "grade": grade,
+            "airbase": s.is_airbase, "gts": s.branch == Branch.GTS, "values": values, "source": src, "grade": grade,
             "grade_label": impact.LABEL[grade], "reasons": reasons,
             "vtemp": dashboard.virtual_temp(s, when),  # 지도 라벨용 가상 기온
         })
@@ -79,6 +84,24 @@ def api_map(request):
                          "stations": out, "warnings": warns})
 
 
+def api_live(request):
+    """지도에서 고른 지점의 인터넷 관측(METAR) + 3일 예보(Open-Meteo). ?code=지점코드"""
+    from . import live_weather
+
+    station = Station.objects.filter(code=request.GET.get("code", ""), branch__in=MAP_BRANCHES).first()
+    if station is None:
+        return JsonResponse({"error": "지점 없음"}, status=404)
+    af_icaos = [i for i in Station.objects.filter(branch=Branch.AF).values_list("icao", flat=True) if i]
+    return JsonResponse(live_weather.station_live(station, af_icaos))
+
+
+def api_overlays(request):
+    """지도에 겹칠 인터넷 레이더(RainViewer)·위성(NASA GIBS Himawari) 영상 정보."""
+    from . import live_weather
+
+    return JsonResponse(live_weather.overlays(list(settings.PLATFORM["MAP_BBOX"])))
+
+
 def api_aoi(request):
     """관심지역(AOI) 요약: bbox=W,S,E,N 안의 지점 실황·작전영향 (설계서 7.2)."""
     try:
@@ -86,7 +109,7 @@ def api_aoi(request):
     except (KeyError, ValueError):
         return JsonResponse({"error": "bbox=W,S,E,N 형식"}, status=400)
     mission = _mission(request)
-    stations = list(Station.objects.exclude(branch=Branch.GTS).filter(
+    stations = list(Station.objects.filter(branch__in=MAP_BRANCHES).filter(
         lon__gte=min(w, e), lon__lte=max(w, e), lat__gte=min(s, n), lat__lte=max(s, n)))
     latest = latest_observations(stations)
     now = timezone.now()
@@ -133,4 +156,10 @@ def planned(request, slug):
     if slug not in PLANNED:
         raise Http404
     title, group, desc, related = PLANNED[slug]
+    # 항공기상관측 · 재난/안전 실황: 데이터원 연계 전까지 예시(합성) 자료로 화면을 채운다 (core/demo_pages.py)
+    if slug in ("air-obs", "disaster-safety"):
+        from . import demo_pages
+        ctx = demo_pages.context(slug)
+        ctx.update({"title": title, "group": group})
+        return render(request, "core/demo_%s.html" % slug.replace("-", "_"), ctx)
     return render(request, "core/planned.html", {"title": title, "group": group, "desc": desc, "related": related})

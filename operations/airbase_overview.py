@@ -54,7 +54,7 @@ def table_rows(bases):
             "wind": f"{b['wind_deg']:03d}° {b['wind_ms']:.1f} m/s", "crosswind": b["crosswind_kt"],
             "visibility": f"{b['visibility_km']:.1f} km",
             "ceiling": "없음" if b["ceiling_ft"] is None else f"{b['ceiling_ft']:,} ft",
-            "hazards": b["hazards"] if b["hazards"] not in NO_HAZARD else "-",
+            "hazards": b["hazards"] if b["hazards"] not in NO_HAZARD else "없음",
             "p6_nofly": b["p6_nofly"], "p6_ts": b["p6_ts"],
         })
     return rows

@@ -12,7 +12,7 @@
       <tr><th>풍향/풍속</th><td>{{ ob.wind_dir|default_if_none:"VRB" }}° / {{ ob.wind_speed_kt }} kt{% if ob.gust_kt %} (G{{ ob.gust_kt }}){% endif %}</td></tr>
       <tr><th>시정(MOR)</th><td>{{ ob.visibility_m|floatformat:0 }} m</td></tr>
       <tr><th>운고</th><td>{{ ob.ceiling_ft|floatformat:0 }} ft ({{ ob.clouds }})</td></tr>
-      <tr><th>현천</th><td>{{ ob.weather|default:"-" }}</td></tr>
+      <tr><th>현천</th><td>{{ ob.weather|default:"없음 (NSW)" }}</td></tr>
       <tr><th>기온/노점</th><td>{{ ob.temperature_c }} ℃ / {{ ob.dewpoint_c }} ℃</td></tr>
       <tr><th>습도</th><td>{{ ob.humidity|floatformat:0 }} %</td></tr>
       <tr><th>QNH</th><td>{{ ob.qnh_inhg }} inHg</td></tr>

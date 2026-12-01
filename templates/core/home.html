@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load static %}
-{% block heading %}관측 상황판{% endblock %}
+{% block heading %}기상실황 모니터링{% endblock %}
 {% block sub %}{% endblock %}
 {% block content %}
 {% url 'assistant:chat' as chat_url %}
@@ -20,19 +20,26 @@
       <label><span>임무</span>
         <select id="mission" aria-label="임무">{% for m in missions %}<option value="{{ m.pk }}">{{ m.name }}</option>{% endfor %}</select>
       </label>
+      <span class="map-hint">스크롤: 확대·축소 · 드래그: 이동 · Shift+드래그: 영역 분석</span>
     </div>
     <div class="map-box">
       <svg id="map" role="img" aria-label="기상 지도"></svg>
+      <div class="map-zoom" role="group" aria-label="지도 확대·축소">
+        <button type="button" id="zoomIn" aria-label="확대">+</button>
+        <button type="button" id="zoomOut" aria-label="축소">−</button>
+        <button type="button" id="zoomReset" class="txt">전체보기</button>
+      </div>
       <div class="map-layers" aria-label="레이어 중첩">
-        <label><input type="checkbox" id="ovSat" {% if not satellite %}disabled{% endif %}> 위성{% if satellite %} {{ satellite.valid_time|date:"H:i" }}{% endif %}</label>
-        <label><input type="checkbox" id="ovRadar" {% if not radar %}disabled{% endif %}> 레이더{% if radar %} {{ radar.valid_time|date:"H:i" }}{% endif %}</label>
+        {# 위성·레이더: 인터넷 최신 영상(NASA GIBS 히마와리 적외 · RainViewer). 조회가 안 되면 서버의 시연 영상 #}
+        <label><input type="checkbox" id="ovSat" disabled> 위성 <small id="ovSatTime">조회 중</small></label>
+        <label><input type="checkbox" id="ovRadar" disabled> 레이더 <small id="ovRadarTime">조회 중</small></label>
         <label><input type="checkbox" id="ovStations" checked> 지점</label>
         <label><input type="checkbox" id="ovTemp" checked> 기온 라벨</label>
       </div>
-      <div class="map-src">지도: 통계청 행정구역 경계(2013) · 기온 라벨은 가상 데이터</div>
+      <div class="map-src">경계: 남한 통계청(2013) · 북한 Natural Earth<br>기온 라벨은 가상 데이터</div>
       <div class="legend">
         <span class="dot g-GO"></span>가 <span class="dot g-LIMITED"></span>제한 <span class="dot g-NOGO"></span>불가
-        <span class="dot g-UNKNOWN"></span>판단불가 <span class="dot g-OBS"></span>관측소
+        <span class="dot g-UNKNOWN"></span>판단불가 <span class="dot g-GTS"></span>북한
       </div>
     </div>
     <div id="stationPanel" class="map-info"><p class="muted small">지도에서 지점을 클릭하면 상세 정보가 표시됩니다.</p></div>
@@ -45,14 +52,16 @@
 
   {# ── 관측·예보 (대표 기지) ── #}
   {% with of=dash.obs_fc %}
-  <section class="dcard obsfc" data-href="{% url 'observations:base_detail' dash.base.code %}" title="클릭하면 {{ dash.base.name }} 관측·예보 상세">
-    <header class="dcard-head"><h3>관측·예보</h3>
+  {# 지도에서 지점을 누르면 live.js 가 이 카드에 그 지점의 인터넷 관측(METAR)·3일 예보(Open-Meteo)를 채운다 #}
+  <section class="dcard obsfc" id="obsCard" data-code="{{ dash.base.code }}" data-detail="{% url 'observations:base_detail' 'CODE' %}"
+    data-href="{% url 'observations:base_detail' dash.base.code %}" title="클릭하면 {{ dash.base.name }} 관측·예보 상세">
+    <header class="dcard-head"><h3>관측·예보</h3><span class="tag live-tag" id="obsSrc" hidden></span>
       <a class="ai" href="{{ chat_url }}?q={{ dash.base.name|add:' 지금 관측과 내일까지 예보 요약해줘'|urlencode }}">AI 해석</a>
       <a class="more" href="{% url 'observations:base_detail' dash.base.code %}">More</a></header>
     <div class="obs-pick">
       <nav class="region-tabs" aria-label="지역">
         <a href="?region=south" class="{% if dash.region == 'south' %}on{% endif %}">남한</a>
-        <a href="?region=north" class="{% if dash.region == 'north' %}on{% endif %}" title="북한 GTS(세계기상통신망) 지상관측 지점">북한 GTS</a>
+        <a href="?region=north" class="{% if dash.region == 'north' %}on{% endif %}" title="북한 지상관측 지점 (세계기상통신망 GTS)">북한</a>
       </nav>
       <form method="get" class="base-pick"><input type="hidden" name="region" value="{{ dash.region }}">
         <select name="base" onchange="this.form.submit()" aria-label="지점 선택">
@@ -63,12 +72,13 @@
         {% endif %}
       </select></form>
     </div>
+    <div class="obs-live" id="obsLive">
     {% if of.obs %}
     <div class="obs-now">
       <span class="sky-ico" aria-hidden="true">{{ of.obs.icon }}</span>
       <div><b class="obs-temp">{{ of.obs.temp|default_if_none:"-" }}<small>℃</small></b><span class="obs-sky">{{ of.obs.sky }}</span></div>
     </div>
-    <p class="obs-meta">관측 {{ of.obs.time|date:"m.d H:i" }} · {% if dash.region == 'north' %}WMO {{ dash.base.code|slice:"4:" }} · SYNOP(GTS){% else %}{{ dash.base.icao|default:dash.base.code }}{% endif %}</p>
+    <p class="obs-meta">관측 {{ of.obs.time|date:"m.d H:i" }} · {% if dash.region == 'north' %}WMO {{ dash.base.code|slice:"4:" }} · SYNOP{% else %}{{ dash.base.icao|default:dash.base.code }}{% endif %}</p>
     <div class="obs-grid">
       <div><small>바람</small><b>{{ of.obs.wind }}</b></div>
       <div><small>시정</small><b>{% if of.obs.vis is not None %}{% if of.obs.vis >= 10000 %}10km+{% else %}{{ of.obs.vis|floatformat:0 }}m{% endif %}{% else %}-{% endif %}</b></div>
@@ -87,6 +97,7 @@
         <div class="fc-pop">강수 {{ d.pop }}%</div>
       </div>
       {% empty %}<p class="muted small">예보 자료 없음</p>{% endfor %}
+    </div>
     </div>
   </section>
   {% endwith %}
@@ -144,9 +155,11 @@
   "satellite": {% if satellite %}{"url": "{{ satellite.image.url }}", "bbox": [{{ satellite.west }}, {{ satellite.south }}, {{ satellite.east }}, {{ satellite.north }}], "time": "{{ satellite.valid_time|date:'H:i' }}"}{% else %}null{% endif %}
 }</script>
 {% endblock %}
+{% block footer_notice %}<footer class="foot">관측·예보 카드의 관측(METAR)·3일 예보(Open-Meteo)와 지도의 위성(NASA GIBS 히마와리)·레이더(RainViewer) 영상은 인터넷 공개 자료입니다. 그 밖의 수치(작전영향 판정, 기온 라벨, 차트 등)는 합성 시연 데이터입니다. 국방망(폐쇄망)에서는 LIVE_WEATHER=0 으로 인터넷 조회를 끕니다.</footer>{% endblock %}
 {% block scripts %}
-<script>window.URLS = {provinces: "{{ provinces_url }}", map: "{% url 'core:api_map' %}", aoi: "{% url 'core:api_aoi' %}", chat: "{% url 'assistant:chat' %}", station: "{% url 'observations:station' 'CODE' %}"};</script>
-<script src="{% static 'js/map.js' %}?v=20261130b"></script>
+<script>window.URLS = {provinces: "{{ provinces_url }}", north: "{{ north_url }}", overlays: "{% url 'core:api_overlays' %}", live: "{% url 'core:api_live' %}", map: "{% url 'core:api_map' %}", aoi: "{% url 'core:api_aoi' %}", chat: "{% url 'assistant:chat' %}", station: "{% url 'observations:station' 'CODE' %}"};</script>
+<script src="{% static 'js/map.js' %}?v=20261202a"></script>
 <script src="{% static 'js/viz.js' %}?v=20261130b"></script>
-<script src="{% static 'js/dash.js' %}?v=20261130b"></script>
+<script src="{% static 'js/dash.js' %}?v=20261201c"></script>
+<script src="{% static 'js/live.js' %}?v=20261201c"></script>
 {% endblock %}

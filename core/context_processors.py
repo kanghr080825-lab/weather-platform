@@ -13,7 +13,7 @@ MODES = {
     "general": {
         "label": "기상 플랫폼",
         "menu": [
-            ("종합기상상황판", "dashboard", [("종합기상상황판", "core:home", ())]),
+            ("기상실황 모니터링", "dashboard", [("기상실황 모니터링", "core:home", ())]),
             ("기상관측실황", "satellite", [("항공기상관측", "core:planned", ("air-obs",)),
                                     ("위성/레이다", "imagery:satellite", ()),
                                     ("AMOS", "observations:amos", ())]),
@@ -29,7 +29,7 @@ MODES = {
                                ("다중지점통계", "climate:multi", ()),
                                ("기후분석", "climate:airbase", ())]),
             ("AI 기상비서", "ai", [("브리핑도우미", "briefing:list", ()),
-                                ("기상지식", "knowledge:search", ())]),
+                                ("기상GPT", "knowledge:search", ())]),
         ],
     },
 }
