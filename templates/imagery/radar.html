@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load static %}
+{% block heading %}레이다{% endblock %}
+{% block sub %}RainViewer 합성 레이더 · 최근 2시간 · 10분 간격{% endblock %}
+{% block content %}
+{# 인터넷 합성 레이더(RainViewer) 영상을 지도에 겹치고, 오른쪽에 레이다영상 분석 보고서 (imagery/radar_live.py, static/js/radar.js) #}
+<div class="viewer">
+  <div class="card radar-card">
+    <div class="frame-bar"><button class="btn" id="radarPlay" type="button">▶</button>
+      <input type="range" id="radarSlider" min="0" max="{{ frames|length|add:'-1' }}" value="{{ frames|length|add:'-1' }}" aria-label="레이더 영상 시각">
+      <b id="radarTime"></b></div>
+    <div class="radar-box">
+      <svg id="radarMap" role="img" aria-label="레이더 영상 지도"></svg>
+      <div class="radar-legend" aria-label="반사도 범례">
+        <span><i style="background:#cec087"></i>10</span><span><i style="background:#00a3e0"></i>20</span>
+        <span><i style="background:#00ad42"></i>31</span><span><i style="background:#ffee00"></i>40</span>
+        <span><i style="background:#f23600"></i>46</span><span><i style="background:#c10000"></i>50+</span><b>dBZ</b>
+      </div>
+    </div>
+    <p class="radar-src">레이더: RainViewer 합성 레이더 · 경계: 남한 통계청(2013) · 북한 Natural Earth · 북한 북동부·동해 북부는 관측 범위 밖</p>
+  </div>
+  <div class="card sat-report" id="radarReport" data-url="{% url 'imagery:radar_report' %}">
+    <header class="dcard-head"><h3>레이다영상 분석 보고서</h3><span class="badge unreviewed">자동 분석 · 예보관 검토 전</span></header>
+    <div id="radarReportBody" aria-live="polite"><p class="muted">레이더 영상을 분석하고 있습니다…</p></div>
+  </div>
+</div>
+{{ frames|json_script:"radarFrames" }}
+{{ bbox|json_script:"radarBbox" }}
+{% endblock %}
+{% block scripts %}
+<script>window.RADAR_URLS = {provinces: "{{ provinces_url }}", north: "{{ north_url }}"};</script>
+<script src="{% static 'js/radar.js' %}?v=20261202b"></script>
+{% endblock %}

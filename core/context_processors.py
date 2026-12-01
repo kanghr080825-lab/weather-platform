@@ -15,7 +15,8 @@ MODES = {
         "menu": [
             ("기상실황 모니터링", "dashboard", [("기상실황 모니터링", "core:home", ())]),
             ("기상관측실황", "satellite", [("항공기상관측", "core:planned", ("air-obs",)),
-                                    ("위성/레이다", "imagery:satellite", ()),
+                                    ("위성", "imagery:satellite", ()),
+                                    ("레이다", "imagery:radar", ()),
                                     ("AMOS", "observations:amos", ())]),
             ("작전기상지원", "plane", [("비행작전 기상", "operations:opwx", ()),
                                   ("작전영향평가", "operations:impact", ()),
@@ -39,7 +40,7 @@ MODES = {
 PLANNED = {
     "air-obs": ("항공기상관측", "기상관측실황",
                 "새로 만드는 메뉴입니다. 화면 내용은 정해지는 대로 채웁니다.",
-                ["AMOS", "위성/레이다"]),
+                ["AMOS", "위성", "레이다"]),
     "disaster-safety": ("재난/안전 실황", "작전기상지원",
                         "새로 만드는 메뉴입니다. 화면 내용은 정해지는 대로 채웁니다.",
                         ["비행작전 기상", "작전영향평가"]),
