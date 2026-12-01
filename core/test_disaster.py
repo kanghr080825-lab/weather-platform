@@ -74,3 +74,22 @@ class PageTests(TestCase):
         with mock.patch.object(demo_pages, "disaster_brief", return_value=None):
             html = self.client.get(reverse("core:home")).content.decode()
         self.assertNotIn('class="ds-banner', html)
+
+
+class AirObsTests(TestCase):
+    """항공기상관측: 공군 비행장만, 등록된 공군 비행장 전부."""
+    def setUp(self):
+        from core.models import Branch, Station
+        self.client.force_login(User.objects.create_user("forecaster-a", password="x"))
+        Station.objects.create(code="K-16", icao="RKSM", name="서울", branch=Branch.AF, lat=37.445, lon=127.114)
+        Station.objects.create(code="K-18", icao="RKNN", name="강릉", branch=Branch.AF, lat=37.754, lon=128.944)
+        Station.objects.create(code="GMP", icao="RKSS", name="김포공항", branch=Branch.CIVIL, lat=37.56, lon=126.79)
+
+    def test_only_military_airfields(self):
+        d = demo_pages.air_obs()
+        self.assertEqual(sorted(r["icao"] for r in d["rows"]), ["RKNN", "RKSM"])
+        self.assertEqual(d["airport_count"], 2)
+        html = self.client.get(reverse("core:planned", args=("air-obs",))).content.decode()
+        self.assertIn("RKSM", html)
+        self.assertNotIn("RKSS", html)
+        self.assertNotIn("김포", html)

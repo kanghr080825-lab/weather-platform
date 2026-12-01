@@ -81,12 +81,21 @@ def _synthetic_metar(ap, at):
     }
 
 
+def _military_airfields():
+    """항공기상관측 화면 대상: 플랫폼에 등록된 공군 비행장 전체(지도와 같은 목록, 사용자 요청 2026-12-02).
+    민간공항은 이 화면에서 뺀다. 예측 대상 고정 목록(airports.json)은 그대로 둔다."""
+    from .models import Branch, Station
+
+    return [{"id": "91" + s.code, "icao": s.icao or s.code, "name": s.name, "code": s.code}
+            for s in Station.objects.filter(branch=Branch.AF).order_by("-lat", "lon")]
+
+
 def air_obs():
     at = _hour_now()
-    rows = [_synthetic_metar(ap, at) for ap in _airports()]
+    rows = [{**_synthetic_metar(ap, at), "code": ap["code"]} for ap in _military_airfields()]
     counts = {c: sum(1 for r in rows if r["cat"] == c) for c in CATEGORY_LABEL}
     rng = random.Random(f"pirep-{at:%Y%m%d%H}")
-    pick = rng.sample(rows, k=4)
+    pick = rng.sample(rows, k=min(4, len(rows)))
     pireps = []
     for i, r in enumerate(pick):
         kind = rng.choice(["난류", "착빙", "윈드시어", "뇌우 회피"])
@@ -95,7 +104,7 @@ def air_obs():
         pireps.append({
             "time": at - timedelta(minutes=12 + 17 * i), "near": r["name"], "icao": r["icao"],
             "kind": kind, "level": level, "alt": f"FL{alt:03d}" if alt >= 100 else f"{alt * 100:,}ft",
-            "ac": rng.choice(["KF-16", "F-15K", "C-130", "KA-1", "B737", "A321"]),
+            "ac": rng.choice(["KF-16", "F-15K", "F-35A", "FA-50", "C-130", "KT-1"]),
         })
     return {"obs_time": at, "rows": rows, "counts": counts, "cat_labels": CATEGORY_LABEL,
             "pireps": pireps, "airport_count": len(rows)}

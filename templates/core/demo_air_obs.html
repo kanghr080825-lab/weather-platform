@@ -4,7 +4,7 @@
 {% block sub %}{{ group }} · 관측 {{ obs_time|date:"m-d H:i" }} KST{% endblock %}
 {% block content %}
 <p class="demo-note"><b>예시(합성) 자료</b> 실제 관측이 아닙니다. 데이터원(공항 METAR·SPECI, PIREP) 연계 전까지 화면 구성을 보여 주는 시연값입니다.
-  대상은 고정 목록 {{ airport_count }}곳(민간공항 15 · 군 비행장 6)입니다.</p>
+  대상은 플랫폼에 등록된 공군 비행장 {{ airport_count }}곳입니다(민간공항 제외).</p>
 
 <div class="demo-grid">
   <section class="dcard demo-wide">
@@ -17,13 +17,13 @@
   </section>
 
   <section class="dcard demo-wide">
-    <header class="dcard-head"><h3>공항별 관측</h3><span class="tag">예시(합성) METAR</span></header>
+    <header class="dcard-head"><h3>비행장별 관측</h3><span class="tag">공군 비행장 · 예시(합성) METAR</span></header>
     <div class="table-scroll">
       <table class="grid-table demo-table">
-        <thead><tr><th>구분</th><th>공항</th><th>ICAO</th><th>등급</th><th>바람</th><th>시정</th><th>현천</th><th>구름</th><th>운고</th><th>기온/이슬점</th><th>QNH</th></tr></thead>
+        <thead><tr><th>기지</th><th>비행장</th><th>ICAO</th><th>등급</th><th>바람</th><th>시정</th><th>현천</th><th>구름</th><th>운고</th><th>기온/이슬점</th><th>QNH</th></tr></thead>
         <tbody>
         {% for r in rows %}
-        <tr><td>{{ r.kind }}</td><td class="l"><b>{{ r.name }}</b></td><td>{{ r.icao }}</td>
+        <tr><td>{{ r.code }}</td><td class="l"><b>{{ r.name }}</b></td><td>{{ r.icao }}</td>
           <td><span class="cat-chip cat-{{ r.cat }}">{{ r.cat }}</span></td>
           <td>{{ r.wind }}</td><td>{{ r.vis }}</td><td>{{ r.wx }}</td><td>{{ r.clouds }}</td><td>{{ r.ceiling }}</td>
           <td>{{ r.temp }}° / {{ r.dew }}°</td><td>{{ r.qnh }}</td></tr>
@@ -41,7 +41,7 @@
   <section class="dcard">
     <header class="dcard-head"><h3>조종사 기상보고 (PIREP)</h3><span class="tag">최근 1시간 · 예시(합성)</span></header>
     <table class="grid-table demo-table">
-      <thead><tr><th>시각</th><th>인근 공항</th><th>현상</th><th>강도</th><th>고도</th><th>기종</th></tr></thead>
+      <thead><tr><th>시각</th><th>인근 비행장</th><th>현상</th><th>강도</th><th>고도</th><th>기종</th></tr></thead>
       <tbody>{% for p in pireps %}<tr><td>{{ p.time|date:"H:i" }}</td><td>{{ p.near }}</td><td>{{ p.kind }}</td><td>{{ p.level }}</td><td>{{ p.alt }}</td><td>{{ p.ac }}</td></tr>{% endfor %}</tbody>
     </table>
     <p class="muted small">등급 기준: VFR 시정 8km 초과·운고 3,000ft 초과 · MVFR 시정 5–8km 또는 운고 1,000–3,000ft · IFR 시정 1.6–5km 또는 운고 500–1,000ft · LIFR 그 미만</p>
