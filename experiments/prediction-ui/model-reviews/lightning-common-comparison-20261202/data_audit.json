@@ -1,0 +1,64 @@
+{
+  "version": "common-airports-radar-unet75-ensemble25-v1",
+  "dates": {
+    "train": [
+      "20250605",
+      "20250621",
+      "20250706",
+      "20250717",
+      "20250719",
+      "20250724",
+      "20250725",
+      "20250726",
+      "20250729"
+    ],
+    "validation": [
+      "20250803",
+      "20250813"
+    ],
+    "test": [
+      "20250825",
+      "20250826",
+      "20250831"
+    ]
+  },
+  "counts": {
+    "0": 1974,
+    "1": 462,
+    "2": 861
+  },
+  "horizons": [
+    30,
+    60,
+    120,
+    180
+  ],
+  "radius_km": 50,
+  "origin_interval_minutes": 60,
+  "neural_history_minutes": [
+    -60,
+    -50,
+    -40,
+    -30,
+    -20,
+    -10
+  ],
+  "legacy_radar_minutes": [
+    -10,
+    -20,
+    -40,
+    -70
+  ],
+  "label": "raw lightning within exact airport circles, (t,t+h]",
+  "source_frame_count": 1274,
+  "scope": "all locally available compatible dates; not full 10 summers",
+  "legacy_method": "same three component families and frozen hyperparameters; refitted on shared airport training samples; 120/180min extension candidates",
+  "blend": {
+    "unet": 0.75,
+    "ensemble": 0.25
+  },
+  "thresholds": [
+    0.7,
+    0.8
+  ]
+}
