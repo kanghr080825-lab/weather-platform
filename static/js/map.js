@@ -38,16 +38,19 @@
   }
   const ring = (pts) => pts.map(p => `${px(p[0]).toFixed(1)},${py(p[1]).toFixed(1)}`).join(" ");
 
-  el("rect", {x: 0, y: 0, width: px(E), height: py(S), class: "sea"});
+  // 지도 칸이 한반도보다 넓거나 길면 화면을 칸 모양에 맞춰 넓혀 꽉 채운다(옆에 빈 띠가 생기지 않게).
+  // 그래서 바다·경위도 눈금은 한반도 범위보다 넉넉하게(OUTER) 그린다. 주변국 땅은 ne_korea_north.json 에 넓게 들어 있다.
+  const OUTER = [W - 14, S - 8, E + 14, N + 8];
+  el("rect", {x: px(OUTER[0]), y: py(OUTER[3]), width: px(OUTER[2]) - px(OUTER[0]), height: py(OUTER[1]) - py(OUTER[3]), class: "sea"});
   const gridLayer = el("g", {class: "grid-layer"});
   const lonLabels = [], latLabels = [];   // 확대·이동 때 화면 가장자리로 다시 붙인다
-  for (let lon = Math.ceil(W); lon <= E; lon++) {
-    el("line", {x1: px(lon), y1: 0, x2: px(lon), y2: py(S), class: "grid"}, gridLayer);
+  for (let lon = Math.ceil(OUTER[0]); lon <= OUTER[2]; lon++) {
+    el("line", {x1: px(lon), y1: py(OUTER[3]), x2: px(lon), y2: py(OUTER[1]), class: "grid"}, gridLayer);
     const t = el("text", {x: px(lon) + 3, y: py(S) - 4, class: "grid-label"}, gridLayer);
     t.textContent = `${lon}°E`; t.dataset.x = px(lon); lonLabels.push(t);
   }
-  for (let lat = Math.ceil(S); lat <= N; lat++) {
-    el("line", {x1: 0, y1: py(lat), x2: px(E), y2: py(lat), class: "grid"}, gridLayer);
+  for (let lat = Math.ceil(OUTER[1]); lat <= OUTER[3]; lat++) {
+    el("line", {x1: px(OUTER[0]), y1: py(lat), x2: px(OUTER[2]), y2: py(lat), class: "grid"}, gridLayer);
     const t = el("text", {x: 3, y: py(lat) - 3, class: "grid-label"}, gridLayer);
     t.textContent = `${lat}°N`; t.dataset.y = py(lat); latLabels.push(t);
   }
@@ -214,7 +217,7 @@
       .sort((a, b) => (SUM_ORDER[a.grade] - SUM_ORDER[b.grade]) || a.name.localeCompare(b.name, "ko"));
     const count = {GO: 0, LIMITED: 0, NOGO: 0, UNKNOWN: 0};
     bases.forEach(s => { if (s.grade in count) count[s.grade] += 1; });
-    const names = {GO: "가", LIMITED: "제한", NOGO: "불가", UNKNOWN: "판단불가"};
+    const names = {GO: "가능", LIMITED: "제한", NOGO: "불가", UNKNOWN: "판단불가"};
     const badges = ["NOGO", "LIMITED", "UNKNOWN", "GO"]
       .map(g => `<span class="pill g-${g}">${names[g]} ${count[g]}</span>`).join("");
     const rows = bases.map(s => {
@@ -256,7 +259,19 @@
 
   // ── 확대·이동: viewBox 를 바꾼다. 휠(스크롤) = 커서 위치로 확대·축소, 드래그 = 이동,
   //    더블클릭 = 2배 확대, Shift+드래그 = 영역 분석(AOI), 전체보기 = 처음 범위로 복귀
-  const FULL = {x: 0, y: 0, w: px(E), h: py(S)};
+  const BASE = {x: 0, y: 0, w: px(E), h: py(S)};   // 한반도 전체(MAP_BBOX)
+  // 전체보기 = 한반도 전체가 다 들어가면서 지도 칸 모양(가로:세로)에 꼭 맞는 범위
+  function fitFull() {
+    const r = svg.getBoundingClientRect();
+    const ratio = r.width && r.height ? r.width / r.height : BASE.w / BASE.h;
+    if (ratio > BASE.w / BASE.h) {
+      const w = BASE.h * ratio;
+      return {x: BASE.x - (w - BASE.w) / 2, y: BASE.y, w, h: BASE.h};
+    }
+    const h = BASE.w / ratio;
+    return {x: BASE.x, y: BASE.y - (h - BASE.h) / 2, w: BASE.w, h};
+  }
+  let FULL = fitFull();
   const MAX_ZOOM = 12;
   let view = {...FULL};
   function zoomLevel() { return FULL.w / view.w; }
@@ -272,7 +287,7 @@
   function setView(x, y, w) {
     w = Math.min(FULL.w, Math.max(FULL.w / MAX_ZOOM, w));
     const h = w * FULL.h / FULL.w;
-    view = {x: Math.min(Math.max(x, 0), FULL.w - w), y: Math.min(Math.max(y, 0), FULL.h - h), w, h};
+    view = {x: Math.min(Math.max(x, FULL.x), FULL.x + FULL.w - w), y: Math.min(Math.max(y, FULL.y), FULL.y + FULL.h - h), w, h};
     applyView();
   }
   function zoomAt(cx, cy, k) {            // k > 1 확대, k < 1 축소. (cx, cy) 지점이 화면에서 제자리에 있게 한다
@@ -303,7 +318,17 @@
   const center = () => [view.x + view.w / 2, view.y + view.h / 2];
   if ($("zoomIn")) $("zoomIn").onclick = () => zoomAt(...center(), 1.6);
   if ($("zoomOut")) $("zoomOut").onclick = () => zoomAt(...center(), 1 / 1.6);
-  if ($("zoomReset")) $("zoomReset").onclick = () => setView(0, 0, FULL.w);
+  if ($("zoomReset")) $("zoomReset").onclick = () => setView(FULL.x, FULL.y, FULL.w);
+  // 지도 칸 크기가 바뀌면(창 크기·크게 보기) 전체보기 범위를 다시 맞추고, 보던 확대 배율과 가운데는 유지한다
+  function refit() {
+    const z = zoomLevel(), [cx, cy] = center();
+    FULL = fitFull();
+    if (z <= 1.001) setView(FULL.x, FULL.y, FULL.w);
+    else { const w = FULL.w / z; setView(cx - w / 2, cy - (w * FULL.h / FULL.w) / 2, w); }
+  }
+  if (window.ResizeObserver) new ResizeObserver(refit).observe(svg);
+  else window.addEventListener("resize", refit);
+  setView(FULL.x, FULL.y, FULL.w);
 
   // Shift+드래그 → 영역(AOI) 질의
   let drag = null;

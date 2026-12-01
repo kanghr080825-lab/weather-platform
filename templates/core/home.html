@@ -38,7 +38,7 @@
       </div>
       <div class="map-src">경계: 남한 통계청(2013) · 북한 Natural Earth<br>기온 라벨은 가상 데이터</div>
       <div class="legend">
-        <span class="dot g-GO"></span>가 <span class="dot g-LIMITED"></span>제한 <span class="dot g-NOGO"></span>불가
+        <span class="dot g-GO"></span>가능 <span class="dot g-LIMITED"></span>제한 <span class="dot g-NOGO"></span>불가
         <span class="dot g-UNKNOWN"></span>판단불가 <span class="dot g-GTS"></span>북한
       </div>
     </div>
@@ -158,7 +158,7 @@
 {% block footer_notice %}<footer class="foot">관측·예보 카드의 관측(METAR)·3일 예보(Open-Meteo)와 지도의 위성(NASA GIBS 히마와리)·레이더(RainViewer) 영상은 인터넷 공개 자료입니다. 그 밖의 수치(작전영향 판정, 기온 라벨, 차트 등)는 합성 시연 데이터입니다. 국방망(폐쇄망)에서는 LIVE_WEATHER=0 으로 인터넷 조회를 끕니다.</footer>{% endblock %}
 {% block scripts %}
 <script>window.URLS = {provinces: "{{ provinces_url }}", north: "{{ north_url }}", overlays: "{% url 'core:api_overlays' %}", live: "{% url 'core:api_live' %}", map: "{% url 'core:api_map' %}", aoi: "{% url 'core:api_aoi' %}", chat: "{% url 'assistant:chat' %}", station: "{% url 'observations:station' 'CODE' %}"};</script>
-<script src="{% static 'js/map.js' %}?v=20261202a"></script>
+<script src="{% static 'js/map.js' %}?v=20261202b"></script>
 <script src="{% static 'js/viz.js' %}?v=20261130b"></script>
 <script src="{% static 'js/dash.js' %}?v=20261201c"></script>
 <script src="{% static 'js/live.js' %}?v=20261201c"></script>

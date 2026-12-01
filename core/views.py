@@ -99,7 +99,9 @@ def api_overlays(request):
     """지도에 겹칠 인터넷 레이더(RainViewer)·위성(NASA GIBS Himawari) 영상 정보."""
     from . import live_weather
 
-    return JsonResponse(live_weather.overlays(list(settings.PLATFORM["MAP_BBOX"])))
+    # 지도는 칸 모양에 맞춰 한반도보다 넓게 보이므로 영상도 한반도 범위보다 넉넉하게 받는다
+    w, s, e, n = settings.PLATFORM["MAP_BBOX"]
+    return JsonResponse(live_weather.overlays([w - 3.5, s - 1.4, e + 3.3, n + 1.4]))
 
 
 def api_aoi(request):

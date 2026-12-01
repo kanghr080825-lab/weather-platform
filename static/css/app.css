@@ -215,7 +215,7 @@ textarea { width: 100%; }
 #map .grid { stroke: #ffffff; stroke-width: .6; opacity: .8; } #map .dmz { fill: none; stroke: #b4544b; stroke-dasharray: 4 3; stroke-width: 1.2; }
 #map .st { cursor: pointer; } #map .st circle { stroke: #fff; stroke-width: 2; }
 #map .st.sel circle:not(.warn-ring) { stroke: #0b2a44; stroke-width: 3; }
-#map .st-label { font-size: 11px; fill: #1d2733; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+#map .st-label { font-size: 13.2px; fill: #1d2733; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 #map .g-GO { fill: var(--go); } #map .g-LIMITED { fill: var(--limited); } #map .g-NOGO { fill: var(--nogo); }
 #map .g-UNKNOWN { fill: var(--unknown); } #map .g-OBS { fill: var(--obs); } #map .g-GTS { fill: var(--gts); }
 #map .warn-ring { fill: none; stroke: #e46e00 !important; stroke-width: 2.5 !important; stroke-dasharray: 3 2; }
@@ -485,7 +485,7 @@ textarea { width: 100%; }
 #map .prov-label { font-size: calc(13px / var(--z, 1)); font-weight: 700; fill: var(--prov-label); pointer-events: none; }
 #map .prov-label.sm { font-size: calc(10px / var(--z, 1)); }
 #map .grid-label { font-size: calc(9px / var(--z, 1)); fill: var(--muted); }
-#map .st-label { font-size: 11px; font-weight: 700; }
+#map .st-label { font-size: 13.2px; font-weight: 700; }  /* 지점 이름: 11px → 20% 키움 */
 #map .temp-text { font-size: 10px; font-weight: 800; fill: #fff; }
 #map.no-temp .temp-tag { display: none; }
 #map.no-temp .st-label { transform: translateY(6px); }
