@@ -9,6 +9,7 @@ from . import lightning_views
 
 app_name = "core"
 urlpatterns = [
+    path("api/weather-alerts", lightning_views.home_alerts, name="weather_alerts"),
     path("forecast/lightning/", lightning_views.page, name="lightning_forecast"),
     path("planned/lightning/api/history/<str:date>", lightning_views.historical, name="lightning_historical"),
     # BEGIN: jeraldinekr-max existing lightning page endpoints
