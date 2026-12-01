@@ -64,7 +64,7 @@ class Samples(Dataset):
  def __len__(self):return len(self.rows)
  def __getitem__(self,k):
   yr,j=self.rows[k];i=self.data.origins[yr][j]
-  x=np.log1p(self.data.grids[yr][i-6:i].astype(np.float32))/np.log(256.)
+  x=(np.log1p(self.data.grids[yr][i-6:i].astype(np.float32))/np.float32(np.log(256.))).astype(np.float32)
   return torch.from_numpy(x),torch.from_numpy(self.data.targets[yr][j].astype(np.float32)),k
 
 def loader(data,part,shuffle=False):
