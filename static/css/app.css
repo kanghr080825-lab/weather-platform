@@ -914,6 +914,154 @@ body.dash-modal { overflow: hidden; }
 .risk-매우높음, .risk-매우나쁨 { background: var(--nogo); color: #fff; }
 .risk-좋음, .risk-낮음 { background: var(--go); color: #fff; }
 @media (max-width: 1000px) { .demo-grid { grid-template-columns: 1fr; } .cat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ══ 재난/안전 실황 · 상황판 경보 띠 ══
+   단계 색: 정상(녹) · 관심(청) · 주의(황) · 경계(주황) · 심각(적). 각 요소는 .lv-<key> 로 --lv(진한 색)·--lv-ink(그 위 글자)·--lv-soft(옅은 바탕)를 받는다 */
+.lv-normal    { --lv: #1b8049; --lv-ink: #ffffff; --lv-soft: #e8f5ee; --lv-text: #13643a; }
+.lv-attention { --lv: #2f6fd0; --lv-ink: #ffffff; --lv-soft: #e8f0fc; --lv-text: #1f56a8; }
+.lv-caution   { --lv: #f0b323; --lv-ink: #2a1d00; --lv-soft: #fff6db; --lv-text: #7a5600; }
+.lv-alert     { --lv: #ea6a1f; --lv-ink: #ffffff; --lv-soft: #fff0e6; --lv-text: #a8430a; }
+.lv-severe    { --lv: #cc3b33; --lv-ink: #ffffff; --lv-soft: #fdecea; --lv-text: #a5231c; }
+.ds-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 800;
+  background: var(--lv, var(--chip-bg)); color: var(--lv-ink, var(--ink)); white-space: nowrap; }
+.ds-chip.lv-normal { background: var(--chip-bg); color: var(--muted); }
+.ds-chip .ico { width: 14px; height: 14px; }
+.ds-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--lv); margin-right: 6px; vertical-align: -1px; }
+.ds { display: grid; gap: 14px; }
+
+/* 1. 경계 단계 띠: 단계 색 바탕 + 왼쪽 경고 빗금 + 깜박이는 경광등 */
+.ds-status { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 22px; padding: 20px 26px 20px 40px;
+  border-radius: var(--r-card); background: var(--lv); color: var(--lv-ink); overflow: hidden; box-shadow: var(--shadow-2); }
+.ds-status::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 16px;
+  background: repeating-linear-gradient(-45deg, #1b1b1b 0 9px, rgba(255,255,255,.9) 9px 18px); opacity: .85; }
+.ds-status.lv-normal::before { display: none; }
+.ds-beacon { position: relative; display: grid; place-items: center; width: 78px; height: 78px; border-radius: 50%;
+  background: rgba(255,255,255,.22); border: 2px solid rgba(255,255,255,.55); }
+.lv-caution .ds-beacon { background: rgba(42,29,0,.1); border-color: rgba(42,29,0,.35); }
+.ds-beacon .ico { width: 40px; height: 40px; stroke-width: 2; }
+.ds-status:not(.lv-normal) .ds-beacon::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 3px solid currentColor;
+  animation: ds-pulse 1.6s ease-out infinite; }
+@keyframes ds-pulse { from { transform: scale(1); opacity: .7; } to { transform: scale(1.55); opacity: 0; } }
+.ds-status-main { min-width: 0; }
+.ds-kicker { margin: 0; font-size: var(--fs-sm); font-weight: 800; letter-spacing: .04em; opacity: .9; }
+.ds-demo { margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; background: rgba(0,0,0,.16); }
+.ds-level { margin: 2px 0 4px; font-size: 40px; line-height: 1.1; font-weight: 900; letter-spacing: -.02em; }
+.ds-headline { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.4; }
+.ds-msg { margin: 4px 0 0; font-size: var(--fs-md); opacity: .92; }
+.ds-gauge-wrap { display: grid; gap: 8px; justify-items: end; }
+.ds-gauge { list-style: none; margin: 0; padding: 4px; display: flex; gap: 4px; border-radius: 10px; background: rgba(255,255,255,.92); }
+.ds-gauge li { display: grid; place-items: center; min-width: 62px; height: 40px; border-radius: 7px; background: var(--lv-soft); color: var(--lv-text);
+  font-size: var(--fs-sm); opacity: .55; }
+.ds-gauge li.past { opacity: .85; }
+.ds-gauge li.on { opacity: 1; background: var(--lv); color: var(--lv-ink); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--lv); transform: scale(1.06); }
+.ds-time { margin: 0; font-size: var(--fs-xs); font-weight: 700; opacity: .9; }
+.ds-note { margin: 0; }
+
+/* 2. 위험 요소 6칸 */
+.ds-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.ds-tile { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-top: 5px solid var(--lv); border-radius: var(--r-ctl);
+  background: var(--panel); color: var(--ink); box-shadow: var(--shadow-1); transition: transform .15s, box-shadow .15s; }
+.ds-tile:hover { text-decoration: none; transform: translateY(-2px); box-shadow: var(--shadow-2); }
+.ds-tile:not(.lv-normal):not(.lv-attention) { background: var(--lv-soft); }
+.ds-tile-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ds-tile-ico { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--lv); color: var(--lv-ink); flex-shrink: 0; }
+.ds-tile-ico .ico { width: 17px; height: 17px; }
+.ds-tile-name { font-weight: 800; font-size: var(--fs-md); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ds-tile-val { font-size: 26px; font-weight: 900; line-height: 1.15; color: var(--lv-text); font-variant-numeric: tabular-nums; }
+.ds-tile-val small { margin-left: 3px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
+.ds-tile-where { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 3. 조치 · 지역 · 일지 */
+.ds-main { display: grid; grid-template-columns: 1.15fr 1fr .9fr; gap: 14px; align-items: start; }
+.ds-checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ds-checklist li { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border-radius: var(--r-ctl); border-left: 4px solid var(--lv);
+  background: var(--lv-soft); font-size: var(--fs-md); font-weight: 600; line-height: 1.45; }
+.ds-checklist .ds-chip { margin-top: 1px; min-width: 40px; justify-content: center; }
+.ds-matrix { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: var(--fs-sm); }
+.ds-matrix th { font-size: var(--fs-xs); color: var(--muted); font-weight: 800; padding: 2px 4px; text-align: center; }
+.ds-matrix tbody th { text-align: left; color: var(--ink); font-size: var(--fs-sm); white-space: nowrap; }
+.ds-matrix td { padding: 6px 4px; text-align: center; border-radius: 5px; background: var(--lv-soft); color: var(--lv-text); font-weight: 700; white-space: nowrap; }
+.ds-matrix td.lv-normal { background: #f5f7fa; color: var(--muted); font-weight: 500; }
+.ds-matrix td.lv-alert, .ds-matrix td.lv-severe { background: var(--lv); color: var(--lv-ink); }
+.ds-legend { display: flex; gap: 12px; margin: 8px 0 0; font-size: var(--fs-xs); color: var(--muted); }
+.ds-legend i { margin-right: 4px; }
+.ds-timeline { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--line); display: grid; gap: 12px; }
+.ds-timeline li { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: var(--fs-sm); }
+.ds-timeline li::before { content: ""; position: absolute; left: -21px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--lv, var(--unknown));
+  box-shadow: 0 0 0 3px var(--panel); }
+.ds-timeline time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.ds-timeline b { color: var(--lv-text, var(--ink)); }
+.ds-timeline span { flex-basis: 100%; }
+
+/* 4. 요소별 상세 */
+.ds-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.ds-details .dcard { scroll-margin-top: calc(var(--mast-h) + 12px); }
+.ds-details h3 .ico { width: 18px; height: 18px; vertical-align: -3px; color: var(--brand-2); }
+.ds-details .dcard:target { box-shadow: 0 0 0 3px var(--mode-accent); }
+.ds-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.ds-bars li { display: grid; grid-template-columns: 6.5em 1fr 4.4em auto; align-items: center; gap: 8px; font-size: var(--fs-sm); }
+.ds-bars li > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ds-bars b { text-align: right; font-variant-numeric: tabular-nums; }
+.ds-bars b small { color: var(--muted); font-weight: 500; }
+.ds-track { position: relative; height: 10px; border-radius: 999px; background: #edf1f6; overflow: hidden; }
+.ds-track i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--lv); }
+.ds-bars-mark li { grid-template-columns: 8.2em 1fr 3.4em auto; }
+.ds-bars-mark .ds-track::after { content: ""; position: absolute; top: -2px; bottom: -2px; left: 60%; border-left: 2px dashed #5a6779; }
+.ds-bars li.lv-normal .ds-track i { background: #9fc4a9; }
+.ds-foot { margin: 8px 0 0; font-size: var(--fs-xs); color: var(--muted); }
+.ds-quakes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ds-quakes li { display: flex; align-items: center; gap: 12px; }
+.ds-quakes li > span:last-child { display: grid; font-size: var(--fs-sm); }
+.ds-quakes small { color: var(--muted); }
+.ds-mag { display: grid; place-items: center; width: 52px; height: 52px; flex-shrink: 0; border-radius: 50%; font-weight: 900; font-size: 15px;
+  background: radial-gradient(circle, #fff 38%, #fde3cf 39% 62%, #fbd0b2 63%); color: #a8430a; }
+
+/* 상황판(홈) 경보 띠: 주의 이상일 때만 지도 위에 뜬다 (core/_disaster_banner.html) */
+.ds-banner { position: relative; display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 16px; margin: 0 0 14px;
+  padding: 12px 18px 12px 30px; border-radius: var(--r-card); background: var(--lv); color: var(--lv-ink); box-shadow: var(--shadow-2); overflow: hidden; }
+.ds-banner:hover { text-decoration: none; filter: brightness(1.04); }
+.ds-banner::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 12px;
+  background: repeating-linear-gradient(-45deg, #1b1b1b 0 7px, rgba(255,255,255,.9) 7px 14px); opacity: .85; }
+.ds-banner-ico { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%;
+  background: rgba(255,255,255,.25); border: 2px solid rgba(255,255,255,.6); }
+.ds-banner.lv-caution .ds-banner-ico { background: rgba(42,29,0,.1); border-color: rgba(42,29,0,.35); }
+.ds-banner-ico .ico { width: 26px; height: 26px; stroke-width: 2.1; }
+.ds-banner-ico::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 3px solid currentColor; animation: ds-pulse 1.6s ease-out infinite; }
+.ds-banner-level { display: grid; line-height: 1.1; padding-right: 16px; border-right: 2px solid currentColor; }
+.ds-banner-level small { font-size: 11px; font-weight: 800; letter-spacing: .06em; opacity: .9; }
+.ds-banner-level b { font-size: 26px; font-weight: 900; }
+.ds-banner-text { display: grid; gap: 5px; min-width: 0; }
+.ds-banner-text > b { font-size: var(--fs-lg); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ds-banner-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ds-banner-chips .ds-chip { background: rgba(255,255,255,.94); color: var(--lv-text); }
+.ds-banner-meta { display: grid; justify-items: end; gap: 4px; font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; }
+.ds-banner-meta b { padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.94); color: var(--lv-text); font-size: var(--fs-sm); }
+
+/* 다크 테마: 옅은 단계 바탕을 어둡게, 진한 단계 색은 그대로 */
+[data-theme="dark"] .lv-normal    { --lv-soft: #14281d; --lv-text: #7fd3a1; }
+[data-theme="dark"] .lv-attention { --lv-soft: #142238; --lv-text: #8fb7f4; }
+[data-theme="dark"] .lv-caution   { --lv-soft: #2e2610; --lv-text: #f3c95a; }
+[data-theme="dark"] .lv-alert     { --lv-soft: #33200f; --lv-text: #f7a36b; }
+[data-theme="dark"] .lv-severe    { --lv-soft: #351616; --lv-text: #f48c84; }
+[data-theme="dark"] .ds-matrix td.lv-normal, [data-theme="dark"] .ds-track { background: rgba(255,255,255,.06); }
+[data-theme="dark"] .ds-checklist li, [data-theme="dark"] .ds-matrix td { color: var(--lv-text); }
+[data-theme="dark"] .ds-mag { background: radial-gradient(circle, #2a1a10 38%, #4a2a14 39% 62%, #5a3218 63%); color: #f7a36b; }
+[data-theme="dark"] .ds-bars-mark .ds-track::after { border-left-color: #9aa8b8; }
+@media (max-width: 1280px) { .ds-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ds-main, .ds-details { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 1000px) {
+  .ds-status { grid-template-columns: auto 1fr; } .ds-gauge-wrap { grid-column: 1 / -1; justify-items: start; }
+  .ds-main, .ds-details { grid-template-columns: 1fr; } .ds-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ds-banner { grid-template-columns: auto 1fr; } .ds-banner-level { grid-column: 2; border: 0; padding: 0; } .ds-banner-text, .ds-banner-meta { grid-column: 1 / -1; justify-items: start; }
+}
+@media (max-width: 640px) {
+  .ds-status { grid-template-columns: 1fr; gap: 12px; padding: 16px 16px 16px 30px; }
+  .ds-beacon { width: 56px; height: 56px; } .ds-beacon .ico { width: 30px; height: 30px; }
+  .ds-level { font-size: 32px; } .ds-headline { font-size: var(--fs-lg); }
+  .ds-gauge { width: 100%; } .ds-gauge li { flex: 1; min-width: 0; }
+  .ds-tiles { grid-template-columns: 1fr 1fr; }
+  .ds-bars li, .ds-bars-mark li { grid-template-columns: 5.5em 1fr auto auto; }
+  .ds-banner-text > b { white-space: normal; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; scroll-behavior: auto !important; }
 }

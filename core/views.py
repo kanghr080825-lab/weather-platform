@@ -14,7 +14,7 @@ from observations.models import latest_observations
 from operations import impact
 from operations.models import MissionProfile
 
-from . import dashboard
+from . import dashboard, demo_pages
 from .models import Branch, Station
 from .utils import audit, get_profile
 
@@ -34,6 +34,7 @@ def home(request):
         "dash": dashboard.build(request.GET.get("base"), profile, request.GET.get("region", "south")),
         "provinces_url": static("data/kostat_provinces_2013.json"),
         "north_url": static("data/ne_korea_north.json"),  # 북한 도 경계·주변국 땅·휴전선 (Natural Earth)
+        "disaster": demo_pages.disaster_brief(),  # 재난·안전 '주의' 이상이면 상단 경보 띠 (예시 자료)
     })
 
 

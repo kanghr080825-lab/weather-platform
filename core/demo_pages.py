@@ -141,8 +141,117 @@ def disaster_safety():
         actions.append("낙뢰 다발 지역: 급유·무장 장착 작업 중지 기준(반경 8km) 적용")
     if not actions:
         actions.append("특이 위험 요소 없음 — 정상 운영")
-    return {"obs_time": at, "warnings": warnings, "fire": fire, "dust": dust, "quakes": quakes,
+    data = {"obs_time": at, "warnings": warnings, "fire": fire, "dust": dust, "quakes": quakes,
             "sea": sea, "lightning": lightning, "actions": actions}
+    data.update(assess(data))
+    return data
+
+
+# ── 재난·안전 경계 단계 (플랫폼 산정) ─────────────────────────────
+# 국가 위기경보와 같은 4단계(관심·주의·경계·심각) 이름을 쓰지만, 공식 발령이 아니라 아래 기준으로 이 화면이 계산한 값이다.
+LEVELS = ("정상", "관심", "주의", "경계", "심각")
+LEVEL_KEYS = ("normal", "attention", "caution", "alert", "severe")
+BANNER_MIN = 2            # 상황판 경보 띠는 '주의' 이상에서 띄운다
+FIRE_LEVEL = {"낮음": 0, "보통": 1, "높음": 2, "매우높음": 3}
+DUST_LEVEL = {"좋음": 0, "보통": 0, "나쁨": 1, "매우나쁨": 2}
+
+
+def _step(value, bounds):
+    """bounds = (관심, 주의, 경계, 심각) 하한값. 넘은 단계 수를 돌려준다."""
+    return sum(1 for b in bounds if b is not None and value >= b)
+
+
+def _lv(n):
+    return {"level": n, "label": LEVELS[n], "key": LEVEL_KEYS[n]}
+
+
+def assess(d):
+    """위험 요소 6가지의 단계와 전체 단계, 상황 문장, 지역별 표, 상황 일지를 만든다."""
+    hz = []
+    ws = d["warnings"]
+    n_warn = sum(1 for w in ws if w.level == "WARNING")
+    lv = 0 if not ws else 4 if n_warn >= 3 else 3 if n_warn else 2
+    hz.append({"id": "warn", "icon": "alert", "name": "기상특보", "value": f"{len(ws)}건",
+               "where": (f"{ws[0].area} {ws[0].kind}{ws[0].get_level_display()}" + (f" 외 {len(ws) - 1}건" if len(ws) > 1 else "")) if ws else "발효 없음",
+               "headline": f"{ws[0].kind}{ws[0].get_level_display()} 등 기상특보 {len(ws)}건" if ws else "", **_lv(lv)})
+    top = max(d["fire"], key=lambda f: f["index"])
+    lv = FIRE_LEVEL[top["level"]]
+    hz.append({"id": "fire", "icon": "fire", "name": "산불 위험", "value": f"{top['index']}", "unit": "지수",
+               "where": f"{top['region']} · {top['level']}", "headline": f"산불 위험 {top['level']}({top['region']})", **_lv(lv)})
+    top = max(d["dust"], key=lambda x: x["pm10"])
+    lv = DUST_LEVEL[top["grade"]]
+    hz.append({"id": "dust", "icon": "dust", "name": "미세먼지", "value": f"{top['pm10']}", "unit": "㎍/㎥",
+               "where": f"{top['region']} · {top['grade']}", "headline": f"미세먼지 {top['grade']}({top['region']})", **_lv(lv)})
+    top = max(d["quakes"], key=lambda q: q["mag"]) if d["quakes"] else None
+    lv = _step(top["mag"], (2.0, 3.0, 4.0, 5.0)) if top else 0
+    hz.append({"id": "quake", "icon": "quake", "name": "지진", "value": f"M{top['mag']}" if top else "-", "unit": "최대",
+               "where": top["place"] if top else "최근 3일 없음", "headline": f"규모 {top['mag']} 지진({top['place']})" if top else "", **_lv(lv)})
+    top = max(d["sea"], key=lambda s: s["wave"])
+    lv = _step(top["wave"], (2.0, 3.0, 5.0, None))
+    hz.append({"id": "sea", "icon": "wave", "name": "해상 파고", "value": f"{top['wave']}", "unit": "m",
+               "where": top["area"], "headline": f"파고 {top['wave']}m({top['area']})", **_lv(lv)})
+    top = max(d["lightning"], key=lambda x: x["count"])
+    lv = _step(top["count"], (1, 10, 30, None))
+    hz.append({"id": "bolt", "icon": "bolt", "name": "낙뢰", "value": f"{top['count']}", "unit": "회/h",
+               "where": f"{top['region']}" if top["count"] else "관측 없음", "headline": f"낙뢰 {top['count']}회({top['region']})", **_lv(lv)})
+
+    overall = max(h["level"] for h in hz)
+    hot = sorted((h for h in hz if h["level"] >= BANNER_MIN), key=lambda h: -h["level"])
+    if hot:
+        headline = " · ".join(h["headline"] for h in hot[:3]) + (f" 외 {len(hot) - 3}건" if len(hot) > 3 else "")
+        message = f"재난·안전 '{LEVELS[overall]}' 단계입니다. 해당 지역 기지는 아래 안전 조치를 확인하십시오."
+    else:
+        headline, message = "주의 이상의 위험 요소 없음", "정상 운영 단계입니다."
+
+    # 지역별 위험 표: 특보(구역 이름에 지역이 들어간 특보)·산불·미세먼지·낙뢰
+    matrix = []
+    for i, r in enumerate(REGIONS):
+        wl = max((3 if w.level == "WARNING" else 2 for w in ws if r in w.area), default=0)
+        f, du, li = d["fire"][i], d["dust"][i], d["lightning"][i]
+        cells = [
+            {**_lv(wl), "text": next((f"{w.kind}{w.get_level_display()}" for w in ws if r in w.area), "-")},
+            {**_lv(FIRE_LEVEL[f["level"]]), "text": f"{f['level']} {f['index']}"},
+            {**_lv(DUST_LEVEL[du["grade"]]), "text": f"{du['grade']} {du['pm10']}"},
+            {**_lv(_step(li["count"], (1, 10, 30, None))), "text": f"{li['count']}회"},
+        ]
+        matrix.append({"region": r, "cells": cells, **_lv(max(c["level"] for c in cells))})
+
+    log = [{"time": w.issued_at, "kind": "특보", "text": f"{w.area} {w.kind}{w.get_level_display()} 발표",
+            "key": LEVEL_KEYS[3 if w.level == "WARNING" else 2]} for w in ws]
+    log += [{"time": q["time"], "kind": "지진", "text": f"{q['place']} 규모 {q['mag']} (최대 진도 {q['intensity']})",
+             "key": LEVEL_KEYS[_step(q["mag"], (2.0, 3.0, 4.0, 5.0))]} for q in d["quakes"]]
+    log.sort(key=lambda e: e["time"], reverse=True)
+
+    # 안전 조치: 위의 문장(actions)에 해당 위험 요소의 단계를 붙이고, 지진·파고 조치를 더한다
+    by_id = {h["id"]: h for h in hz}
+    keyword = (("강풍", "warn"), ("산불", "fire"), ("미세먼지", "dust"), ("낙뢰", "bolt"))
+    action_items = []
+    for a in d["actions"]:
+        hid = next((k for word, k in keyword if word in a), None)
+        action_items.append({"text": a, **(_lv(by_id[hid]["level"]) if hid else _lv(0))})
+    if by_id["quake"]["level"] >= BANNER_MIN:
+        action_items.append({"text": "지진 발생 지역 인근 기지: 활주로·유도로·격납고 균열과 연료 시설 누유 점검", **_lv(by_id["quake"]["level"])})
+    if by_id["sea"]["level"] >= BANNER_MIN:
+        action_items.append({"text": "파고 3m 이상 해역: 해상 탐색구조·저고도 해상 비행 임무 재검토", **_lv(by_id["sea"]["level"])})
+    action_items.sort(key=lambda x: -x["level"])
+
+    bars = {
+        "fire": [{**f, "grade": f["level"], "pct": f["index"], **_lv(FIRE_LEVEL[f["level"]])} for f in d["fire"]],
+        "dust": [{**x, "pct": min(100, round(x["pm10"] / 1.5)), **_lv(DUST_LEVEL[x["grade"]])} for x in d["dust"]],
+        "sea": [{**s, "pct": min(100, round(s["wave"] * 20)), **_lv(_step(s["wave"], (2.0, 3.0, 5.0, None)))} for s in d["sea"]],
+        "bolt": [{**x, "pct": min(100, round(x["count"] / 30 * 100)), **_lv(_step(x["count"], (1, 10, 30, None)))} for x in d["lightning"]],
+    }
+    return {"overall": _lv(overall), "hazards": hz, "hot": hot, "headline": headline, "message": message,
+            "matrix": matrix, "log": log[:6], "bars": bars, "levels": [_lv(i) for i in range(1, 5)],
+            "action_items": action_items}
+
+
+def disaster_brief():
+    """상황판 경보 띠: '주의' 이상이면 단계·문장·위험 요소를 돌려준다. 그 아래면 None."""
+    d = disaster_safety()
+    if d["overall"]["level"] < BANNER_MIN:
+        return None
+    return {"overall": d["overall"], "headline": d["headline"], "hot": d["hot"][:4], "obs_time": d["obs_time"]}
 
 
 def context(slug):

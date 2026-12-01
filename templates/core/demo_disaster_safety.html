@@ -3,62 +3,99 @@
 {% block heading %}{{ title }}{% endblock %}
 {% block sub %}{{ group }} · 기준 {{ obs_time|date:"m-d H:i" }} KST{% endblock %}
 {% block content %}
-<p class="demo-note"><b>예시(합성) 자료</b> 실제 재난·안전 통보가 아닙니다. 기상특보는 플랫폼의 시연 특보를 쓰고,
-  산불·미세먼지·지진·해상·낙뢰는 데이터원 연계 전까지 화면 구성을 보여 주는 시연값입니다.</p>
+{# 재난/안전 실황: 경계 단계 띠 → 위험 요소 6칸 → 조치·지역·일지 → 요소별 상세. 단계 계산은 core/demo_pages.py assess() #}
+<div class="ds">
 
-<div class="demo-grid">
-  <section class="dcard demo-wide">
-    <header class="dcard-head"><h3>기지 안전 조치 권고</h3><span class="tag">아래 항목에서 자동 정리 · 예시(합성)</span></header>
-    <ul class="action-list">{% for a in actions %}<li>{% include "partials/icon.html" with name="alert" %}<span>{{ a }}</span></li>{% endfor %}</ul>
+  {# ── 1. 경계 단계 띠 ── #}
+  <section class="ds-status lv-{{ overall.key }}" role="status" aria-live="polite" aria-label="재난·안전 경계 단계 {{ overall.label }}">
+    <div class="ds-beacon" aria-hidden="true">{% include "partials/icon.html" with name="siren" %}</div>
+    <div class="ds-status-main">
+      <p class="ds-kicker">재난·안전 경계 단계 <span class="ds-demo">예시(합성) · 플랫폼 산정</span></p>
+      <p class="ds-level">{{ overall.label }}</p>
+      <p class="ds-headline">{{ headline }}</p>
+      <p class="ds-msg">{{ message }}</p>
+    </div>
+    <div class="ds-gauge-wrap">
+      <ol class="ds-gauge" aria-label="경계 단계: 관심·주의·경계·심각">
+        {% for l in levels %}<li class="lv-{{ l.key }}{% if l.level == overall.level %} on{% elif l.level < overall.level %} past{% endif %}"><b>{{ l.label }}</b></li>{% endfor %}
+      </ol>
+      <p class="ds-time">기준 {{ obs_time|date:"m-d H:i" }} KST · 1시간마다 갱신</p>
+    </div>
   </section>
+  <p class="demo-note ds-note"><b>예시(합성) 자료</b> 실제 재난·안전 통보가 아닙니다. 기상특보는 플랫폼의 시연 특보이고, 산불·미세먼지·지진·해상·낙뢰는 데이터원 연계 전까지 화면 구성을 보여 주는 시연값입니다. 경계 단계는 공식 위기경보가 아니라 아래 기준으로 이 화면이 계산한 값입니다.</p>
 
-  <section class="dcard">
-    <header class="dcard-head"><h3>발효 중 기상특보</h3><a class="more" href="{% url 'forecasts:warnings' %}">More</a></header>
-    <table class="grid-table demo-table">
-      <thead><tr><th>구역</th><th>특보</th><th>발표</th></tr></thead>
-      <tbody>{% for w in warnings %}<tr><td class="l">{{ w.area }}</td><td>{{ w.kind }}{{ w.get_level_display }}</td><td>{{ w.issued_at|date:"m-d H:i" }}</td></tr>
-      {% empty %}<tr><td colspan="3">발효 중인 특보 없음</td></tr>{% endfor %}</tbody>
-    </table>
-  </section>
+  {# ── 2. 위험 요소 6칸 ── #}
+  <div class="ds-tiles">
+    {% for h in hazards %}
+    <a class="ds-tile lv-{{ h.key }}" href="#ds-{{ h.id }}" title="{{ h.name }} 상세로 이동">
+      <span class="ds-tile-top"><span class="ds-tile-ico">{% include "partials/icon.html" with name=h.icon %}</span><span class="ds-tile-name">{{ h.name }}</span><span class="ds-chip lv-{{ h.key }}">{{ h.label }}</span></span>
+      <b class="ds-tile-val">{{ h.value }}{% if h.unit %}<small>{{ h.unit }}</small>{% endif %}</b>
+      <span class="ds-tile-where">{{ h.where }}</span>
+    </a>
+    {% endfor %}
+  </div>
 
-  <section class="dcard">
-    <header class="dcard-head"><h3>최근 지진</h3><span class="tag">국내 · 최근 3일 · 예시(합성)</span></header>
-    <table class="grid-table demo-table">
-      <thead><tr><th>발생</th><th>위치</th><th>규모</th><th>최대 진도</th></tr></thead>
-      <tbody>{% for q in quakes %}<tr><td>{{ q.time|date:"m-d H:i" }}</td><td class="l">{{ q.place }}</td><td>{{ q.mag }}</td><td>{{ q.intensity }}</td></tr>{% endfor %}</tbody>
-    </table>
-  </section>
+  {# ── 3. 조치 · 지역 · 일지 ── #}
+  <div class="ds-main">
+    <section class="dcard ds-actions">
+      <header class="dcard-head"><h3>기지 안전 조치 권고</h3><span class="tag">위험 요소에서 자동 정리</span></header>
+      <ol class="ds-checklist">{% for a in action_items %}<li class="lv-{{ a.key }}"><span class="ds-chip lv-{{ a.key }}">{{ a.label }}</span><span>{{ a.text }}</span></li>{% endfor %}</ol>
+    </section>
 
-  <section class="dcard">
-    <header class="dcard-head"><h3>산불 위험</h3><span class="tag">지역별 지수 · 예시(합성)</span></header>
-    <table class="grid-table demo-table">
-      <thead><tr><th>지역</th><th>지수</th><th>단계</th></tr></thead>
-      <tbody>{% for f in fire %}<tr><td class="l">{{ f.region }}</td><td>{{ f.index }}</td><td><span class="risk risk-{{ f.level }}">{{ f.level }}</span></td></tr>{% endfor %}</tbody>
-    </table>
-  </section>
+    <section class="dcard">
+      <header class="dcard-head"><h3>지역별 위험 현황</h3><span class="tag">칸 색 = 단계</span></header>
+      <table class="ds-matrix">
+        <thead><tr><th>지역</th><th>특보</th><th>산불</th><th>미세먼지</th><th>낙뢰</th></tr></thead>
+        <tbody>{% for m in matrix %}<tr><th><span class="ds-dot lv-{{ m.key }}"></span>{{ m.region }}</th>{% for c in m.cells %}<td class="lv-{{ c.key }}">{{ c.text }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table>
+      <p class="ds-legend">{% for l in levels %}<span><i class="ds-dot lv-{{ l.key }}"></i>{{ l.label }}</span>{% endfor %}</p>
+    </section>
 
-  <section class="dcard">
-    <header class="dcard-head"><h3>미세먼지</h3><span class="tag">㎍/㎥ · 예시(합성)</span></header>
-    <table class="grid-table demo-table">
-      <thead><tr><th>지역</th><th>PM10</th><th>PM2.5</th><th>등급</th></tr></thead>
-      <tbody>{% for d in dust %}<tr><td class="l">{{ d.region }}</td><td>{{ d.pm10 }}</td><td>{{ d.pm25 }}</td><td><span class="risk risk-{{ d.grade }}">{{ d.grade }}</span></td></tr>{% endfor %}</tbody>
-    </table>
-  </section>
+    <section class="dcard ds-log">
+      <header class="dcard-head"><h3>상황 일지</h3><span class="tag">특보 발표 · 지진 발생</span></header>
+      <ol class="ds-timeline">{% for e in log %}<li class="lv-{{ e.key }}"><time>{{ e.time|date:"m-d H:i" }}</time><b>{{ e.kind }}</b><span>{{ e.text }}</span></li>
+      {% empty %}<li class="muted">기록 없음</li>{% endfor %}</ol>
+    </section>
+  </div>
 
-  <section class="dcard">
-    <header class="dcard-head"><h3>해상 파고</h3><span class="tag">m · 예시(합성)</span></header>
-    <table class="grid-table demo-table">
-      <thead><tr><th>해역</th><th>유의파고</th></tr></thead>
-      <tbody>{% for s in sea %}<tr><td class="l">{{ s.area }}</td><td>{{ s.wave }}</td></tr>{% endfor %}</tbody>
-    </table>
-  </section>
+  {# ── 4. 요소별 상세 ── #}
+  <div class="ds-details">
+    <section class="dcard" id="ds-warn">
+      <header class="dcard-head"><h3>{% include "partials/icon.html" with name="alert" %} 발효 중 기상특보</h3><a class="more" href="{% url 'forecasts:warnings' %}">More</a></header>
+      <table class="grid-table demo-table">
+        <thead><tr><th>구역</th><th>특보</th><th>발표</th></tr></thead>
+        <tbody>{% for w in warnings %}<tr><td class="l">{{ w.area }}</td><td><span class="ds-chip {% if w.level == 'WARNING' %}lv-alert{% else %}lv-caution{% endif %}">{{ w.kind }}{{ w.get_level_display }}</span></td><td>{{ w.issued_at|date:"m-d H:i" }}</td></tr>
+        {% empty %}<tr><td colspan="3">발효 중인 특보 없음</td></tr>{% endfor %}</tbody>
+      </table>
+    </section>
 
-  <section class="dcard">
-    <header class="dcard-head"><h3>낙뢰 관측</h3><span class="tag">최근 1시간 건수 · 예시(합성)</span></header>
-    <table class="grid-table demo-table">
-      <thead><tr><th>지역</th><th>건수</th></tr></thead>
-      <tbody>{% for l in lightning %}<tr><td class="l">{{ l.region }}</td><td>{{ l.count }}</td></tr>{% endfor %}</tbody>
-    </table>
-  </section>
+    <section class="dcard" id="ds-quake">
+      <header class="dcard-head"><h3>{% include "partials/icon.html" with name="quake" %} 최근 지진</h3><span class="tag">국내 · 최근 3일 · 규모 2.0 관심 · 3.0 주의 · 4.0 경계</span></header>
+      <ul class="ds-quakes">{% for q in quakes %}<li><span class="ds-mag">M{{ q.mag }}</span><span><b>{{ q.place }}</b><small>{{ q.time|date:"m-d H:i" }} · 최대 진도 {{ q.intensity }}</small></span></li>{% endfor %}</ul>
+    </section>
+
+    {% with b=bars %}
+    <section class="dcard" id="ds-fire">
+      <header class="dcard-head"><h3>{% include "partials/icon.html" with name="fire" %} 산불 위험</h3><span class="tag">지수 0~100 · 61 높음 · 81 매우높음</span></header>
+      <ul class="ds-bars">{% for f in b.fire %}<li class="lv-{{ f.key }}"><span>{{ f.region }}</span><span class="ds-track"><i style="width:{{ f.pct }}%"></i></span><b>{{ f.index }}</b><span class="ds-chip lv-{{ f.key }}">{{ f.grade }}</span></li>{% endfor %}</ul>
+    </section>
+
+    <section class="dcard" id="ds-dust">
+      <header class="dcard-head"><h3>{% include "partials/icon.html" with name="dust" %} 미세먼지</h3><span class="tag">PM10 ㎍/㎥ · 81 나쁨 · 151 매우나쁨</span></header>
+      <ul class="ds-bars">{% for d in b.dust %}<li class="lv-{{ d.key }}"><span>{{ d.region }}</span><span class="ds-track"><i style="width:{{ d.pct }}%"></i></span><b>{{ d.pm10 }}<small> / {{ d.pm25 }}</small></b><span class="ds-chip lv-{{ d.key }}">{{ d.grade }}</span></li>{% endfor %}</ul>
+      <p class="ds-foot">막대: PM10 · 숫자: PM10 / PM2.5</p>
+    </section>
+
+    <section class="dcard" id="ds-sea">
+      <header class="dcard-head"><h3>{% include "partials/icon.html" with name="wave" %} 해상 파고</h3><span class="tag">유의파고 m · 점선 3m(주의)</span></header>
+      <ul class="ds-bars ds-bars-mark">{% for s in b.sea %}<li class="lv-{{ s.key }}"><span>{{ s.area }}</span><span class="ds-track"><i style="width:{{ s.pct }}%"></i></span><b>{{ s.wave }}m</b><span class="ds-chip lv-{{ s.key }}">{{ s.label }}</span></li>{% endfor %}</ul>
+    </section>
+
+    <section class="dcard" id="ds-bolt">
+      <header class="dcard-head"><h3>{% include "partials/icon.html" with name="bolt" %} 낙뢰 관측</h3><span class="tag">최근 1시간 · 10회 주의 · 30회 경계</span></header>
+      <ul class="ds-bars">{% for l in b.bolt %}<li class="lv-{{ l.key }}"><span>{{ l.region }}</span><span class="ds-track"><i style="width:{{ l.pct }}%"></i></span><b>{{ l.count }}회</b><span class="ds-chip lv-{{ l.key }}">{{ l.label }}</span></li>{% endfor %}</ul>
+    </section>
+    {% endwith %}
+  </div>
 </div>
 {% endblock %}
