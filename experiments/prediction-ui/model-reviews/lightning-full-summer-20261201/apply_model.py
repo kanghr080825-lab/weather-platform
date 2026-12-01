@@ -20,7 +20,7 @@ class LightningForecast:
   a=np.asarray(history_counts);s=self.manifest['grid_size'];ts=pd.DatetimeIndex(pd.to_datetime(bin_end_times));t=pd.Timestamp(origin)
   if a.shape!=(6,s,s) or not np.isfinite(a).all() or (a<0).any():raise ValueError('Need six finite nonnegative lightning-count grids')
   if not all_bins_observed or len(ts)!=6 or ts[-1]!=t or not (np.diff(ts.asi8)==600_000_000_000).all():raise ValueError('Missing or noncontiguous history; do not report no lightning')
-  x=np.log1p(np.minimum(a,255).astype(np.float32))/np.log(256.);z=self.model(torch.from_numpy(x[None])).numpy()[0];raw=np.stack([z[:,m].max(axis=1) for m in self.masks],1)[None];p=probabilities(raw,self.selected['calibrators'])[0];rows=[]
+  x=(np.log1p(np.minimum(a,255).astype(np.float32))/np.float32(np.log(256.))).astype(np.float32);z=self.model(torch.from_numpy(x[None])).numpy()[0];raw=np.stack([z[:,m].max(axis=1) for m in self.masks],1)[None];p=probabilities(raw,self.selected['calibrators'])[0];rows=[]
   for j,h in enumerate(H):
    spec=self.selected['horizons'][str(h)];caution=spec['caution']['threshold'];danger=spec['danger']['threshold']
    for i,airport in enumerate(self.manifest['airports']):
