@@ -46,20 +46,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ARTIFACT_ID: ${{ steps.observation_upload.outputs.artifact-id }}
-        run: |
-          python - <<'PY'
-          import os, sys, tempfile, pathlib, sqlite3
-          sys.path.insert(0, 'experiments/prediction-ui/live')
-          from github_store import GitHubStore
-          with tempfile.TemporaryDirectory() as root:
-              store = GitHubStore({}, root, restore=False)
-              store.import_checkpoint(store.api('actions/artifacts/'+os.environ['ARTIFACT_ID']+'/zip', binary=True))
-              path = store.state/'review'/'observations.sqlite3'
-              assert path.read_bytes() == pathlib.Path('live-output/state/review/observations.sqlite3').read_bytes()
-              with sqlite3.connect(path.as_uri()+'?mode=ro', uri=True) as db:
-                  assert db.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
-                  assert db.execute('SELECT COUNT(*) FROM observations_observation').fetchone()[0] > 0
-          PY
+        run: python experiments/prediction-ui/live/verify_observation_checkpoint.py
       - name: Predict only after verified observation upload
         env:
           WEATHER_DB_PHASE: predict

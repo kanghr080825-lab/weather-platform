@@ -5,7 +5,8 @@ from pathlib import Path
 
 
 def summary(result):
-    ok = result.get('status') == 'success'
+    ok = (result.get('status') == 'success' and bool(result.get('forecasts'))
+          and bool(result.get('prediction_time')) and bool(result.get('calculated_at')))
     lines = ['## 강수·낙뢰 계산 상태', '', '상태: '+('계산 완료' if ok else '계산 실패'),
              '예측 기준: '+str(result.get('prediction_time', '자료 없음')),
              '계산 시각: '+str(result.get('calculated_at', '자료 없음')),
@@ -19,7 +20,12 @@ def summary(result):
 if __name__ == '__main__':
     path = Path('live-output/result.json')
     result = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {'status': 'error', 'message': '결과 파일 미생성'}
-    if not path.exists():
+    complete = (result.get('status') == 'success' and bool(result.get('forecasts'))
+                and bool(result.get('prediction_time')) and bool(result.get('calculated_at')))
+    if result.get('status') == 'success' and not complete:
+        result = {'status': 'error', 'request_id': result.get('request_id'),
+                  'message': '관측 저장 후 예측 단계가 완료되지 않았습니다. GitHub 실행 로그를 확인해주세요.'}
+    if not path.exists() or not complete:
         path.parent.mkdir(exist_ok=True)
         path.write_text(json.dumps(result, ensure_ascii=False), encoding='utf-8')
     text = summary(result)
