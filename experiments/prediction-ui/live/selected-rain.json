@@ -1,0 +1,27 @@
+{
+  "enabled": true,
+  "status": "retrained_checkpoint_verified_20261201",
+  "package_directory": "selected-rain-artifacts",
+  "selection": {
+    "30": {
+      "amount": "HistGB",
+      "event": "current_rain_persistence"
+    },
+    "60": {
+      "amount": "U-Net+observations",
+      "event": "U-Net+observations"
+    },
+    "120": {
+      "amount": "U-Net+observations",
+      "event": "U-Net+observations"
+    },
+    "180": {
+      "amount": "U-Net+observations",
+      "event": "U-Net+observations"
+    }
+  },
+  "asset": {
+    "url": "https://github.com/kanghr080825-lab/weather-platform/releases/download/selected-rain-retrain-20261201/selected-rain-20261201-v1.zip",
+    "sha256": "df7a32ca90b056d20cb0cfb36c2fe2cf3ee3a6892263af5cd0622fedde76e47a"
+  }
+}

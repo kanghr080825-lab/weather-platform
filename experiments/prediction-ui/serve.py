@@ -172,6 +172,7 @@ def latest_result():
         token = github_token()
         runs = github('actions/runs?status=completed&per_page=20', token)['workflow_runs']
         allowed = ['.github/workflows/lightning-current-test.yml', '.github/workflows/weather-hourly-plan1.yml', '.github/workflows/forecast-horizons.yml']
+        newest_failure = None
         for run in [r for r in runs if r['path'] in allowed][:5]:
             artifacts = github(f"actions/runs/{run['id']}/artifacts", token)['artifacts']
             artifact = next((a for a in artifacts if not a['expired'] and a['name'].startswith(('current-lightning-', 'weather-hourly-plan1-', 'weather-horizons-'))), None)
@@ -183,7 +184,14 @@ def latest_result():
                 if info.file_size > RESULT_MAX_BYTES:
                     continue
                 result = json.loads(archive.read(info))
+            if result.get('status') != 'success':
+                if newest_failure is None:
+                    newest_failure = {'status': 'error', 'message': result.get('message', 'GitHub 계산 실패'),
+                                      'run_url': run.get('html_url'), 'checked_at': run.get('updated_at')}
+                continue
             if result.get('status') == 'success' and result.get('model_plan') == 'plan1' and result.get('target_registry_version') == TARGET_REGISTRY_VERSION:
+                if newest_failure:
+                    result['latest_refresh'] = newest_failure
                 CACHE.mkdir(exist_ok=True)
                 temporary = CACHE/('latest-'+uuid.uuid4().hex+'.tmp')
                 temporary.write_text(json.dumps(result, ensure_ascii=False), encoding='utf-8')
@@ -193,7 +201,7 @@ def latest_result():
         error = str(exc) if isinstance(exc, BridgeError) else type(exc).__name__
         if not path.exists():
             return {'status': 'unavailable', 'message': '최신 예측 조회 실패: '+error}
-    return cached_airport_result(path)
+        return cached_airport_result(path)
 
 
 def clean_expired():
