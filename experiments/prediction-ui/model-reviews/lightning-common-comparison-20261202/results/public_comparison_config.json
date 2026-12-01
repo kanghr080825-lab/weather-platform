@@ -1,0 +1,36 @@
+{
+  "blend": {
+    "unet": 0.75,
+    "ensemble": 0.25
+  },
+  "thresholds": {
+    "caution": 0.7,
+    "danger": 0.8
+  },
+  "calibrators": [
+    {
+      "coef": 1.0095119792896292,
+      "intercept": -2.362355661344009
+    },
+    {
+      "coef": 0.6996267686106352,
+      "intercept": -1.680670497077283
+    },
+    {
+      "coef": 0.5623435092501858,
+      "intercept": -1.3488739799497247
+    },
+    {
+      "coef": 0.59819072563741,
+      "intercept": -1.101578763595516
+    }
+  ],
+  "runtime": {
+    "device": "cuda",
+    "gpu": "Tesla T4",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "seconds": 18.17731785774231
+  },
+  "note": "Fixed comparison settings, not operational deployment; no raw coordinates or weights included"
+}
