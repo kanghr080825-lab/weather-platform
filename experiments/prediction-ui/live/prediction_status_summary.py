@@ -19,6 +19,9 @@ def summary(result):
 if __name__ == '__main__':
     path = Path('live-output/result.json')
     result = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {'status': 'error', 'message': '결과 파일 미생성'}
+    if not path.exists():
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(json.dumps(result, ensure_ascii=False), encoding='utf-8')
     text = summary(result)
     target = os.environ.get('GITHUB_STEP_SUMMARY')
     if target:

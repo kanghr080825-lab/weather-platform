@@ -86,6 +86,9 @@ jobs:
           OMP_NUM_THREADS: '2'
           OPENBLAS_NUM_THREADS: '2'
         run: python experiments/prediction-ui/live/pipeline_db_first.py
+      - name: Report prediction status
+        if: always()
+        run: python experiments/prediction-ui/live/prediction_status_summary.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -121,6 +124,3 @@ jobs:
           compression-level: 0
           if-no-files-found: ignore
 # END: jeraldinekr-max hourly plan1 data collection and guarded learning
-      - name: Report prediction status
-        if: always()
-        run: python experiments/prediction-ui/live/prediction_status_summary.py

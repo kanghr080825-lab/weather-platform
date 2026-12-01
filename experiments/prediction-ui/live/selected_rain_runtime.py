@@ -114,11 +114,13 @@ def apply_predictions(result, frame, amount30, predictions, thresholds, version)
         # Benchmark persistence: current hourly rain * 0.5 >= 0.1mm.
         f['rain_probability_30m'] = float(observed[i]*0.5 >= 0.1)
         f['rain_occurrence_30m'] = bool(f['rain_probability_30m'])
+        f['rain_threshold_30m'] = 0.5
         # Standalone HistGB: do not cap it by the 1h forecast.
         f['rain_amount_mm_30m'] = float(amount30[i])
         for h, (p, a) in predictions.items():
             f[f'rain_probability_{h}m'] = float(p[i])
             f[f'rain_occurrence_{h}m'] = bool(p[i] >= thresholds[h])
+            f[f'rain_threshold_{h}m'] = float(thresholds[h])
             f[f'rain_amount_mm_{h}m'] = float(a[i])
         f['rain_model_selection'] = SELECTED
         f['rain_model_version'] = version
