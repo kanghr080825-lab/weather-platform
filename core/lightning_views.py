@@ -78,6 +78,18 @@ def latest(request):
     response = JsonResponse(bridge().latest_result())
     response['Cache-Control'] = 'no-store'
     return response
+
+
+@require_GET
+def home_alerts(request):
+    from .weather_alerts import summarize
+    try:
+        data = summarize(bridge().latest_result())
+    except Exception:
+        data = {'status': 'unavailable', 'alerts': []}
+    response = JsonResponse(data)
+    response['Cache-Control'] = 'no-store'
+    return response
 # END: jeraldinekr-max lightning model homepage integration
 
 
