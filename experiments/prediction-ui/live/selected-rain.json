@@ -1,0 +1,11 @@
+{
+  "enabled": false,
+  "status": "pending_original_checkpoints_and_live_input_parity",
+  "package_directory": "selected-rain-artifacts",
+  "selection": {
+    "30": {"amount": "HistGB", "event": "current_rain_persistence"},
+    "60": {"amount": "U-Net+observations", "event": "U-Net+observations"},
+    "120": {"amount": "U-Net+observations", "event": "U-Net+observations"},
+    "180": {"amount": "U-Net+observations", "event": "U-Net+observations"}
+  }
+}

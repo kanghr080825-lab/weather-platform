@@ -140,7 +140,13 @@ def execute(request, store=None, out=None):
                 training = {'status': 'training_failed_existing_models_kept', 'message': '재학습 실패로 기존 모델을 유지합니다.', 'error_type': type(exc).__name__}
         from horizon_extension import apply_extension
         result = apply_extension(result, features)
-        result['training'] = training; result['model_version'] = pointer['version']; result['storage'] = 'GitHub Actions'; result['raw_retention_hours'] = 24
+        # Selected rain is applied last so old extensions/retraining cannot overwrite it.
+        from selected_rain_runtime import apply_selected
+        result = apply_selected(result, features, out)
+        version = pointer['version']
+        if result.get('rain_model_selection_version'):
+            version += '|rain:' + result['rain_model_selection_version']
+        result['training'] = training; result['model_version'] = version; result['storage'] = 'GitHub Actions'; result['raw_retention_hours'] = 24
         result['calculated_at'] = dt.datetime.now(collector.KST).isoformat()
         if retraining_due(request):
             store.write(config['review_folder_id'], 'latest-training-report.json', json.dumps(result, ensure_ascii=False).encode(), 'application/json', replace=True, kind='training-report')

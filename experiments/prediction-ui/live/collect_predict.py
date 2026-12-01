@@ -147,6 +147,10 @@ def load_surface_window(anchor):
 
 
 def run(request, now=None):
+    from selected_rain_runtime import configuration, load_package, save_live_inputs
+    selection = configuration()
+    if selection['enabled']:
+        load_package(selection)  # Fail before provider requests if artifacts are incomplete.
     clicked = dt.datetime.fromisoformat(request['requested_at']).astimezone(KST)
     now = now or dt.datetime.now(KST)
     historical = request.get('historical') is True
@@ -171,6 +175,11 @@ def run(request, now=None):
             break
     if frames is None:
         raise ProviderError('Latest radar set is not yet available; existing historical result was preserved')
+    if selection['enabled']:
+        # Keep legacy feature lags frozen; separately collect the exact neural sequence.
+        for minutes in [60, 50, 40, 30, 20, 10]:
+            if radar_frame(anchor-dt.timedelta(minutes=minutes), anchor, cache) is None:
+                raise ProviderError('Selected U-Net exact radar history unavailable')
     start = anchor-dt.timedelta(hours=6)
     events = []
     # Smaller requests avoid a slow six-hour query; windows are disjoint (left-open, right-closed).
@@ -217,6 +226,20 @@ def run(request, now=None):
     upper = sounding_features(upper_raw, upper_utc.astimezone(KST), anchor)
     frame = build_features(frame, surface, upper, anchor)
     frame['time'] = pd.Timestamp(anchor).tz_localize(None)
+    if selection['enabled']:
+        # The tabular fusion was trained with the actual past-ten-minute count.
+        counts10 = []
+        for row in rows:
+            count = 0
+            for when, lon, lat in events:
+                if not anchor-dt.timedelta(minutes=10) < when <= anchor:
+                    continue
+                a, b = np.deg2rad([lat, row['latitude']])
+                hav = np.sin((a-b)/2)**2+np.cos(a)*np.cos(b)*np.sin(np.deg2rad(lon-row['longitude'])/2)**2
+                count += 2*6371.0088*np.arcsin(np.sqrt(min(1, hav))) <= 50
+            counts10.append(count)
+        frame['past10_lgt50'] = counts10
+        save_live_inputs(frame, cache, anchor, OUT)
     frame.to_parquet(OUT/'features.parquet', index=False)
     surface.to_parquet(OUT/'surface-window.parquet', index=False)
     pd.DataFrame(events, columns=['time', 'longitude', 'latitude']).to_parquet(OUT/'lightning-window.parquet', index=False)
@@ -264,6 +287,8 @@ def run(request, now=None):
             'limitations': ['Model trained on selected summer2025 cases, not validated for all seasons or arbitrary ten-minute origins.', 'Fixed 21 target coordinates (15 official airports, 6 air bases approximate and unverified); ground features use explicitly labelled nearby ASOS auxiliary observations.', 'Actual latest input availability can lag the button click.']}
     from horizon_extension import apply_extension
     result = apply_extension(result, frame)
+    from selected_rain_runtime import apply_selected
+    result = apply_selected(result, frame, OUT)
     if historical:
         result['historical'] = True
         result['history_note'] = '당시 관측자료로 재계산한 과거 예측 · 실제 당시 발행 예보가 아닙니다.'
