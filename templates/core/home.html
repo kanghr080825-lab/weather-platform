@@ -109,7 +109,7 @@
   {% include "core/_viz_slot.html" with slot="s1" default="vis_wind" %}
 
   {# ── 특보 ── #}
-  <section class="dcard">
+  <section class="dcard" id="warning-card">
     <header class="dcard-head"><h3>발효 중 특보</h3>
       <a class="ai" href="{{ chat_url }}?q={{ '현재 발효 중인 특보가 비행작전에 주는 영향 알려줘'|urlencode }}">AI 해석</a>
       <span class="help" title="기상청·공군 발표 특보">{% include "partials/icon.html" with name="info" %}</span>
@@ -124,6 +124,9 @@
       </ol>
       <svg class="warn-ico" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 60 56H4z" fill="#dbeaf8" stroke="#8ec2ee" stroke-width="3" stroke-linejoin="round"/><path d="M32 24v14" stroke="#4a95d6" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="46" r="3.2" fill="#4a95d6"/></svg>
     </div>
+    <p class="kpi-sub" id="prediction-warning-label">예측 · 강수·낙뢰</p>
+    <ol class="rank" id="prediction-warning-values" aria-live="polite"><li class="muted">예측 확인 중</li></ol>
+    <p class="muted small" id="prediction-warning-time"></p>
   </section>
 
   {# ── 추가 차트 칸 2~6: 기본은 접어 두어 화면의 카드를 지도 포함 5개로 유지 ── #}
@@ -157,7 +160,7 @@
 {% endblock %}
 {% block footer_notice %}<footer class="foot">관측·예보 카드의 관측(METAR)·3일 예보(Open-Meteo)와 지도의 위성(NASA GIBS 히마와리)·레이더(RainViewer) 영상은 인터넷 공개 자료입니다. 그 밖의 수치(작전영향 판정, 기온 라벨, 차트 등)는 합성 시연 데이터입니다. 국방망(폐쇄망)에서는 LIVE_WEATHER=0 으로 인터넷 조회를 끕니다.</footer>{% endblock %}
 {% block scripts %}
-<script src="{% static 'js/weather-alerts.js' %}?v=20261201b" data-url="{% url 'core:weather_alerts' %}" defer></script>
+<script src="{% static 'js/weather-alerts.js' %}?v=20261201d" data-url="{% url 'core:weather_alerts' %}" defer></script>
 <script>window.URLS = {provinces: "{{ provinces_url }}", north: "{{ north_url }}", overlays: "{% url 'core:api_overlays' %}", live: "{% url 'core:api_live' %}", map: "{% url 'core:api_map' %}", aoi: "{% url 'core:api_aoi' %}", chat: "{% url 'assistant:chat' %}", station: "{% url 'observations:station' 'CODE' %}"};</script>
 <script src="{% static 'js/map.js' %}?v=20261202b"></script>
 <script src="{% static 'js/viz.js' %}?v=20261201c"></script>
