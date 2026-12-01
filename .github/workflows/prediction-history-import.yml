@@ -1,0 +1,31 @@
+name: Import historical predictions
+on:
+  push:
+    paths:
+      - '.github/workflows/prediction-history-import.yml'
+      - 'experiments/prediction-ui/live/prediction_history_import.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: weather-plan1-operations
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - run: python experiments/prediction-ui/live/prediction_history_import.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weather-state-plan1
+          path: history-import-output/checkpoint.zip
+          if-no-files-found: error
+          retention-days: 90

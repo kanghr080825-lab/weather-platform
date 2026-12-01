@@ -1,0 +1,26 @@
+name: Offline prediction DB replay
+on:
+  push:
+    paths:
+      - '.github/workflows/prediction-replay.yml'
+      - 'experiments/prediction-ui/live/prediction_replay.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r experiments/prediction-ui/live/requirements-observation-db.txt
+      - run: python experiments/prediction-ui/live/prediction_replay.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prediction-db-historical-replay
+          path: replay-output/predictions-replay.sqlite3
+          if-no-files-found: error
+          retention-days: 7

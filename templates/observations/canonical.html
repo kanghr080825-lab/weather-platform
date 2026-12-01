@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block heading %}기상청관측{% endblock %}
+{% block content %}
+<p>실제 ASOS 관측 DB · 관측시각 UTC</p>
+{% if unavailable %}<p>관측 DB 연결 불가</p>{% endif %}
+<div class="table-scroll"><table class="grid-table">
+<tr><th>지점</th><th>관측시각</th><th>기온(℃)</th><th>풍향(°)</th><th>풍속(kt)</th><th>습도(%)</th><th>강수(mm)</th><th>QC</th></tr>
+{% for o in rows %}<tr><td>{{ o.name }}</td><td>{{ o.obs_time }}</td><td>{{ o.temperature_c|default_if_none:"-" }}</td><td>{{ o.wind_dir|default_if_none:"-" }}</td><td>{{ o.wind_speed_kt|default_if_none:"-" }}</td><td>{{ o.humidity|default_if_none:"-" }}</td><td>{{ o.precip_mm|default_if_none:"-" }}</td><td>{{ o.qc_flag }}</td></tr>{% empty %}<tr><td colspan="8">자료 없음</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

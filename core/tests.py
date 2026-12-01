@@ -214,7 +214,7 @@ class EndToEndTests(TestCase):
         self.client.force_login(self.user)
         r = self.client.get(reverse("core:home"))
         groups = {g["title"]: [link["label"] for link in g["links"]] for g in r.context["MENU"]}
-        self.assertEqual(groups["AI 기상비서"], ["브리핑도우미", "기상GPT"])
+        self.assertEqual(groups["AI 기상비서"], ["브리핑도우미", "기상지식"])
 
 
 def chart_spec(html):

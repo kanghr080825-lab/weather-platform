@@ -3,6 +3,10 @@
 # The hourly worker uses the deployed main source.
 name: Hourly weather plan1 collection and learning
 on:
+  push:
+    paths:
+      - '.github/workflows/weather-hourly-plan1.yml'
+      - 'experiments/prediction-ui/live/prediction_db.py'
   schedule:
     - cron: '0 0-17,19-23 * * *'
     - cron: '0 18 * * *' # 03:00 KST daily training (also refreshes predictions)

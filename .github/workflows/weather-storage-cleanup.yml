@@ -1,0 +1,29 @@
+# Daily backup rotation, so snapshots of failed runs cannot pile up beyond the free tier.
+name: Weather storage cleanup
+on:
+  schedule:
+    - cron: '25 20 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: weather-storage-cleanup
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - name: Verify the newest checkpoint, then delete surplus old backups
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          WEATHER_CLEANUP: scheduled
+        run: python experiments/prediction-ui/live/github_store.py

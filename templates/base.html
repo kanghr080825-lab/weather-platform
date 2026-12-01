@@ -35,9 +35,11 @@ try { var t = localStorage.getItem("wx-theme"); if (t === "dark" || t === "light
     </div>
     {% endif %}
     {% block top_ask %}
-    <form class="top-ask" action="{% url 'assistant:chat' %}" method="get" role="search">
+    {# 질문은 기상지식 검색(AI 답변)으로 보낸다 — origin/main 82872a2 의 사이드바 질문 경로를 그대로 따른다 #}
+    <form class="top-ask" action="{% url 'knowledge:search' %}" method="get" role="search">
+      <input type="hidden" name="ask" value="1">
       <span class="top-ask-tag">AI 기상비서</span>
-      <input name="q" maxlength="1000" aria-label="AI 기상비서에게 질문" placeholder="기상정보·지침을 물어보세요. 예: 내일 06~09시 청주 훈련비행 가능?">
+      <input name="q" maxlength="200" required aria-label="AI 기상비서에게 질문" placeholder="기상정보·지침을 물어보세요. 예: 지침상 시정 관측 방법은?">
       <button type="submit" aria-label="질문 보내기">{% include "partials/icon.html" with name="send" %}<span>질문</span></button>
     </form>
     {% endblock %}

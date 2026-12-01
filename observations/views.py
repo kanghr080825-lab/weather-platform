@@ -31,7 +31,11 @@ def current_civil(request):
 
 
 def current_kma(request):
-    return _current(request, Branch.KMA)
+    from config.weather_db import observation_latest
+    import json
+    response = observation_latest(request)
+    payload = json.loads(response.content) if response.status_code in (200,503) else {}
+    return render(request, "observations/canonical.html", {"rows": payload.get("results", []), "unavailable": response.status_code != 200}, status=200 if response.status_code == 200 else 503)
 
 
 def station_detail(request, code):
@@ -54,7 +58,7 @@ def base_detail(request, code):
     from . import detail
 
     station = get_object_or_404(Station, code=code)
-    data = detail.build(station, request.GET.get("mission"), request.GET.get("step", 3))
+    data = detail.build(request.user, station, request.GET.get("mission"), request.GET.get("step", 3))
     data["bases"] = Station.objects.filter(is_airbase=True)
     data["nk_bases"] = Station.objects.filter(branch=Branch.GTS).order_by("-lat")
     data["is_gts"] = station.branch == Branch.GTS

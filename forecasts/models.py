@@ -31,6 +31,14 @@ class Forecast(models.Model):
         return self.title
 
 
+def visible_forecasts(user):
+    """사용자 취급 등급 이하의 예보문만 (프로필이 없으면 평문만)."""
+    from core.utils import get_profile
+
+    profile = get_profile(user)
+    return Forecast.objects.filter(classification__lte=profile.clearance if profile else Classification.PUBLIC)
+
+
 class ForecastPoint(models.Model):
     """수치예보 지점 시계열(격자에서 추출한 값). 에이전트가 도구로 정확히 조회한다 (설계서 3.1, 5.3)."""
 

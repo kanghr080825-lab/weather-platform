@@ -40,10 +40,10 @@ class CheckpointTests(unittest.TestCase):
                     store.import_checkpoint(raw.getvalue())
                 self.assertEqual(list(store.state.glob('*/*')), [])
 
-    def test_cleanup_requires_current_upload_and_keeps_two_snapshots(self):
-        with tempfile.TemporaryDirectory() as root, patch.dict('os.environ', {'GITHUB_RUN_ID': '3'}):
+    def test_cleanup_requires_current_upload_and_keeps_separate_runs(self):
+        with tempfile.TemporaryDirectory() as root, patch.dict('os.environ', {'GITHUB_RUN_ID': '5'}):
             store = GitHubStore({}, root, restore=False)
-            artifacts = [{'id': i, 'created_at': str(i), 'workflow_run': {'id': i}} for i in [1, 2, 3]]
+            artifacts = [{'id': i, 'created_at': f'2026-11-01T0{i}:00:00Z', 'workflow_run': {'id': i}} for i in [1, 2, 3, 4, 5]]
             store.artifacts = Mock(return_value=artifacts)
             store.trusted = Mock(return_value=True)
             store.api = Mock(return_value=b'validated elsewhere')
@@ -52,7 +52,7 @@ class CheckpointTests(unittest.TestCase):
             deleted = [call.args[0] for call in store.api.call_args_list if call.kwargs.get('method') == 'DELETE']
             self.assertEqual(deleted, ['actions/artifacts/1'])
             store.api.reset_mock()
-            with patch.dict('os.environ', {'GITHUB_RUN_ID': '4'}):
+            with patch.dict('os.environ', {'GITHUB_RUN_ID': '6'}):
                 with self.assertRaises(RuntimeError):
                     store.cleanup()
             store.api.assert_not_called()

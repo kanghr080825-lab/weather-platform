@@ -29,7 +29,7 @@ MODES = {
                                ("다중지점통계", "climate:multi", ()),
                                ("기후분석", "climate:airbase", ())]),
             ("AI 기상비서", "ai", [("브리핑도우미", "briefing:list", ()),
-                                ("기상GPT", "knowledge:search", ())]),
+                                ("기상지식", "knowledge:search", ())]),
         ],
     },
 }

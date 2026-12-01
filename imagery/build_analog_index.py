@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import sqlite3
+import hashlib
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -46,7 +48,7 @@ class Charts(Dataset):
 
 
 @torch.inference_mode()
-def build_index(source, output, expected=6572, workers=2):
+def build_index(source, output, expected=6572, workers=2, feature_db=None):
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA GPU unavailable. Select a GPU in Colab's runtime settings.")
     print(torch.cuda.get_device_name(), flush=True)
@@ -66,6 +68,26 @@ def build_index(source, output, expected=6572, workers=2):
 
     vectors = torch.cat(embeddings)
     stamps = [stamp for stamp, _ in data.items]
+    if feature_db is not None:
+        feature_db = Path(feature_db)
+        feature_db.parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(feature_db) as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS analog_chart_features (
+                chart_time TEXT NOT NULL, chart_type TEXT NOT NULL,
+                model_version TEXT NOT NULL, feature_vector BLOB NOT NULL,
+                dimensions INTEGER NOT NULL, image_path TEXT NOT NULL,
+                image_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY(chart_time, chart_type, model_version))""")
+            db.executemany("""INSERT INTO analog_chart_features
+                (chart_time,chart_type,model_version,feature_vector,dimensions,image_path,image_hash)
+                VALUES (?,?,?,?,?,?,?) ON CONFLICT(chart_time,chart_type,model_version)
+                DO UPDATE SET feature_vector=excluded.feature_vector, dimensions=excluded.dimensions,
+                image_path=excluded.image_path,image_hash=excluded.image_hash,created_at=CURRENT_TIMESTAMP""",
+                [(stamp, 'surface', 'resnet18-imagenet1k-v1-isobars-HL-v1',
+                  vector.numpy().astype('<f4').tobytes(), 512, str(path.relative_to(Path(source))),
+                  hashlib.sha256(path.read_bytes()).hexdigest())
+                 for (stamp,path),vector in zip(data.items,vectors.cpu())])
+            assert db.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
     hours = torch.tensor([
         int(datetime.strptime(stamp, "%Y%m%d%H").replace(tzinfo=timezone.utc).timestamp()) // 3600
         for stamp in stamps
@@ -95,5 +117,6 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path, help="Output index.json")
     parser.add_argument("--expected", type=int, default=6572)
     parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument("--feature-db", type=Path, help="Observation SQLite database for persistent chart features")
     args = parser.parse_args()
-    build_index(args.source, args.output, args.expected, args.workers)
+    build_index(args.source, args.output, args.expected, args.workers, args.feature_db)

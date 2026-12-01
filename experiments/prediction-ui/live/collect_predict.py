@@ -132,6 +132,20 @@ def lightning_events(raw, start, end):
     return list(events.values())
 
 
+def load_lightning_window(begin, end):
+    raw = fetch('lightning', 'https://apihub.kma.go.kr/api/typ01/url/lgt_kma_nx1.php', {'tm1': begin.strftime('%Y%m%d%H%M'), 'tm2': end.strftime('%Y%m%d%H%M'), 'help': '0'}, 8*1024**2)
+    (OUT/'raw'/f'lightning-{begin:%Y%m%d%H%M}.txt').write_bytes(raw)
+    return lightning_events(raw, begin, end)
+
+
+def load_surface_window(anchor):
+    sfc_raw = fetch('ASOS', 'https://apihub.kma.go.kr/api/typ01/url/kma_sfctm3.php',
+        {'tm1': min(anchor-dt.timedelta(hours=10), anchor.replace(hour=0, minute=0, second=0, microsecond=0)).strftime('%Y%m%d%H%M'), 'tm2': anchor.strftime('%Y%m%d%H%M'), 'stn': '0', 'help': '1'}, 16*1024**2)
+    (OUT/'raw'/'asos-last10h.txt').write_bytes(sfc_raw)
+    surface = clean_surface(surface_table(sfc_raw))
+    return surface
+
+
 def run(request, now=None):
     clicked = dt.datetime.fromisoformat(request['requested_at']).astimezone(KST)
     now = now or dt.datetime.now(KST)
@@ -163,9 +177,7 @@ def run(request, now=None):
     for hour in range(6):
         begin = start+dt.timedelta(hours=hour)
         end = begin+dt.timedelta(hours=1)
-        raw = fetch('lightning', 'https://apihub.kma.go.kr/api/typ01/url/lgt_kma_nx1.php', {'tm1': begin.strftime('%Y%m%d%H%M'), 'tm2': end.strftime('%Y%m%d%H%M'), 'help': '0'}, 8*1024**2)
-        (OUT/'raw'/f'lightning-{begin:%Y%m%d%H%M}.txt').write_bytes(raw)
-        events.extend(lightning_events(raw, begin, end))
+        events.extend(load_lightning_window(begin, end))
     sites = airport_sites()
     rings = np.load(HERE/'rings.npz')
     rows = []
@@ -196,10 +208,7 @@ def run(request, now=None):
     frame = pd.DataFrame(rows)
     if set(bundle['features'])-set(frame.columns):
         raise ProviderError('Model feature schema mismatch')
-    sfc_raw = fetch('ASOS', 'https://apihub.kma.go.kr/api/typ01/url/kma_sfctm3.php',
-        {'tm1': min(anchor-dt.timedelta(hours=10), anchor.replace(hour=0, minute=0, second=0, microsecond=0)).strftime('%Y%m%d%H%M'), 'tm2': anchor.strftime('%Y%m%d%H%M'), 'stn': '0', 'help': '1'}, 16*1024**2)
-    (OUT/'raw'/'asos-last10h.txt').write_bytes(sfc_raw)
-    surface = clean_surface(surface_table(sfc_raw))
+    surface = load_surface_window(anchor)
     utc_cutoff = (anchor-dt.timedelta(hours=3)).astimezone(dt.timezone.utc)
     upper_utc = utc_cutoff.replace(hour=utc_cutoff.hour//12*12, minute=0, second=0, microsecond=0)
     upper_raw = fetch('radiosonde', 'https://apihub.kma.go.kr/api/typ01/url/upp_temp.php',
