@@ -6,70 +6,76 @@
 <title>{% block title %}{{ PLATFORM_NAME }}{% endblock %}</title>
 <script>/* 테마(1안 라이트 / 2안 다크)는 화면 깜빡임 없이 먼저 적용 */
 try { var t = localStorage.getItem("wx-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261130a">
+<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261202b">
 {% if BRAND_MARK %}<link rel="icon" type="image/png" href="{{ BRAND_MARK }}">{% endif %}
 {% block head %}{% endblock %}
 </head>
 <body class="mode-{{ UI_MODE|default:'general' }}">
-<div class="layout">
-  <aside class="sidebar">
-    <a class="brand" href="{% url 'core:home' %}">
+{# 상단 고정 바: 로고·플랫폼 이름(왼쪽), 테마·사용자·AI 질문창(오른쪽). 카드 없이 바닥선만 둔다 #}
+<header class="masthead">
+  <a class="brand" href="{% url 'core:home' %}">
+    <span class="brand-logo">
       {% if BRAND_MARK %}<img class="brand-emblem" src="{{ BRAND_MARK }}" alt="공군기상단 마크" width="38" height="38">
       {% else %}<span class="brand-mark" title="공군기상단 마크 이미지를 static/img/afwg_mark.png 로 넣으면 표시됩니다">WX</span>{% endif %}
-      <span class="brand-text"><small>공군작전기상</small><strong>플랫폼</strong></span>
-    </a>
-    <nav class="menu">
+      <b class="brand-ai" aria-hidden="true">AI</b>
+    </span>
+    <span class="brand-text"><span class="brand-line"><em>AI</em>기반</span><strong>공군기상작전 플랫폼</strong></span>
+  </a>
+  <div class="masthead-tools">
+    <div class="theme-toggle" role="group" aria-label="화면 테마">
+      <button type="button" data-theme-set="light" aria-pressed="true">{% include "partials/icon.html" with name="sun" %}라이트</button>
+      <button type="button" data-theme-set="dark" aria-pressed="false">{% include "partials/icon.html" with name="moon" %}다크</button>
+    </div>
+    {% if user.is_authenticated %}
+    <div class="userbox">
+      <span class="badge role-{{ profile.role }}">{{ profile.get_role_display }}</span>
+      <span>{{ user.first_name|default:user.username }}</span>
+      <span class="muted">취급 {{ profile.get_clearance_display }}</span>
+      {% if not DEMO_AUTO_LOGIN %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn">로그아웃</button></form>{% endif %}
+    </div>
+    {% endif %}
+    {% block top_ask %}
+    <form class="top-ask" action="{% url 'assistant:chat' %}" method="get" role="search">
+      <span class="top-ask-tag">AI 기상비서</span>
+      <input name="q" maxlength="1000" aria-label="AI 기상비서에게 질문" placeholder="기상정보·지침을 물어보세요. 예: 내일 06~09시 청주 훈련비행 가능?">
+      <button type="submit" aria-label="질문 보내기">{% include "partials/icon.html" with name="send" %}<span>질문</span></button>
+    </form>
+    {% endblock %}
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-panel">
+    <nav class="menu" aria-label="주메뉴">
       {% for g in MENU %}
       {% if g.single %}
-      <a class="menu-top{% if g.active %} active{% endif %}" href="{{ g.links.0.href }}">{% include "partials/icon.html" with name=g.icon %}{{ g.title }}</a>
+      <a class="menu-top{% if g.active %} active{% endif %}" href="{{ g.links.0.href }}"{% if g.active %} aria-current="page"{% endif %}>{% include "partials/icon.html" with name=g.icon %}<span class="lbl">{{ g.title }}</span></a>
       {% else %}
       <details class="menu-group"{% if g.active %} open{% endif %}>
-        <summary class="menu-top{% if g.active %} active{% endif %}">{% include "partials/icon.html" with name=g.icon %}<span>{{ g.title }}</span></summary>
+        <summary class="menu-top{% if g.active %} active{% endif %}">{% include "partials/icon.html" with name=g.icon %}<span class="lbl">{{ g.title }}</span></summary>
         {% for link in g.links %}
-        <a href="{{ link.href }}" class="menu-sub{% if link.active %} active{% endif %}">{{ link.label }}</a>
+        <a href="{{ link.href }}" class="menu-sub{% if link.active %} active{% endif %}"{% if link.active %} aria-current="page"{% endif %}>{{ link.label }}</a>
         {% endfor %}
       </details>
       {% endif %}
       {% endfor %}
     </nav>
-    <div class="ai-box">
-      <div class="ai-logo" aria-hidden="true"><span>AI</span></div>
-      <div class="ai-title"><strong>AI 기상비서</strong><small>기상정보·지침을 물어보세요</small></div>
-      <form class="ai-prompt" action="{% url 'assistant:chat' %}" method="get" role="search">
-        <input name="q" maxlength="1000" aria-label="AI 기상비서에게 질문" placeholder="예: 내일 06~09시 청주 훈련비행 가능?">
-        <button type="submit" aria-label="질문 보내기">➤</button>
-      </form>
-    </div>
     <div class="side-foot">
-      {% if user.is_staff %}<a href="{% url 'admin:index' %}">⚙ 체계 관리</a>{% endif %}
-      <a href="{% url 'knowledge:board' %}">ⓘ 기상기후 주요기사</a>
-      <a href="{% url 'review:list' %}">✓ 예보관 검토</a>
-      <div class="side-update"><b>최근 업데이트</b><span>{% now "Y-m-d" %}</span><small>합성 시연 데이터</small></div>
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">{% include "partials/icon.html" with name="settings" %}<span class="lbl">체계 관리</span></a>{% endif %}
+      <a href="{% url 'knowledge:board' %}">{% include "partials/icon.html" with name="info" %}<span class="lbl">기상기후 주요기사</span></a>
+      <a href="{% url 'review:list' %}">{% include "partials/icon.html" with name="check" %}<span class="lbl">예보관 검토</span></a>
+      <div class="side-update"><b>데이터</b><span>합성 시연 데이터</span><small>기준 시각은 화면마다 표시합니다</small></div>
+    </div>
     </div>
   </aside>
   <main class="content">
-    <nav class="top-groups" aria-label="대메뉴">
-      {% for g in MENU %}<a href="{{ g.links.0.href }}" class="{% if g.active %}on{% endif %}"{% if g.active %} aria-current="true"{% endif %}>{{ g.title }}</a>{% endfor %}
-    </nav>
-    {% for g in MENU %}{% if g.active and not g.single %}<nav class="top-subs" aria-label="{{ g.title }} 하위 메뉴">{% for link in g.links %}<a href="{{ link.href }}" class="{% if link.active %}on{% endif %}"{% if link.active %} aria-current="true"{% endif %}>{{ link.label }}</a>{% endfor %}</nav>{% endif %}{% endfor %}
+    {# 위치 경로: 대메뉴 › 하위메뉴 (이동은 사이드바에서 한다) #}
+    <nav class="crumbs" aria-label="현재 위치">{% for g in MENU %}{% if g.active %}{% if g.single %}<b>{{ g.title }}</b>{% else %}<span>{{ g.title }}</span>{% for link in g.links %}{% if link.active %}<span class="sep" aria-hidden="true">›</span><b aria-current="page">{{ link.label }}</b>{% endif %}{% endfor %}{% endif %}{% endif %}{% endfor %}</nav>
     <div class="content-top">
       {% block page_head %}<div class="page-head">
         <h1>{% block heading %}{% endblock %}</h1>
         <div class="page-sub">{% block sub %}{% endblock %}</div>
       </div>{% endblock %}
-      {% block top_ask %}{% endblock %}
-      <div class="theme-toggle" role="group" aria-label="화면 테마">
-        <button type="button" data-theme-set="light" aria-pressed="true">☀ 라이트</button>
-        <button type="button" data-theme-set="dark" aria-pressed="false">☾ 다크</button>
-      </div>
-      {% if user.is_authenticated %}
-      <div class="userbox">
-        <span class="badge role-{{ profile.role }}">{{ profile.get_role_display }}</span>
-        <span>{{ user.first_name|default:user.username }}</span>
-        <span class="muted">취급 {{ profile.get_clearance_display }}</span>
-        {% if not DEMO_AUTO_LOGIN %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn">로그아웃</button></form>{% endif %}
-      </div>
-      {% endif %}
     </div>
     {% for m in messages %}<div class="flash flash-{{ m.tags }}">{{ m }}</div>{% endfor %}
     {% block content %}{% endblock %}

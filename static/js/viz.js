@@ -4,7 +4,6 @@
   const slots = [...document.querySelectorAll(".viz-slot")];
   const tpls = [...document.querySelectorAll("template[id^='viz-']")];
   if (!slots.length || !tpls.length) return;
-  const KIND_ICON = {"공간분포": "◎", "그래프": "▥", "시계열": "〰"};
   const key = (slot) => "wx-viz-" + slot.dataset.slot;
   const load = (slot) => { try { return localStorage.getItem(key(slot)); } catch (e) { return null; } };
   const save = (slot, id) => { try { localStorage.setItem(key(slot), id); } catch (e) {} };
@@ -38,7 +37,7 @@
     tpls.filter(t => (t.dataset.cat || "wx") === cat)
       .forEach(t => (groups[t.dataset.kind] = groups[t.dataset.kind] || []).push(t));
     menu.innerHTML = Object.entries(groups).map(([kind, list]) => `
-      <div class="vm-group"><div class="vm-kind">${KIND_ICON[kind] || ""} ${kind}</div>
+      <div class="vm-group"><div class="vm-kind"><span class="vm-kind-dot" aria-hidden="true"></span>${kind}</div>
       ${list.map(t => {
         const id = t.id.slice(4);
         return `<button type="button" role="menuitem" data-id="${id}" class="${id === slot.dataset.current ? "on" : ""}">

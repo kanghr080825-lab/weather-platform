@@ -1,19 +1,25 @@
 {% extends "base.html" %}{% load static %}
 {% block heading %}관측 상황판{% endblock %}
-{% block sub %}{% if dash.ref_time %}기준 {{ dash.ref_time|date:"Y-m-d H:i" }}{% endif %}{% endblock %}
+{% block sub %}{% endblock %}
 {% block content %}
 {% url 'assistant:chat' as chat_url %}
+
 <div class="dash">
 
-  {# ── 지도 ── #}
+  {# ── 지도 (지도 프레임: 왼쪽 위 시간 선택, 오른쪽 위 기준 시각) ── #}
   <section class="dcard dash-map">
     <div class="map-head">
-      <select id="mission" aria-label="임무">{% for m in missions %}<option value="{{ m.pk }}">{{ m.name }}</option>{% endfor %}</select>
-      <button class="play" id="play" type="button" title="시간 재생">▶ 재생</button>
+      <div class="map-time">
+        <button class="play" id="play" type="button" title="시간 재생" aria-label="시간 재생">{% include "partials/icon.html" with name="play" %}</button>
+        <input type="range" id="hour" min="0" max="48" value="0" aria-label="예보 시각">
+        <b id="hourLabel">현재</b>
+      </div>
+      {% if dash.ref_time %}<div class="map-ref" title="기준 시각 {{ dash.ref_time|date:'Y-m-d H:i' }}">기준 <b>{{ dash.ref_time|date:"m.d H:i" }}</b></div>{% endif %}
     </div>
     <div class="map-tools">
-      <input type="range" id="hour" min="0" max="48" value="0" aria-label="예보 시각">
-      <b id="hourLabel">현재</b>
+      <label><span>임무</span>
+        <select id="mission" aria-label="임무">{% for m in missions %}<option value="{{ m.pk }}">{{ m.name }}</option>{% endfor %}</select>
+      </label>
     </div>
     <div class="map-box">
       <svg id="map" role="img" aria-label="기상 지도"></svg>
@@ -95,7 +101,7 @@
   <section class="dcard">
     <header class="dcard-head"><h3>발효 중 특보</h3>
       <a class="ai" href="{{ chat_url }}?q={{ '현재 발효 중인 특보가 비행작전에 주는 영향 알려줘'|urlencode }}">AI 해석</a>
-      <span class="help" title="기상청·공군 발표 특보">?</span>
+      <span class="help" title="기상청·공군 발표 특보">{% include "partials/icon.html" with name="info" %}</span>
       <a class="more" href="{% url 'forecasts:warnings' %}">More</a></header>
     <p class="kpi-sub">전체 발효</p>
     <p class="kpi-big">{{ dash.warning_count }}<small>건</small></p>
@@ -109,16 +115,20 @@
     </div>
   </section>
 
-  {# ── 차트 선택 칸 2·3 ── #}
-  {% include "core/_viz_slot.html" with slot="s2" default="lowvis" %}
-  {% include "core/_viz_slot.html" with slot="s3" default="vis_trend" %}
+  {# ── 추가 차트 칸 2~6: 기본은 접어 두어 화면의 카드를 지도 포함 5개로 유지 ── #}
+  <details class="more-charts">
+    <summary>추가 차트 5개</summary>
+    <div class="more-charts-body">
+      {% include "core/_viz_slot.html" with slot="s2" default="lowvis" %}
+      {% include "core/_viz_slot.html" with slot="s3" default="vis_trend" %}
 
-  {# ── 하단 3열: 차트 선택 칸 4~6 ── #}
-  <div class="dash-row">
-    {% include "core/_viz_slot.html" with slot="s4" default="temp_hum" %}
-    {% include "core/_viz_slot.html" with slot="s5" default="rain_wind" %}
-    {% include "core/_viz_slot.html" with slot="s6" default="severe" %}
-  </div>
+      <div class="dash-row">
+        {% include "core/_viz_slot.html" with slot="s4" default="temp_hum" %}
+        {% include "core/_viz_slot.html" with slot="s5" default="rain_wind" %}
+        {% include "core/_viz_slot.html" with slot="s6" default="severe" %}
+      </div>
+    </div>
+  </details>
   {% endif %}
 </div>
 
@@ -136,7 +146,7 @@
 {% endblock %}
 {% block scripts %}
 <script>window.URLS = {provinces: "{{ provinces_url }}", map: "{% url 'core:api_map' %}", aoi: "{% url 'core:api_aoi' %}", chat: "{% url 'assistant:chat' %}", station: "{% url 'observations:station' 'CODE' %}"};</script>
-<script src="{% static 'js/map.js' %}?v=20261125b"></script>
-<script src="{% static 'js/viz.js' %}?v=20261123h"></script>
-<script src="{% static 'js/dash.js' %}?v=20261123h"></script>
+<script src="{% static 'js/map.js' %}?v=20261130b"></script>
+<script src="{% static 'js/viz.js' %}?v=20261130b"></script>
+<script src="{% static 'js/dash.js' %}?v=20261130b"></script>
 {% endblock %}

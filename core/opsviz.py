@@ -104,7 +104,7 @@ def ops_matrix(c):
         "cells": cells,
         "top": _grade_legend(),
         "dayLines": [j for j, hr in enumerate(c.hours) if timezone.localtime(hr).hour == 0],
-        "colEvery": 3, "rowLabelW": 64, "ch": 13,
+        "colEvery": 3, "rowLabelW": 70, "ch": 16,
     }
     return charts.chart_html("grid", spec, "기지×시간 작전가능")
 

@@ -182,7 +182,7 @@
 
 /* ── 인쇄: 쪽마다 한 장 (가로 A4) ── */
 @media print {
-  .sidebar, .content-top, .foot, .side-foot, .bf-bar, .bf-actions, .bf-hero, .slide-label, .breadcrumb, .flash { display: none !important; }
+  .sidebar, .masthead, .content-top, .foot, .side-foot, .bf-bar, .bf-actions, .bf-hero, .slide-label, .breadcrumb, .flash { display: none !important; }
   .layout, .content { display: block !important; margin: 0 !important; padding: 0 !important; }
   body { background: #fff !important; }
   .bf-deck { display: block; padding: 0; overflow: visible; }
