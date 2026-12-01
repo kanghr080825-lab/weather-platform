@@ -6,7 +6,7 @@
 <title>{% block title %}{{ PLATFORM_NAME }}{% endblock %}</title>
 <script>/* 테마(1안 라이트 / 2안 다크)는 화면 깜빡임 없이 먼저 적용 */
 try { var t = localStorage.getItem("wx-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261202n">
+<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261202o">
 {% if BRAND_MARK %}<link rel="icon" type="image/png" href="{{ BRAND_MARK }}">{% endif %}
 {% block head %}{% endblock %}
 </head>
@@ -34,7 +34,7 @@ try { var t = localStorage.getItem("wx-theme"); if (t === "dark" || t === "light
     <div class="userbox"><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn">로그아웃</button></form></div>
     {% endif %}
     {% block top_ask %}
-    {# 질문은 기상GPT 검색(AI 답변)으로 보낸다 — origin/main 82872a2 의 사이드바 질문 경로를 그대로 따른다 #}
+    {# 질문은 기상지식 검색(AI 답변)으로 보낸다 — origin/main 82872a2 의 사이드바 질문 경로를 그대로 따른다 #}
     <form class="top-ask" action="{% url 'knowledge:search' %}" method="get" role="search">
       <input type="hidden" name="ask" value="1">
       <span class="top-ask-tag">{% include "partials/icon.html" with name="ai" %}AI 기상비서</span>

@@ -1,6 +1,6 @@
 import json
 
-from django.http import HttpResponseBadRequest, JsonResponse, StreamingHttpResponse
+from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -64,62 +64,6 @@ def api_ask(request):
     data = msg.as_dict()
     data["draft_link"] = draft_link
     return JsonResponse(data)
-
-
-@require_POST
-def api_chat(request):
-    """기상GPT 대화형 답변 (NDJSON 스트리밍). body: {"question": str, "history": [{"role", "content"}, …]}"""
-    import time
-
-    from .agents import chat as gpt
-
-    try:
-        body = json.loads(request.body or "{}")
-    except json.JSONDecodeError:
-        return HttpResponseBadRequest("invalid json")
-    question = str(body.get("question", "")).strip()
-    history = [h for h in (body.get("history") or []) if isinstance(h, dict)][-12:]
-    if not question or len(question) > MAX_QUESTION:
-        return JsonResponse({"error": f"질문은 1~{MAX_QUESTION}자로 입력하세요."}, status=400)
-    s = _session(request)
-    if not s.title:
-        s.title = question[:100]
-        s.save(update_fields=["title"])
-    ChatMessage.objects.create(session=s, role="user", content=question)
-    kind = gpt.route(question)
-    user = request.user
-
-    def events():
-        t0 = time.monotonic()
-        yield {"t": "route", "route": kind}
-        try:
-            if kind == "document":
-                state = {}
-                yield from gpt.document_events(question, history, user, state)
-                msg = ChatMessage.objects.create(
-                    session=s, role="assistant", content=state["content"], intents=["document"],
-                    evidence=state["evidence"], confidence=state["confidence"], backend=state["backend"],
-                    elapsed_ms=gpt.elapsed(t0))
-            else:
-                result = gpt.weather_result(question, user)
-                draft_link = result.pop("draft_link")
-                msg = ChatMessage.objects.create(session=s, role="assistant", **result)
-                data = msg.as_dict()
-                data["draft_link"] = draft_link
-                yield {"t": "message", "message": data}
-            audit(request, "ask", question[:200], message=msg.pk, intents=msg.intents, confidence=msg.confidence,
-                  evidence=len(msg.evidence), backend=msg.backend, route=kind)
-            yield {"t": "done", "id": msg.pk, "backend": msg.backend, "confidence": msg.confidence,
-                   "confidence_label": CONF_LABEL.get(msg.confidence, msg.confidence), "elapsed_ms": gpt.elapsed(t0)}
-        except Exception:  # noqa: BLE001 — 스트림 중간 오류는 화면에 알리고 끝낸다
-            gpt.log.exception("gpt chat failed")
-            yield {"t": "error", "message": "답변을 만드는 중 오류가 났습니다. 잠시 뒤 다시 질문해 주세요."}
-
-    response = StreamingHttpResponse((json.dumps(e, ensure_ascii=False) + "\n" for e in events()),
-                                     content_type="application/x-ndjson; charset=utf-8")
-    response["Cache-Control"] = "no-cache"
-    response["X-Accel-Buffering"] = "no"
-    return response
 
 
 @require_POST

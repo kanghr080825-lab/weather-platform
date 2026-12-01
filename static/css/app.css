@@ -628,67 +628,6 @@ body { --land: #f6f3ea; --land-hover: #efe9d8; --land-far: #e8e4da; --land-line:
 .radar-legend i { display: inline-block; width: 12px; height: 10px; margin-right: 3px; vertical-align: -1px; border-radius: 2px; }
 .radar-src { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
 .sr-deep { background: #fde3c4; color: #8a4b00; }
-
-/* ── 기상GPT 대화형 화면 (static/js/gpt.js) ── */
-.gpt { width: min(100%, 860px); margin: 0 auto; display: flex; flex-direction: column; min-height: calc(100vh - var(--mast-h) - 150px); }
-.gpt-thread { flex: 1; display: flex; flex-direction: column; gap: 26px; padding: 6px 0 24px; }
-.gpt-hero { text-align: center; margin: 9vh 0 0; }
-.gpt-hero h1 { display: inline-flex; align-items: center; gap: 10px; font-size: 32px; letter-spacing: -.035em; color: var(--wordmark); }
-.gpt-mark { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--mode-accent);
-  color: var(--mode-accent-ink); font-size: 15px; font-weight: 900; letter-spacing: .02em; }
-.gpt-hero p { margin: 12px 0 22px; font-size: 16px; color: var(--muted); }
-.gpt-examples { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.gpt-ex { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 18px; padding: 8px 15px;
-  font: inherit; font-size: 14.5px; cursor: pointer; transition: border-color .15s, color .15s; }
-.gpt-ex:hover { border-color: var(--mode-accent); color: var(--mode-accent); }
-.gpt-msg.user { align-self: flex-end; max-width: 78%; padding: 11px 17px; border-radius: 18px 18px 4px 18px; background: var(--mode-soft);
-  color: var(--ink); font-size: 16px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
-.gpt-msg.ai { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; align-items: start; }
-.gpt-avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--wordmark); color: #fff;
-  font-size: 12.5px; font-weight: 900; letter-spacing: .03em; }
-[data-theme="dark"] .gpt-avatar { background: var(--mode-accent); color: var(--mode-accent-ink); }
-.gpt-body { font-size: 16.5px; line-height: 1.85; color: var(--ink); overflow-wrap: anywhere; padding-top: 4px; }
-.gpt-body p { margin: 0 0 14px; } .gpt-body p:last-child { margin-bottom: 0; }
-.gpt-body ul, .gpt-body ol { margin: 0 0 14px; padding-left: 1.4em; } .gpt-body li { margin: 6px 0; }
-.gpt-body h4 { margin: 16px 0 6px; font-size: 17px; font-weight: 800; color: var(--wordmark); }
-.gpt-body h4:first-child { margin-top: 0; }
-.gpt-body strong { font-weight: 800; }
-.gpt-body code { padding: 1px 5px; border-radius: 4px; background: var(--chip-bg); font-size: .9em; }
-.gpt-body .cite a { display: inline-block; min-width: 18px; margin-left: 2px; padding: 0 5px; border-radius: 9px; background: var(--mode-soft);
-  color: var(--mode-accent); font-size: 11px; font-weight: 800; line-height: 17px; text-align: center; text-decoration: none; }
-.gpt-body .cite a:hover { background: var(--mode-accent); color: var(--mode-accent-ink); }
-.gpt-tbl { overflow-x: auto; margin: 0 0 12px; } .gpt-tbl .grid-table { margin: 0; font-size: 13.5px; }
-.gpt-note { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); }
-.gpt-err { margin: 10px 0 0; font-size: 14px; color: var(--nogo); }
-.gpt-typing { display: inline-flex; gap: 5px; padding: 8px 0; }
-.gpt-typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .35; animation: gptDot 1.2s infinite; }
-.gpt-typing i:nth-child(2) { animation-delay: .2s; } .gpt-typing i:nth-child(3) { animation-delay: .4s; }
-@keyframes gptDot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: .9; transform: translateY(-3px); } }
-.gpt-cursor { display: inline-block; width: 8px; height: 1.05em; margin-left: 2px; vertical-align: -2px; background: var(--mode-accent); animation: gptBlink 1s steps(2) infinite; }
-@keyframes gptBlink { 50% { opacity: 0; } }
-.gpt-extra { display: grid; gap: 8px; margin-top: 12px; }
-.gpt-extra details > summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--muted); }
-.gpt-extra details > summary:hover { color: var(--ink); }
-.gpt-sources ol, .gpt-detail ul { margin: 8px 0 0; padding-left: 1.4em; font-size: 14.5px; line-height: 1.6; }
-.gpt-sources li + li { margin-top: 8px; } .gpt-sources p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
-.gpt-links { display: flex; gap: 6px; flex-wrap: wrap; } .gpt-links:empty { display: none; }
-.gpt-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
-.gpt-meta .linkbtn { font-size: 12px; }
-.gpt-input { position: sticky; bottom: 14px; z-index: 5; display: flex; align-items: flex-end; gap: 10px; padding: 10px 10px 10px 18px;
-  border: 1.5px solid var(--line); border-radius: 18px; background: var(--panel); box-shadow: var(--shadow-2); }
-.gpt-input:focus-within { border-color: var(--mode-accent); }
-.gpt-input textarea { flex: 1; min-height: 28px; max-height: 200px; padding: 6px 0; border: 0; outline: 0; resize: none; background: transparent;
-  color: var(--ink); font: inherit; font-size: 16.5px; line-height: 1.6; box-shadow: none !important; }
-.gpt-send { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border: 0; border-radius: 50%; cursor: pointer;
-  background: var(--mode-accent); color: var(--mode-accent-ink); }
-.gpt-send .ico { width: 18px; height: 18px; }
-.gpt-send.stop { background: var(--ink); color: var(--panel); }
-.gpt-stop-ico { width: 12px; height: 12px; border-radius: 2px; background: currentColor; }
-.gpt-foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 12px; margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
-.gpt-related { width: min(100%, 860px); margin: 22px auto 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--panel); }
-.gpt-related > summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--muted); }
-.gpt-related .related-list { margin-top: 10px; font-size: 14px; line-height: 1.6; }
-
 /* 작전영향 판단 (예정) */
 .planned-box { display: grid; place-items: center; min-height: 220px; border: 2px dashed var(--line); border-radius: 8px;
   color: var(--muted); font-size: 22px; font-weight: 800; letter-spacing: .05em; }
