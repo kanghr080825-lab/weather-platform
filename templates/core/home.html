@@ -6,15 +6,6 @@
 
 <div class="dash">
 
-  <section class="dcard weather-alerts" id="weather-alerts" data-url="{% url 'core:weather_alerts' %}" aria-labelledby="weather-alert-title" style="grid-column:1/-1">
-    <header class="dcard-head"><h3 id="weather-alert-title">강한 비·낙뢰 주의 정보</h3><a class="more" href="{% url 'core:lightning_forecast' %}">예측 상세 · 실시간 갱신</a></header>
-    <p class="small muted">향후 1시간 예측에 따른 내부 시험 알림 · 공식 기상특보와 구분됩니다.</p>
-    <p id="weather-alert-status" role="status" aria-live="polite">최신 예측을 확인하고 있습니다.</p>
-    <div id="weather-alert-items"></div>
-    <p class="small muted" id="weather-alert-basis"></p>
-    <p class="small muted">기준 미만이어도 강한 비·낙뢰가 발생할 수 있습니다. 레이더·관측·공식 특보를 함께 확인하세요.</p>
-  </section>
-
   {# ── 지도 (지도 프레임: 왼쪽 위 시간 선택, 오른쪽 위 기준 시각) ── #}
   <section class="dcard dash-map">
     <div class="map-head">
@@ -166,10 +157,10 @@
 {% endblock %}
 {% block footer_notice %}<footer class="foot">관측·예보 카드의 관측(METAR)·3일 예보(Open-Meteo)와 지도의 위성(NASA GIBS 히마와리)·레이더(RainViewer) 영상은 인터넷 공개 자료입니다. 그 밖의 수치(작전영향 판정, 기온 라벨, 차트 등)는 합성 시연 데이터입니다. 국방망(폐쇄망)에서는 LIVE_WEATHER=0 으로 인터넷 조회를 끕니다.</footer>{% endblock %}
 {% block scripts %}
-<script src="{% static 'js/weather-alerts.js' %}?v=20261201a" defer></script>
+<script src="{% static 'js/weather-alerts.js' %}?v=20261201b" data-url="{% url 'core:weather_alerts' %}" defer></script>
 <script>window.URLS = {provinces: "{{ provinces_url }}", north: "{{ north_url }}", overlays: "{% url 'core:api_overlays' %}", live: "{% url 'core:api_live' %}", map: "{% url 'core:api_map' %}", aoi: "{% url 'core:api_aoi' %}", chat: "{% url 'assistant:chat' %}", station: "{% url 'observations:station' 'CODE' %}"};</script>
 <script src="{% static 'js/map.js' %}?v=20261202b"></script>
-<script src="{% static 'js/viz.js' %}?v=20261130b"></script>
+<script src="{% static 'js/viz.js' %}?v=20261201c"></script>
 <script src="{% static 'js/dash.js' %}?v=20261201c"></script>
 <script src="{% static 'js/live.js' %}?v=20261201c"></script>
 {% endblock %}
