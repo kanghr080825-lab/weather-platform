@@ -1,0 +1,118 @@
+{
+  "version": "lightning-unet75-csi-20261201-v1",
+  "blend": {
+    "unet": 0.75,
+    "ensemble": 0.25
+  },
+  "horizons": {
+    "30": {
+      "threshold": 0.36062263385704174,
+      "validation": {
+        "N": 2605,
+        "TP": 148,
+        "FP": 26,
+        "FN": 21,
+        "TN": 2410,
+        "POD": 0.8757396449704142,
+        "FAR": 0.14942528735632185,
+        "CSI": 0.7589743589743589
+      }
+    },
+    "60": {
+      "threshold": 0.4206666650155929,
+      "validation": {
+        "N": 2605,
+        "TP": 156,
+        "FP": 21,
+        "FN": 45,
+        "TN": 2383,
+        "POD": 0.7761194029850746,
+        "FAR": 0.11864406779661017,
+        "CSI": 0.7027027027027027
+      }
+    },
+    "120": {
+      "threshold": 0.34521677603210243,
+      "validation": {
+        "N": 1667,
+        "TP": 80,
+        "FP": 26,
+        "FN": 45,
+        "TN": 1516,
+        "POD": 0.64,
+        "FAR": 0.24528301886792453,
+        "CSI": 0.5298013245033113
+      }
+    },
+    "180": {
+      "threshold": 0.38948465999508164,
+      "validation": {
+        "N": 1190,
+        "TP": 90,
+        "FP": 44,
+        "FN": 40,
+        "TN": 1016,
+        "POD": 0.6923076923076923,
+        "FAR": 0.3283582089552239,
+        "CSI": 0.5172413793103449
+      }
+    }
+  },
+  "policy": "Maximize validation CSI without POD floor; ties: higher POD, lower FAR, fewer FP, higher threshold",
+  "validation_dates": [
+    "2025-07-29",
+    "2025-08-03"
+  ],
+  "test_dates": [
+    "2025-08-13",
+    "2025-08-25",
+    "2025-08-26",
+    "2025-08-31"
+  ],
+  "identity": {
+    "unet_checkpoints": {
+      "heads4": "bdfab4e492379ae9ec85132d65be5e933aa55bd03c0439882085454ebc36ac1d",
+      "heads5": "efb325bc1da7a4cbf9725daa354761a7cba94ea226d949a8fefa7126f85a66de"
+    },
+    "legacy_components": {
+      "legacy_30_60": {
+        "name": "model.joblib",
+        "sha256": "ce7773e5ce11eb341d4a45bbd1ed28be52b5a94dc620d35feefbeccb3f9bb23e"
+      },
+      "legacy_extension_120": {
+        "name": "horizon-extension.joblib",
+        "sha256": "7669f1b3e0c532fc9f9b4d1a6a57e3fae7ed15661ac0b85dd1181ca8efb62ca9"
+      },
+      "legacy_180_LogisticRegression": {
+        "name": "LogisticRegression_lgt180.joblib",
+        "sha256": "91785f1a53a79411cea6ed17391d329edbcc7a74154aeefb6b20eda7d78ee3e8"
+      },
+      "legacy_180_RandomForest": {
+        "name": "RandomForest_lgt180.joblib",
+        "sha256": "a47b2fb851acb54a9ce9e381b41380d5b0bdc4caef6f2968d2b6287cdb530d82"
+      },
+      "legacy_180_HistGradientBoosting": {
+        "name": "HistGradientBoosting_lgt180.joblib",
+        "sha256": "84e29f0d7d232c6c6b9bc6d463a4691ad47b1343368ef9597506df47f3e43915"
+      },
+      "legacy_180_calibration": {
+        "name": "lightning_3h_calibrator.joblib",
+        "sha256": "0b8599b8d92d58660e3d5d5bb0081b41d7debe352760fc757b2fd66ead6e8265"
+      }
+    },
+    "input_sha256": "569c918a2e6205b744214450427bf8097e5197aa0bdee4e9ed570e76cd97479a"
+  },
+  "source_gpu_runtime": {
+    "device": "cuda",
+    "gpu_name": "Tesla T4",
+    "torch": "2.14.1+cu130",
+    "python": "3.13.16",
+    "seconds": 1.0110290150000765,
+    "cuda_curve_cpu_counts_verified": true,
+    "validation_only_selection": true,
+    "cuda_version": "13.0",
+    "method": "torch.float64 cuda exact sort+cumsum at every distinct probability breakpoint"
+  },
+  "curve_sha256": "9535335b5e75e7fcc6f7b9bad168ed9a270886de361581e9280eb8f7b5d4a90a",
+  "status": "retrospective_candidate_not_airport_validated"
+}
