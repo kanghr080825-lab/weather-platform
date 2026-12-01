@@ -1,6 +1,6 @@
 import json
 
-from django.http import HttpResponseBadRequest, JsonResponse
+from django.http import HttpResponseBadRequest, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 from core.utils import audit
 from review.models import Confidence, Draft, DraftKind, DraftRevision, Status
 
-from .agents.orchestrator import CONF_LABEL, answer
+from .agents.orchestrator import CONF_LABEL, answer, answer_events
 from .models import ChatMessage, ChatSession
 
 MAX_QUESTION = 1000
@@ -56,14 +56,26 @@ def api_ask(request):
         s.title = question[:100]
         s.save(update_fields=["title"])
     ChatMessage.objects.create(session=s, role="user", content=question)
-    result = answer(question, request.user)
+    if "application/x-ndjson" in request.headers.get("Accept", ""):
+        def stream():
+            for event, value in answer_events(question, request.user):
+                if event == "result":
+                    value = _save_answer(request, s, question, value)
+                yield json.dumps({"event": event, "data": value}, ensure_ascii=False) + "\n"
+
+        return StreamingHttpResponse(stream(), content_type="application/x-ndjson",
+                                     headers={"Cache-Control": "no-store, no-transform"})
+    return JsonResponse(_save_answer(request, s, question, answer(question, request.user)))
+
+
+def _save_answer(request, session, question, result):
     draft_link = result.pop("draft_link")
-    msg = ChatMessage.objects.create(session=s, role="assistant", **result)
+    msg = ChatMessage.objects.create(session=session, role="assistant", **result)
     audit(request, "ask", question[:200], message=msg.pk, intents=result["intents"],
           confidence=result["confidence"], evidence=len(result["evidence"]), backend=result["backend"])
     data = msg.as_dict()
     data["draft_link"] = draft_link
-    return JsonResponse(data)
+    return data
 
 
 @require_POST

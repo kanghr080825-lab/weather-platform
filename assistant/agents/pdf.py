@@ -29,24 +29,44 @@ def split_question(text):
     return text, ""
 
 
-def answer_pdf(question, clearance, citation_offset):
+def _pdf_context(question, clearance):
     result = AgentResult("PDF 근거 검색")
     hits = rag.search(question, clearance, [])
     if not hits:
         result.missing.append("열람 가능한 PDF 근거를 찾지 못했습니다.")
-        return "", result
-    content = rag.answer(question, hits)
-    if not isinstance(content, str) or not content.strip():
-        raise ValueError("Empty PDF answer")
     for hit in hits:
         entry = hit.entry
         page = entry.url.partition("#page=")[2]
         title = f"{entry.title} · PDF {page}쪽" if page.isdecimal() else entry.title
         result.evidence.append(evidence("PDF", title, entry.valid_time, entry.source, entry.url,
                                         hit.snippet(question), entry.data_type))
+    return hits, result
+
+
+def _renumber(content, hits, citation_offset):
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("Empty PDF answer")
 
     def renumber(match):
         index = int(match[1])
         return f"[{index + citation_offset}]" if 1 <= index <= len(hits) else ""
 
-    return CITATION.sub(renumber, content.strip()), result
+    return CITATION.sub(renumber, content.strip())
+
+
+def answer_pdf(question, clearance, citation_offset):
+    hits, result = _pdf_context(question, clearance)
+    if not hits:
+        return "", result
+    return _renumber(rag.answer(question, hits), hits, citation_offset), result
+
+
+def answer_pdf_stream(question, clearance, citation_offset):
+    hits, result = _pdf_context(question, clearance)
+    if not hits:
+        return "", result
+    chunks = []
+    for chunk in rag.answer_stream(question, hits):
+        chunks.append(chunk)
+        yield "delta", chunk
+    return _renumber("".join(chunks), hits, citation_offset), result

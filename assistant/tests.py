@@ -1,11 +1,14 @@
+import json
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.urls import reverse
 
 from assistant.agents.orchestrator import answer
 from assistant.agents.specialists import AgentResult
+from assistant.models import ChatMessage
 from core.models import Station
 from knowledge.search import Hit
 
@@ -61,3 +64,23 @@ class UnifiedAnswerTests(TestCase):
         generate.assert_not_called()
         self.assertEqual(result["confidence"], "low")
         self.assertIn("PDF 근거를 찾지 못했습니다", result["content"])
+
+    def test_streamed_pdf_answer_retains_sources_and_persists_final_message(self):
+        self.client.force_login(self.user)
+        with patch("knowledge.rag.enabled", return_value=True), patch(
+            "knowledge.rag.search", return_value=[self.hit],
+        ), patch("knowledge.rag.answer_stream", return_value=iter(["시정 관측 ", "방법 [1] [9]"])):
+            response = self.client.post(
+                reverse("assistant:api_ask"), {"question": "지침상 시정 관측 방법은?"},
+                content_type="application/json", HTTP_ACCEPT="application/x-ndjson",
+            )
+            self.assertTrue(response.streaming)
+            self.assertEqual(response.status_code, 200)
+            events = [json.loads(line) for line in response.streaming_content]
+
+        self.assertEqual([event["event"] for event in events], ["delta", "delta", "result"])
+        self.assertEqual(events[0]["data"], "시정 관측 ")
+        final = events[-1]["data"]
+        self.assertEqual(final["content"].strip(), "시정 관측 방법 [1]")
+        self.assertEqual(final["evidence"][0]["url"], self.hit.entry.url)
+        self.assertEqual(ChatMessage.objects.get(pk=final["id"]).content, final["content"])
