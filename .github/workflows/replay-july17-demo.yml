@@ -1,0 +1,67 @@
+name: Replay 2025-07-17 demonstration
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/replay-july17-demo.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: weather-plan1-operations
+  cancel-in-progress: false
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r experiments/prediction-ui/live/requirements-observation-db.txt
+      - run: python experiments/prediction-ui/live/install_selected_rain.py
+      - name: Replay actual as-of observations
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+        run: |
+          python - <<'PY'
+          import sys, json, datetime as dt
+          from pathlib import Path
+          sys.path.insert(0, 'experiments/prediction-ui/live')
+          import collect_predict as c
+          origin = dt.datetime(2025,7,17,13,tzinfo=c.KST)
+          (c.OUT/'raw').mkdir(parents=True, exist_ok=True)
+          result = c.run({'id':'july17-demo','requested_at':origin.isoformat()}, now=origin)
+          assert result['status']=='success' and result['prediction_time']==origin.isoformat()
+          for f in result['forecasts'].values():
+              for m in (30,60,120,180):
+                  assert 0 <= f[f'rain_probability_{m}m'] <= 1
+                  assert f[f'rain_amount_mm_{m}m'] >= 0
+              for m in (30,60,120):
+                  assert 0 <= f[f'probability_{m}m_within50km'] <= 1
+          path=Path('experiments/prediction-ui/history/2025-07-17.json')
+          old=json.loads(path.read_text())
+          result['historical']=True
+          result['training_case']=True
+          result['history_note']='2025년 7월 17일 13시 당시 관측으로 재계산한 시연용 예측. 독립 검증 아님. 3시간 낙뢰 모델 미확보.'
+          for key in ('map_observations','map_observations_by_horizon'):
+              if key in old: result[key]=old[key]
+          path.write_text(json.dumps(result,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+          print('Verified replay targets:',len(result['forecasts']))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: july17-demo-predictions
+          path: experiments/prediction-ui/history/2025-07-17.json
+          retention-days: 7
+      - name: Publish only verified demonstration data
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add experiments/prediction-ui/history/2025-07-17.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh verified July 17 demonstration predictions"
+          git pull --rebase origin main
+          git push origin main
