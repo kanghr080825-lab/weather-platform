@@ -44,6 +44,12 @@ def fetch_once(kind, endpoint, params, limit):
             raw = response.read(limit + 1)
     except urllib.error.HTTPError as exc:
         # Never include exception strings: urllib exceptions may contain the key-bearing URL.
+        if kind == 'radar' and exc.code == 429:
+            retry_after = exc.headers.get('Retry-After', '') if exc.headers else ''
+            delay = max(30, int(retry_after)) if retry_after.isascii() and retry_after.isdigit() and len(retry_after) <= 6 else 60 if retry_after else 30
+            error = ProviderError('radar: HTTP 429; check permission/quota')
+            error.retry_after_seconds = delay
+            raise error from None
         raise ProviderError(f'{kind}: HTTP {exc.code}; check permission/quota') from None
     except (urllib.error.URLError, TimeoutError):
         raise ProviderError(f'{kind}: network timeout or connection failure') from None
@@ -52,19 +58,23 @@ def fetch_once(kind, endpoint, params, limit):
     if KEY.encode() in raw:
         raise ProviderError(f'{kind}: provider echoed credential; response will not be stored')
     LEDGER.append({'kind': kind, 'params': params, 'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(), 'seconds': round(time.monotonic()-started, 3), 'received_kst': dt.datetime.now(KST).isoformat()})
-    time.sleep(1.5)
+    time.sleep(10 if kind == 'radar' else 1.5)
     return raw
 
 
 def fetch(kind, endpoint, params, limit):
-    for attempt in range(2):
+    attempts = 3 if kind == 'radar' else 2
+    for attempt in range(attempts):
         try:
             return fetch_once(kind, endpoint, params, limit)
         except ProviderError as exc:
-            retryable = 'network timeout' in str(exc) or any(f'HTTP {code}' in str(exc) for code in [500, 502, 503, 504])
-            if not retryable or attempt:
+            throttled = kind == 'radar' and 'HTTP 429' in str(exc)
+            retryable = throttled or 'network timeout' in str(exc) or any(f'HTTP {code}' in str(exc) for code in [500, 502, 503, 504])
+            if not retryable or attempt == attempts - 1:
                 raise
-            time.sleep(3)
+            delay = getattr(exc, 'retry_after_seconds', 30) if throttled else (10 if kind == 'radar' else 3)
+            print(f'{kind}: retry {attempt + 2}/{attempts} after {delay}s', flush=True)
+            time.sleep(delay)
 
 
 def radar_frame(observed, cutoff, cache):
