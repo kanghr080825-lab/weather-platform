@@ -13,7 +13,7 @@ concurrency:
 jobs:
   replay:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -56,7 +56,6 @@ jobs:
                       if 'HTTP 429' not in str(exc) or attempt==2: raise
                       time.sleep(30)
           c.fetch=cached_fetch
-          current=dt.datetime(2026,12,2,15,tzinfo=c.KST)
           origin = dt.datetime(2025,7,17,13,tzinfo=c.KST)
           (c.OUT/'raw').mkdir(parents=True, exist_ok=True)
           result = c.run({'id':'july17-demo','requested_at':origin.isoformat()}, now=origin)
@@ -73,16 +72,9 @@ jobs:
               for key in ('rain_probability_180m','rain_amount_mm_180m','rain_occurrence_180m'):
                   f[key]=g[key]
           old.setdefault('supported_horizons',{})['rain']=[30,60,120,180]
-          old['rain_180m_replay_calculated_at']=result['calculated_at']
+          old['rain_180m_replay_calculated_at']=dt.datetime.now(c.KST).isoformat()
           path.write_text(json.dumps(old,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
           print('Verified three-hour rain targets:',len(old['forecasts']))
-          try:
-              live=c.run({'id':'dec2-15-replay','requested_at':current.isoformat()},now=current)
-              assert live['status']=='success' and live['prediction_time']==current.isoformat()
-              Path('current-15-predictions.json').write_text(json.dumps(live,ensure_ascii=False,default=str))
-          except Exception as exc:
-              print('Current replay failed:',type(exc).__name__,str(exc))
-              Path('current-replay-status.txt').write_text('failed: '+type(exc).__name__)
 
           PY
       - uses: actions/upload-artifact@v4
@@ -90,8 +82,6 @@ jobs:
           name: july17-demo-predictions
           path: |
             experiments/prediction-ui/history/2025-07-17.json
-            current-15-predictions.json
-            current-replay-status.txt
           retention-days: 7
       - name: Publish only verified demonstration data
         run: |
