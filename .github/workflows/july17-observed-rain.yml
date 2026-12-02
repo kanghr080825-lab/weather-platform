@@ -1,0 +1,61 @@
+name: July 17 observed cumulative rainfall
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/july17-observed-rain.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: weather-plan1-operations
+  cancel-in-progress: false
+jobs:
+  observed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r experiments/prediction-ui/live/requirements-observation-db.txt
+      - name: Fetch only ASOS observations and update daily totals
+        env:
+          KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+        run: |
+          python - <<'PY'
+          import sys,json,datetime as dt,math
+          from pathlib import Path
+          sys.path.insert(0,'experiments/prediction-ui/live')
+          import collect_predict as c
+          from airport_registry import BY_ID
+          origin=dt.datetime(2025,7,17,13,tzinfo=c.KST)
+          (c.OUT/'raw').mkdir(parents=True,exist_ok=True)
+          surface=c.load_surface_window(origin)
+          rows=surface[surface.time.eq(origin.replace(tzinfo=None))].set_index('STN')
+          path=Path('experiments/prediction-ui/history/2025-07-17.json')
+          result=json.loads(path.read_text())
+          assert result['prediction_time']==origin.isoformat()
+          count=0
+          for key,f in result['forecasts'].items():
+              station=BY_ID[key]['surface_aux_station']
+              if station not in rows.index: continue
+              amount=float(rows.loc[station,'RN_DAY'])
+              if not math.isfinite(amount) or amount<0: continue
+              f['rain_day_observed_mm']=round(amount,3)
+              f['rain_day_observation_kind']='nearby_asos_auxiliary_not_airport_observation'
+              f['surface_aux_station']=station
+              count+=1
+          assert count>0,'No valid observed daily totals'
+          path.write_text(json.dumps(result,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+          print('Observed totals updated:',count)
+          PY
+      - name: Publish observed totals only
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add experiments/prediction-ui/history/2025-07-17.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Add July 17 13 KST observed cumulative rainfall"
+          git pull --rebase origin main
+          git push origin main
