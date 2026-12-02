@@ -335,72 +335,13 @@ if(typeof location!=='undefined'&&location.protocol!=='file:'){
  if(typeof window!=='undefined')window.setInterval(loadLatest,60000);
 }
 // END: jeraldinekr-max lightning prediction frontend
-// BEGIN: ui-redesign 빈칸 채우기 — 사용자 요청(2026-12-01): 빈 값은 '예시(합성)'으로 표시해 채운다. 실제 모델 결과가 있으면 그대로 쓴다.
+// Retry delayed real results; never fabricate missing weather data.
 (function(){
  if(typeof location==='undefined'||location.protocol==='file:')return;
- const synth={};let synthAll=false;
- const seeded=key=>{let h=2166136261;for(const c of String(key)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return (h%10000)/10000;};
- const note=document.createElement('p');note.className='lx-synth-note';note.hidden=true;
- const statusEl=document.querySelector('#current-status');if(statusEl)statusEl.insertAdjacentElement('afterend',note);
- function fillGaps(result){
-  Object.keys(synth).forEach(k=>delete synth[k]);
-  Object.entries(result?.forecasts||{}).forEach(([id,f])=>{
-   if(!f)return;
-   const v=f.rain_day_observed_mm;
-   if(!(typeof v==='number'&&Number.isFinite(v)&&v>=0)){
-    f.rain_day_observed_mm=Math.round(seeded(id+(result.prediction_time||''))*30)/10;
-    (synth[id]=synth[id]||[]).push('누적강수량(인근 관측)');
-   }
-  });
- }
- function syntheticResult(){
-  const now=new Date();now.setMinutes(0,0,0);
-  const t=now.toISOString(),forecasts={},obs={};
-  for(const a of airportRegistry){
-   const r=k=>seeded(a.id+'-'+k+'-'+t);
-   const f={STN:Number(a.id),time:t,latitude:a.latitude,longitude:a.longitude,airport_icao:a.icao,
-    surface_input_kind:'nearby_asos_auxiliary_not_airport_observation',rain_day_observed_mm:Math.round(r('day')*40)/10};
-   [30,60,120,240].forEach((m,i)=>{
-    const p=Math.min(.9,r('l'+m)*.12*(i+1));
-    f['probability_'+m+'m_0_30km']=p*.7;f['probability_'+m+'m_30_50km']=p*.85;f['probability_'+m+'m_within50km']=p;
-    f['occurrence_'+m+'m_within50km']=p>=.3;
-    const rp=Math.min(.95,r('r'+m)*.25*(i+1));
-    f['rain_probability_'+m+'m']=rp;f['rain_occurrence_'+m+'m']=rp>=.4;f['rain_amount_mm_'+m+'m']=rp>=.4?Math.round(r('a'+m)*60)/10:0;
-   });
-   forecasts[a.id]=f;
-  }
-  [30,60,120,240].forEach(m=>{obs[m]={reference_time:t,window_start:new Date(now-m*60000).toISOString(),window_end:t,minutes:m,direction:'past_observed',
-   lightning:[],rain:[],rain_status:'available',lightning_total_in_view:0,lightning_displayed:0};});
-  return {status:'success',model_plan:'plan1',prediction_time:t,calculated_at:t,radar_time:t,target_registry_version:AIRPORT_REGISTRY_VERSION,
-   default_station:'9001',forecasts,map_observations:obs[60],map_observations_by_horizon:obs,synthetic:true};
- }
- function mark(){
-  document.querySelectorAll('.lx-synth-tag').forEach(e=>e.remove());
-  const fields=synthAll?['all']:(synth[selectedStation]||[]);
-  if(synthAll){note.textContent='예시(합성) 예측값입니다. 최신 모델 결과를 불러오지 못해 시연값으로 채웠습니다. 실제 예측이 아니므로 판단에 쓰지 마십시오.';note.hidden=false;}
-  else if(Object.keys(synth).length){note.textContent='일부 값은 예시(합성)입니다: '+Object.keys(synth).map(id=>names[id]+' '+synth[id].join('·')).join(', ');note.hidden=false;}
-  else note.hidden=true;
-  if(fields.length){
-   const tag=()=>{const s=document.createElement('span');s.className='lx-synth-tag';s.textContent='예시';return s;};
-   const day=document.querySelector('#rain-day-amount');if(day)day.after(tag());
-   if(synthAll){['#total-verdict','#rain-verdict'].forEach(sel=>{const e=document.querySelector(sel);if(e)e.after(tag());});}
-  }
- }
- const baseAccept=acceptResult;
- acceptResult=function(result){synthAll=!!(result&&result.synthetic);fillGaps(result);return baseAccept(result);};
- const baseRender=render;
- render=function(){baseRender();mark();};
- // 처음 열 때 탭이 가려져 있거나 응답이 늦으면 1분 동안 빈칸으로 남는다 → 보일 때와 짧은 간격으로 다시 불러온다
  const retry=()=>{if(!latestMetadata&&selectedDate==='latest')loadLatest();};
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')retry();});
  [1500,4000,8000].forEach(ms=>setTimeout(retry,ms));
- // 끝내 최신 결과를 받지 못하면(자료 저장소 미연결 등) 21개 비행장 전체를 예시(합성) 예측으로 채운다
- setTimeout(()=>{if(!latestMetadata&&selectedDate==='latest'){try{acceptResult(syntheticResult());}catch(e){}}},14000);
- const style=document.createElement('style');
- style.textContent='.lx-synth-note{margin:6px 0;padding:6px 10px;border-left:3px solid #e5a417;background:#fff7e0;color:#2a1d00;font-size:13px}'+
-  '.lx-synth-tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:#e5a417;color:#2a1d00;font-size:11px;font-weight:800;vertical-align:middle}';
- document.head.appendChild(style);
 })();
-// END: ui-redesign 빈칸 채우기
+
 </script></body></html>
 <!-- END: jeraldinekr-max lightning prediction frontend -->
