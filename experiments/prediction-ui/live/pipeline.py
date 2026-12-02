@@ -72,6 +72,82 @@ def retraining_due(request):
     return request.get('action') in ('retrain', 'predict_retrain')
 
 
+
+def correct_three_hour_lightning(result, state, events, store, config, request):
+    """Learn a bounded probability offset from mature, out-of-time 180m outcomes."""
+    from scipy.special import expit, logit
+    from scipy.optimize import minimize_scalar
+    from sklearn.metrics import brier_score_loss
+    from horizon_extension import bundle
+    key = 'probability_180m_within50km'
+    label = 'y6_180m_within50km'
+    cols = ['lightning180_raw', 'lightning180_lower', 'lightning180_upper', label]
+    for col in cols:
+        if col not in state:
+            state[col] = np.nan
+    now = pd.Timestamp(result['prediction_time']).tz_localize(None)
+    e = events.copy()
+    if not e.empty:
+        e['time'] = pd.to_datetime(e.time, utc=True).dt.tz_convert('Asia/Seoul').dt.tz_localize(None)
+    pending = state[label].isna() & (state.time >= now-pd.Timedelta(hours=6)) & (state.time+pd.Timedelta(hours=3,minutes=10) <= now)
+    for i, row in state[pending].iterrows():
+        subset = e[(e.time > row.time) & (e.time <= row.time+pd.Timedelta(hours=3))] if not e.empty else e
+        if subset.empty:
+            state.loc[i,label] = 0.
+        else:
+            a,b = np.deg2rad(subset.latitude.to_numpy()),np.deg2rad(row.latitude)
+            d = 2*6371.0088*np.arcsin(np.sqrt(np.minimum(1,np.sin((a-b)/2)**2+np.cos(a)*np.cos(b)*np.sin(np.deg2rad(subset.longitude.to_numpy()-row.longitude)/2)**2)))
+            state.loc[i,label] = float((d<=50).any())
+    model = bundle()
+    threshold = float(model['heads']['180m_within50km']['threshold'])
+    version = str(model['version'])
+    filename = 'lightning180-correction.json'
+    saved = store.read(config['models_folder_id'],filename)
+    active = json.loads(saved) if saved else {}
+    offset = float(active.get('offset',0)) if active.get('extension_version') == version else 0.
+    report = {'status':'scheduled_daily','offset':offset,'extension_version':version}
+    def predict(data, value):
+        return np.clip(expit(logit(np.clip(data.lightning180_raw.to_numpy(),1e-6,1-1e-6))+value),data.lightning180_lower.to_numpy(),data.lightning180_upper.to_numpy())
+    if retraining_due(request):
+        known = state.dropna(subset=cols).copy()
+        days = sorted(known.time.dt.normalize().unique())
+        report['status'] = 'waiting_for_validation'
+        if len(days)>=4:
+            gate = known[known.time.dt.normalize().isin(days[-3:])]
+            train = known[known.time+pd.Timedelta(hours=3)<gate.time.min()]
+            if len(train)>=24 and len(gate)>=200 and all((d[label].value_counts().reindex([0.,1.],fill_value=0)>=5).all() for d in (train,gate)):
+                y = train[label].to_numpy()
+                opt = minimize_scalar(lambda v: brier_score_loss(y,predict(train,v))+.001*v*v,bounds=(-2,2),method='bounded')
+                if opt.success:
+                    truth = gate[label].to_numpy().astype(bool)
+                    def metrics(p):
+                        hit=p>=threshold
+                        tp=int((hit&truth).sum()); fp=int((hit&~truth).sum()); fn=int((~hit&truth).sum())
+                        return dict(brier=float(brier_score_loss(truth,p)),csi=tp/max(1,tp+fp+fn),pod=tp/max(1,tp+fn),far=fp/max(1,tp+fp))
+                    before,after=metrics(predict(gate,offset)),metrics(predict(gate,float(opt.x)))
+                    report.update(active=before,candidate=after,train_rows=len(train),gate_rows=len(gate))
+                    accepted=after['brier']<before['brier']-1e-6 and after['csi']>=before['csi'] and after['pod']>=before['pod'] and after['far']<=before['far']
+                    report['status']='candidate_accepted' if accepted else 'candidate_rejected'
+                    if accepted:
+                        offset=float(opt.x)
+                        store.write(config['models_folder_id'],filename,json.dumps(dict(offset=offset,extension_version=version,report=report)).encode(),'application/json',replace=True,kind='active-correction')
+    for f in result['forecasts'].values():
+        if key not in f:
+            continue
+        raw=float(f[key])
+        a,b=(float(f['probability_180m_'+band]) for band in ('0_30km','30_50km'))
+        intersection=max(0.,float(f['probability_120m_0_30km'])+float(f['probability_120m_30_50km'])-float(f['probability_120m_within50km']))
+        lower=max(a,b,float(f['probability_120m_within50km']))
+        upper=max(lower,min(1.,a+b-intersection))
+        mask=(state.STN==int(f['STN']))&(state.time==now)&state.lightning180_raw.isna()
+        state.loc[mask,cols[:3]]=[raw,lower,upper]
+        corrected=float(np.clip(expit(logit(np.clip(raw,1e-6,1-1e-6))+offset),lower,upper)) if offset else raw
+        f[key]=corrected
+        f['occurrence_180m_within50km']=bool(corrected>=threshold)
+    report['offset']=offset
+    return report
+
+
 def execute(request, store=None, out=None):
     config = json.loads((HERE/'storage-config.json').read_text())
     out = pathlib.Path(out) if out is not None else pathlib.Path('live-output')
@@ -140,6 +216,12 @@ def execute(request, store=None, out=None):
                 training = {'status': 'training_failed_existing_models_kept', 'message': '재학습 실패로 기존 모델을 유지합니다.', 'error_type': type(exc).__name__}
         from horizon_extension import apply_extension
         result = apply_extension(result, features)
+        try:
+            training['lightning180_correction'] = correct_three_hour_lightning(result, state, events, store, config, request)
+            stream = io.BytesIO(); state.to_parquet(stream,index=False)
+            store.write(config['review_folder_id'],'online-observations.parquet',stream.getvalue(),replace=True,kind='derived-training-state')
+        except Exception as exc:
+            training['lightning180_correction'] = {'status':'correction_failed','error_type':type(exc).__name__}
         # Selected rain is applied last so old extensions/retraining cannot overwrite it.
         from selected_rain_runtime import apply_selected
         result = apply_selected(result, features, out)
