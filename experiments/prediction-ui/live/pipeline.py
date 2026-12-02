@@ -232,6 +232,11 @@ def execute(request, store=None, out=None):
             store.write(config['review_folder_id'],'online-observations.parquet',stream.getvalue(),replace=True,kind='derived-training-state')
         except Exception as exc:
             training['selected_rain_correction']={'status':'correction_failed','error_type':type(exc).__name__}
+        try:
+            from nightly_unet import run as nightly_unet
+            training['unet_fine_tuning']=nightly_unet(result,out,surface,store,config,retraining_due(request))
+        except Exception as exc:
+            training['unet_fine_tuning']={'status':'training_failed_existing_models_kept','error_type':type(exc).__name__}
         version = pointer['version']
         if result.get('rain_model_selection_version'):
             version += '|rain:' + result['rain_model_selection_version']
