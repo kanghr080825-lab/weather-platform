@@ -1,0 +1,79 @@
+name: Train and publish three-hour lightning
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/lightning-three-hour.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: weather-plan1-operations
+  cancel-in-progress: false
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r experiments/prediction-ui/live/requirements-observation-db.txt
+      - name: Train independent three-hour heads and validate
+        env:
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+        run: |
+          python - <<'PY'
+          import sys,json,joblib,types
+          from pathlib import Path
+          p=Path('experiments/prediction-ui/live')
+          sys.path.insert(0,str(p))
+          source=(p/'train_lightning_horizons.py').read_text()
+          source=source.replace('for h in [2, 4]:','for h in [3]:').replace('lightning-2h4h-20261125','lightning-3h-20261202').replace("HERE/'horizon-extension.joblib'","HERE/'lightning-3h.joblib'").replace("HERE/'horizon-extension-report.json'","HERE/'lightning-3h-report.json'")
+          assert 'for h in [3]:' in source
+          ns={'__file__':str(p/'train_lightning_horizons.py'),'__name__':'training_three_hour'}
+          exec(compile(source,str(p/'train_lightning_horizons.py'),'exec'),ns)
+          ns['train']()
+          old=joblib.load(p/'horizon-extension.joblib')
+          new=joblib.load(p/'lightning-3h.joblib')
+          assert old['features']==new['features']
+          assert len(new['heads'])==3
+          old['heads'].update(new['heads'])
+          old['version']='lightning-2h3h-20261202'
+          joblib.dump(old,p/'horizon-extension.joblib',compress=3)
+          runtime=p/'horizon_extension.py'
+          code=runtime.read_text()
+          assert 'for minutes in [120, 240]:' in code
+          code=code.replace('for minutes in [120, 240]:','for minutes in [120, 180]:').replace("'lightning': [30, 60, 120, 240]","'lightning': [30, 60, 120, 180]")
+          runtime.write_text(code)
+          import pandas as pd
+          from horizon_extension import apply_extension
+          history=p.parent/'history/2025-07-17.json'
+          result=json.loads(history.read_text())
+          frame=pd.read_parquet(p.parent/'history/airport-case-features.parquet')
+          frame=frame[frame.STN.astype(str).isin(result['forecasts'])]
+          assert len(frame)==len(result['forecasts'])
+          import copy
+          projected=apply_extension(copy.deepcopy(result),frame)
+          for key,f in result['forecasts'].items():
+              for band in ('0_30km','30_50km','within50km'):
+                  field=f'probability_180m_{band}'
+                  f[field]=projected['forecasts'][key][field]
+                  assert 0<=f[field]<=1
+              f['occurrence_180m_within50km']=projected['forecasts'][key]['occurrence_180m_within50km']
+          result.setdefault('supported_horizons',{})['lightning']=[30,60,120,180]
+          history.write_text(json.dumps(result,ensure_ascii=False,separators=(',',':')))
+          report=p.parent/'model-reviews/성능최종/낙뢰_3시간_성능.json'
+          report.parent.mkdir(parents=True,exist_ok=True)
+          report.write_text((p/'lightning-3h-report.json').read_text())
+          PY
+      - name: Publish validated model and historical predictions
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add experiments/prediction-ui/live/horizon-extension.joblib experiments/prediction-ui/live/horizon_extension.py experiments/prediction-ui/history/2025-07-17.json experiments/prediction-ui/model-reviews/
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish validated three-hour lightning model and July 17 predictions"
+          git pull --rebase origin main
+          git push origin main
