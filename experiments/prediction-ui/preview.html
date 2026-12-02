@@ -205,6 +205,15 @@ document.querySelector('#show-performance').addEventListener('change',render);
 document.querySelectorAll('[data-horizon]').forEach(button=>button.addEventListener('click',()=>{horizon=Number(button.dataset.horizon);render();}));
 document.querySelector('#explain').addEventListener('click',()=>document.querySelector('#help').showModal());
 document.querySelector('#close-help').addEventListener('click',()=>document.querySelector('#help').close());
+function forecastErrorMessage(message,requestedAt){
+ const raw=String(message||'');
+ if(/(?:radar|lightning|ASOS|radiosonde|station_coordinates):|기상청.*(?:실패|오류)/i.test(raw)){
+  const date=new Date(requestedAt||'');
+  const when=Number.isFinite(date.getTime())?new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date):'요청 시각 미확인';
+  return when+'에 요청한 기상청 API 자료 다운로드에 실패하여 예측하지 못했습니다.';
+ }
+ return /[가-힣]/.test(raw)?raw:'예측 자료를 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.';
+}
 const currentButton=document.querySelector('#current-button');
 currentButton.addEventListener('click',async()=>{
  if(selectedDate!=='latest')return;
@@ -213,6 +222,7 @@ currentButton.addEventListener('click',async()=>{
   status.textContent='현재는 과거자료 시안입니다. 실제 자동 수집·실시간 업데이트는 GitHub 작업을 연결한 홈페이지에서 동작합니다.';
   return;
  }
+ const requestedAt=new Date().toISOString();
  currentButton.disabled=true;
  status.textContent='강수·낙뢰 자료를 새로 수집해 두 모델의 예측을 갱신합니다. 재학습은 매일03:00에 실행합니다.';
  try{
@@ -240,7 +250,7 @@ currentButton.addEventListener('click',async()=>{
    }
   }
   if(!complete)throw new Error('작업 대기 시간이 초과되었습니다. 잠시 후 다시 확인해 주세요.');
- }catch(error){status.textContent=(error.message||'최신 예측에 실패했습니다.')+' 기존 표시 자료를 유지합니다.';}
+ }catch(error){status.textContent=forecastErrorMessage(error.message,requestedAt)+' 기존 표시 자료를 유지합니다.';}
  finally{currentButton.disabled=false;}
 });
 function trainingLabel(training){
@@ -270,9 +280,9 @@ async function loadLatest(){
   if(result.status!=='success'||result.model_plan!=='plan1'||!result.forecasts||!Number.isFinite(Date.parse(result.prediction_time)))return;
   if(!latestMetadata||Date.parse(result.calculated_at)>Date.parse(latestMetadata.calculated_at)){
    acceptResult(result);
-   document.querySelector('#current-status').textContent=result.latest_refresh?.status==='error'?'최신 계산 실패 · 이전 기준 시각의 결과 표시 중: '+result.latest_refresh.message:result.storage==='not_saved'?'자료 저장 미연결: '+result.storage_message:'';
   }
- }catch(error){if(version===selectionVersion&&selectedDate==='latest')document.querySelector('#current-status').textContent=error.message||'최신 예측을 불러오지 못했습니다.';}
+  document.querySelector('#current-status').textContent=result.latest_refresh?.status==='error'?forecastErrorMessage(result.latest_refresh.message,result.latest_refresh.requested_at||result.latest_refresh.started_at)+' 기존 표시 자료를 유지합니다.':result.storage==='not_saved'?'자료 저장 미연결':'';
+ }catch(error){if(version===selectionVersion&&selectedDate==='latest')document.querySelector('#current-status').textContent=forecastErrorMessage(error.message);}
 }
 function dateState(){
  document.querySelectorAll('[data-date]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.date===selectedDate)));
@@ -295,7 +305,7 @@ document.querySelectorAll('[data-date]').forEach(button=>button.addEventListener
   if(defaultNames[result.default_station])selectedStation=result.default_station;
   acceptResult(result);
   status.textContent='';
- }catch(error){if(version===selectionVersion)status.textContent=error.message;}
+ }catch(error){if(version===selectionVersion)status.textContent=forecastErrorMessage(error.message);
 }));
 
 const mapSvg=document.querySelector('#station-map');
