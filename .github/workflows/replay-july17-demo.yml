@@ -35,21 +35,21 @@ jobs:
           (c.OUT/'raw').mkdir(parents=True, exist_ok=True)
           result = c.run({'id':'july17-demo','requested_at':origin.isoformat()}, now=origin)
           assert result['status']=='success' and result['prediction_time']==origin.isoformat()
-          for f in result['forecasts'].values():
-              for m in (30,60,120,180):
-                  assert 0 <= f[f'rain_probability_{m}m'] <= 1
-                  assert f[f'rain_amount_mm_{m}m'] >= 0
-              for m in (30,60,120):
-                  assert 0 <= f[f'probability_{m}m_within50km'] <= 1
           path=Path('experiments/prediction-ui/history/2025-07-17.json')
           old=json.loads(path.read_text())
-          result['historical']=True
-          result['training_case']=True
-          result['history_note']='2025년 7월 17일 13시 당시 관측으로 재계산한 시연용 예측. 독립 검증 아님. 3시간 낙뢰 모델 미확보.'
-          for key in ('map_observations','map_observations_by_horizon'):
-              if key in old: result[key]=old[key]
-          path.write_text(json.dumps(result,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
-          print('Verified replay targets:',len(result['forecasts']))
+          assert old['prediction_time']==origin.isoformat()
+          fresh={str(f['STN']):f for f in result['forecasts'].values()}
+          for f in old['forecasts'].values():
+              g=fresh[str(f['STN'])]
+              assert 0 <= g['rain_probability_180m'] <= 1
+              assert g['rain_amount_mm_180m'] >= 0
+              assert isinstance(g['rain_occurrence_180m'],bool)
+              for key in ('rain_probability_180m','rain_amount_mm_180m','rain_occurrence_180m'):
+                  f[key]=g[key]
+          old.setdefault('supported_horizons',{})['rain']=[30,60,120,180]
+          old['rain_180m_replay_calculated_at']=result['calculated_at']
+          path.write_text(json.dumps(old,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+          print('Verified three-hour rain targets:',len(old['forecasts']))
           PY
       - uses: actions/upload-artifact@v4
         with:
