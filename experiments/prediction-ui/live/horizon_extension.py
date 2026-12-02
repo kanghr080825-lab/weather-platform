@@ -32,7 +32,7 @@ def apply_extension(result, frame):
     bands = ['0_30km', '30_50km', 'within50km']
     for i, station in enumerate(frame.STN):
         f = result['forecasts'][str(int(station))]
-        for minutes in [120, 240]:
+        for minutes in [120, 180]:
             p = [float(scores[f'{minutes}m_{b}'][i]) for b in bands]
             prior = 60 if minutes == 120 else 120
             p = [max(v, f[f'probability_{prior}m_{b}']) for v, b in zip(p, bands)]
@@ -56,7 +56,7 @@ def apply_extension(result, frame):
             f['rain_amount_mm_30m'] = min(ra, f['rain_amount_mm_60m'])
             f['rain_occurrence_30m'] = bool(f['rain_probability_30m'] >= rain['threshold'])
         f['horizon_extension_version'] = model['version']
-    result['supported_horizons'] = {'rain': ([30, 60, 120, 240] if 'rain30' in model else [60, 120, 240]), 'lightning': [30, 60, 120, 240]}
+    result['supported_horizons'] = {'rain': ([30, 60, 120, 240] if 'rain30' in model else [60, 120, 240]), 'lightning': [30, 60, 120, 180]}
     if 'rain30' in model:
         result['rain_target'] = 'Measured AWS30min rain plus existing1/2/4h Plan1; experimental'
     result['extension_version'] = model['version']
