@@ -86,7 +86,7 @@ def ops_map(c):
                  key=lambda r: -impact.RANK[r[1].grade])[:5]
     rows = [(_short(s.name), (r.items and next((i.label for i in r.items if i.grade == r.grade), "")) or impact.LABEL[r.grade])
             for s, r in bad]
-    return map_html(marks, side_spec(legend, "제한·불가 기지 (요인)", rows or [("전 기지", "가")]))
+    return map_html(marks, side_spec(legend, "제한·불가 기지 (요인)", rows or [("전 기지", "가능")]))
 
 
 # 2. 기지×시간 작전가능 매트릭스
@@ -208,7 +208,7 @@ def ops_ratio(c):
         "rows": spec_rows, "scale": "fraction", "labelW": 64, "padR": 40, "top": top, "rh": rh,
         "bh": 10, "by": 2, "labelDy": 10, "labelCls": "tk", "endMode": "edge", "endDy": 10, "endCls": "tk",
         "legend": _grade_legend(),
-        "foot": f"오른쪽 % = 향후 {HOURS}시간 중 '가' 비율",
+        "foot": f"오른쪽 % = 향후 {HOURS}시간 중 '가능' 비율",
         "h": top + rh * len(rows) + 16,
     }
     return charts.chart_html("hbars", spec, "기지별 작전가능 시간 비율")

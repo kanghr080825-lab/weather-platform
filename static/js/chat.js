@@ -8,7 +8,7 @@
   const csrf = form.querySelector("[name=csrfmiddlewaretoken]").value;
   const knowledgeResult = log.hasAttribute("data-knowledge-result");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-  const GRADE = {"가": "GO", "제한": "LIMITED", "불가": "NOGO", "판단불가": "UNKNOWN"};
+  const GRADE = {"가능": "GO", "가": "GO", "제한": "LIMITED", "불가": "NOGO", "판단불가": "UNKNOWN"};
 
   function bubble(m) {
     const div = document.createElement("div");

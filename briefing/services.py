@@ -30,7 +30,7 @@ WEEK = "월화수목금토일"
 REF_CODE = "K-59"          # 대표 기지 (청주)
 DEFAULT_MISSION = "훈련비행"
 PAGE_W, PAGE_H = 960, 600  # 쪽 한 장의 논리 크기 (화면에서는 비율에 맞춰 줄인다)
-CLS_BY_LABEL = {"가": "imp-go", "제한": "imp-lim", "불가": "imp-nogo"}
+CLS_BY_LABEL = {"가능": "imp-go", "가": "imp-go", "제한": "imp-lim", "불가": "imp-nogo"}  # "가"는 예전 스냅샷용
 
 
 def fmt_date(d):

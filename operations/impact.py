@@ -1,7 +1,7 @@
 """작전영향 평가 규칙 엔진 (FR-04, 설계서 6.1 작전영향 평가 에이전트).
 
 수치는 정형 DB(관측·수치예보)에서 '조회'한 값만 사용하고, 임계값 테이블과 비교해
-가(GO) / 제한(LIMITED) / 불가(NOGO) 를 판정한다. LLM 은 판정에 관여하지 않는다.
+가능(GO) / 제한(LIMITED) / 불가(NOGO) 를 판정한다. LLM 은 판정에 관여하지 않는다.
 """
 import math
 from dataclasses import dataclass, field
@@ -12,7 +12,7 @@ from django.utils import timezone
 from .models import Direction, Threshold, Variable
 
 GO, LIMITED, NOGO, UNKNOWN = "GO", "LIMITED", "NOGO", "UNKNOWN"
-LABEL = {GO: "가", LIMITED: "제한", NOGO: "불가", UNKNOWN: "판단불가"}
+LABEL = {GO: "가능", LIMITED: "제한", NOGO: "불가", UNKNOWN: "판단불가"}
 RANK = {GO: 0, UNKNOWN: 1, LIMITED: 2, NOGO: 3}
 
 
@@ -105,7 +105,7 @@ def evaluate(values, thresholds, runway_headings=()):
     elif known:
         grade = max(known, key=RANK.get)
         if grade == GO and len(known) < len(items):
-            grade = UNKNOWN  # 일부 자료 결측이면 '가'로 단정하지 않는다
+            grade = UNKNOWN  # 일부 자료 결측이면 '가능'으로 단정하지 않는다
     else:
         grade = UNKNOWN
     return Result(grade, items)

@@ -14,7 +14,7 @@
   const deck = document.getElementById("bfDeck");
   const zoomSel = document.getElementById("bfZoom");
   const NS = "http://www.w3.org/2000/svg";
-  const CLS = { "가": "imp-go", "제한": "imp-lim", "불가": "imp-nogo" };
+  const CLS = { "가능": "imp-go", "가": "imp-go", "제한": "imp-lim", "불가": "imp-nogo" };
 
   const $ = (id) => document.getElementById(id);
   const csrf = () => document.querySelector("[name=csrfmiddlewaretoken]").value;
