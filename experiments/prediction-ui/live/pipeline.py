@@ -102,7 +102,7 @@ def correct_three_hour_lightning(result, state, events, store, config, request):
     threshold = float(model['heads']['180m_within50km']['threshold'])
     version = str(model['version'])
     filename = 'lightning180-correction.json'
-    saved = store.read(config['models_folder_id'],filename)
+    saved = store.read(config['review_folder_id'],filename)
     active = json.loads(saved) if saved else {}
     offset = float(active.get('offset',0)) if active.get('extension_version') == version else 0.
     report = {'status':'scheduled_daily','offset':offset,'extension_version':version}
@@ -130,7 +130,7 @@ def correct_three_hour_lightning(result, state, events, store, config, request):
                     report['status']='candidate_accepted' if accepted else 'candidate_rejected'
                     if accepted:
                         offset=float(opt.x)
-                        store.write(config['models_folder_id'],filename,json.dumps(dict(offset=offset,extension_version=version,report=report)).encode(),'application/json',replace=True,kind='active-correction')
+                        store.write(config['review_folder_id'],filename,json.dumps(dict(offset=offset,extension_version=version,report=report)).encode(),'application/json',replace=True,kind='active-correction')
     for f in result['forecasts'].values():
         if key not in f:
             continue
@@ -225,6 +225,13 @@ def execute(request, store=None, out=None):
         # Selected rain is applied last so old extensions/retraining cannot overwrite it.
         from selected_rain_runtime import apply_selected
         result = apply_selected(result, features, out)
+        try:
+            from adaptive_rain import update as update_rain
+            training['selected_rain_correction'] = update_rain(result,state,surface,store,config,retraining_due(request))
+            stream=io.BytesIO(); state.to_parquet(stream,index=False)
+            store.write(config['review_folder_id'],'online-observations.parquet',stream.getvalue(),replace=True,kind='derived-training-state')
+        except Exception as exc:
+            training['selected_rain_correction']={'status':'correction_failed','error_type':type(exc).__name__}
         version = pointer['version']
         if result.get('rain_model_selection_version'):
             version += '|rain:' + result['rain_model_selection_version']
