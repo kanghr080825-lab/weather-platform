@@ -9,31 +9,44 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 12
     steps:
-      - name: Request one latest HSR frame
+      - name: Collect required HSR frames
         env:
           KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
         run: |
           python - <<'PY'
-          import os, datetime as dt, urllib.request, urllib.parse, urllib.error, re, json
+          import os, datetime as dt, urllib.request, urllib.parse, urllib.error, re, json, time, pathlib, gzip
           key=os.environ['KMA_API_KEY'].strip()
           assert key, 'Missing KMA_API_KEY'
           now=dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
-          t=now.replace(minute=now.minute//10*10,second=0,microsecond=0)-dt.timedelta(minutes=20)
-          url='https://apihub.kma.go.kr/api/typ04/url/rdr_cmp_file.php?'+urllib.parse.urlencode(dict(tm=t.strftime('%Y%m%d%H%M'),data='bin',cmp='hsr',authKey=key))
-          def clean(s):
-              return s.replace(key,'[REDACTED]').replace(urllib.parse.quote(key,safe=''),'[REDACTED]')
-          try:
-              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'weather-platform-live-test/1.0'}),timeout=45) as r:
-                  raw=r.read(4*1024**2+1)
-                  print(json.dumps(dict(status=r.status,bytes=len(raw),gzip=raw.startswith(bytes([31,139])),timestamp=t.isoformat())))
-          except urllib.error.HTTPError as e:
-              body=clean(e.read(4096).decode('utf-8','replace'))
-              body=re.sub(r'(?i)(authKey[=: ]+)[^&\s<>]+',r'\1[REDACTED]',body)
-              print(json.dumps(dict(status=e.code,headers={k:clean(v) for k,v in e.headers.items() if k.lower() in ('retry-after','date','server','content-type','x-ratelimit-limit','x-ratelimit-remaining','x-ratelimit-reset')},body=body,timestamp=t.isoformat()),ensure_ascii=False))
-              raise SystemExit(1)
-          except (urllib.error.URLError,TimeoutError):
-              print('Network connection failure')
-              raise SystemExit(1)
+          out=pathlib.Path('radar-inputs')
+          out.mkdir(exist_ok=True)
+          anchor=now.replace(minute=0,second=0,microsecond=0)
+          for origin in (anchor,dt.datetime(2025,7,17,13,tzinfo=now.tzinfo)):
+              for lag in (10,20,30,40,50,60,70):
+                  t=origin-dt.timedelta(minutes=lag)
+                  stamp=t.strftime('%Y%m%d%H%M')
+                  url='https://apihub.kma.go.kr/api/typ04/url/rdr_cmp_file.php?'+urllib.parse.urlencode(dict(tm=stamp,data='bin',cmp='hsr',authKey=key))
+                  for attempt in range(3):
+                      try:
+                          with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'weather-platform-live-test/1.0'}),timeout=45) as r:
+                              raw=r.read(4*1024**2+1)
+                          assert len(raw)<=4*1024**2 and len(gzip.decompress(raw))==1024+2305*2881*2
+                          (out/(stamp+'.hsr.native.bin.gz')).write_bytes(raw)
+                          print(json.dumps(dict(timestamp=stamp,status=200,bytes=len(raw))),flush=True)
+                          break
+                      except urllib.error.HTTPError as e:
+                          print(json.dumps(dict(timestamp=stamp,status=e.code,retry_after=e.headers.get('Retry-After'))),flush=True)
+                          if e.code!=429 or attempt==2: break
+                          delay=e.headers.get('Retry-After','30')
+                          time.sleep(max(30,int(delay)) if delay.isdigit() else 60)
+                  time.sleep(10)
+          print('Collected frames:',len(list(out.glob('*.gz'))))
           PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: required-hsr-frames
+          path: radar-inputs/
+          retention-days: 7
