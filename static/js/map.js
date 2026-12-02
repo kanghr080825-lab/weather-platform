@@ -42,6 +42,8 @@
   // 그래서 바다·경위도 눈금은 한반도 범위보다 넉넉하게(OUTER) 그린다. 주변국 땅은 ne_korea_north.json 에 넓게 들어 있다.
   const OUTER = [W - 14, S - 8, E + 14, N + 8];
   el("rect", {x: px(OUTER[0]), y: py(OUTER[3]), width: px(OUTER[2]) - px(OUTER[0]), height: py(OUTER[1]) - py(OUTER[3]), class: "sea"});
+  // 위성(흑백 적외)은 땅 아래에 깔고, 켜지면 땅 채움을 없애 해안선·경계선만 위에 남긴다(기상청 적외 영상처럼)
+  const satLayer = el("g", {class: "sat-layer"});
   const gridLayer = el("g", {class: "grid-layer"});
   const lonLabels = [], latLabels = [];   // 확대·이동 때 화면 가장자리로 다시 붙인다
   for (let lon = Math.ceil(OUTER[0]); lon <= OUTER[2]; lon++) {
@@ -119,15 +121,16 @@
   function demoLayer(key, box) {
     const o = overlays[key];
     if (!o) return setLayer(key, box, "자료 없음", null);
-    setLayer(key, box, `${o.time} 시연`, imageAt(o.url, o.bbox, ovLayer,
-      {opacity: key === "radar" ? 0.8 : 0.55, class: "hidden"}));
+    setLayer(key, box, `${o.time} ${o.stored ? "저장" : "시연"}`, imageAt(o.url, o.bbox, key === "satellite" ? satLayer : ovLayer,
+      {opacity: key === "radar" ? 0.8 : (o.stored ? 1 : 0.55), class: "hidden"}));
   }
   fetch(URLS.overlays).then(r => r.json()).then(data => {
     const sat = data.satellite, radar = data.radar;   // 위성을 먼저(아래), 레이더를 위에 그린다
     if (sat) {
-      const img = imageAt(sat.url, sat.bbox, ovLayer, {opacity: 0.72, class: "hidden"});
+      // 흑백 적외(차가운 구름일수록 흰색) — 땅 아래(satLayer)에 깐다
+      const img = imageAt(sat.url, sat.bbox, satLayer, {class: "hidden"});
       img.addEventListener("error", () => { $("ovSatTime").textContent = "불러오기 실패"; });
-      setLayer("satellite", ovSat, `${sat.time} 히마와리`, img);
+      setLayer("satellite", ovSat, sat.stored ? `${sat.time} 저장 영상` : `${sat.time} 적외`, img);
       ovSat.parentElement.title = `${sat.source} · ${sat.time} KST`;
     } else demoLayer("satellite", ovSat);
     if (radar) {
@@ -141,6 +144,7 @@
   function syncLayers() {
     if (ovImages.radar) ovImages.radar.classList.toggle("hidden", !ovRadar.checked);
     if (ovImages.satellite) ovImages.satellite.classList.toggle("hidden", !ovSat.checked);
+    svg.classList.toggle("sat-on", !!ovImages.satellite && ovSat.checked);
     if (ovSt) stLayer.classList.toggle("hidden", !ovSt.checked);
     document.querySelectorAll(".map-layers label").forEach(l => l.classList.toggle("on", !!l.querySelector("input:checked")));
   }

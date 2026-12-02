@@ -318,6 +318,22 @@ def _gibs_latest_time():
 
 
 def satellite_layer(bbox):
+    """지도 위성 겹치기: 흑백 적외 영상(imagery/sat_ir.py). 인터넷이 안 되면 저장 영상(지난 영상)."""
+    from django.urls import reverse
+
+    from imagery import sat_ir
+
+    f = sat_ir.latest_frame()
+    if not f:
+        raise ValueError("위성 영상 없음")
+    when = datetime.fromtimestamp(f["ts"], KST)
+    return {"time": when.strftime("%m-%d %H:%M" if f["stored"] else "%H:%M"), "stored": f["stored"],
+            "url": reverse("imagery:sat_frame", args=[f["ts"]]), "bbox": list(sat_ir.BBOX),
+            "source": sat_ir.SOURCE + (" · 저장 영상" if f["stored"] else "")}
+
+
+def _gibs_color_layer(bbox):
+    """(예전) GIBS 색 적외 영상을 그대로 겹치던 방식 — 차가운 구름이 파랑·초록으로 보여 쓰지 않는다."""
     w, s, e, n = bbox
     t = _gibs_latest_time()
     width = 1000

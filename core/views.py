@@ -23,14 +23,20 @@ from .utils import audit, get_profile
 def home(request):
     profile = get_profile(request.user)
     radar = latest_frames(ImageKind.RADAR, count=1, clearance=profile.clearance)
-    sat = latest_frames(ImageKind.SATELLITE, count=1, clearance=profile.clearance)
+    from django.urls import reverse
+
+    from imagery import sat_ir
+
+    stored = sat_ir.stored()   # 인터넷 위성이 안 될 때 겹칠 저장 영상(흑백 적외, 지난 영상)
+    sat = {"url": reverse("imagery:sat_frame", args=[stored[-1]]), "bbox": list(sat_ir.BBOX),
+           "time": sat_ir.label(stored[-1])} if stored else None
     return render(request, "core/home.html", {
         "missions": MissionProfile.objects.all(),
         "warnings": WeatherWarning.objects.filter(active=True),
         "map_bbox": list(settings.PLATFORM["MAP_BBOX"]),
         "tile_url": settings.PLATFORM["MAP_TILE_URL"],
         "radar": radar[-1] if radar else None,
-        "satellite": sat[-1] if sat else None,
+        "satellite": sat,
         "init": {k: request.GET.get(k, "") for k in ("station", "hour", "mission", "overlay", "map")},
         "dash": dashboard.build(request.GET.get("base"), profile, request.GET.get("region", "south")),
         "provinces_url": static("data/kostat_provinces_2013.json"),

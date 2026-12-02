@@ -15,6 +15,7 @@ import math
 import urllib.request
 from datetime import datetime, timedelta
 from datetime import timezone as dt_timezone
+from pathlib import Path
 
 import numpy as np
 from django.conf import settings
@@ -32,6 +33,9 @@ ROWS = int(round((BBOX[3] - BBOX[1]) / RES))
 ECHO, MOD, STRONG = 10.0, 30.0, 40.0      # dBZ 기준: 강수 에코 · 다소 강한 비 · 강한 비/대류
 KST = dt_timezone(timedelta(hours=9))
 VERSION = "v4"
+# 시연 레이더 저장 영상: k00(최신) … k12(2시간 전). save_imagery_samples 로 만든다. 있으면 그리지 않고 바로 보낸다
+DEMO_STORE = Path(settings.BASE_DIR) / "imagery" / "sample_data" / "radar_demo"
+DEMO_FRAMES = 13
 
 # RainViewer 'Universal Blue' 색표 (dBZ → RGBA). https://www.rainviewer.com/files/rainviewer_api_colors_table.csv
 UNIVERSAL_BLUE = {
@@ -113,6 +117,12 @@ def _frame(ts):
     return next((f for f in frames() if f["ts"] == int(ts)), None)
 
 
+def demo_frame(ts):
+    """시연 프레임: 화면을 연 뒤 시간이 흘러 목록에서 빠진 시각도 가장 가까운 시연 프레임으로 맞춘다(빈 화면 방지)."""
+    fl = _demo_frames()
+    return min(fl, key=lambda f: abs(f["ts"] - int(ts)))
+
+
 # ── 메르카토르 타일 → 경위도 격자 ──
 def _lut():
     keys = np.array([int(v, 16) for v in UNIVERSAL_BLUE.values()], dtype=np.int64)
@@ -192,6 +202,17 @@ def _demo_grid(frame, lons, lats):
     return np.where(dbz >= 12, dbz, np.nan).astype(np.float32)
 
 
+def render_demo_png(frame):
+    """시연 프레임을 그린다(강수강도 색표, 투명 바탕)."""
+    from PIL import Image
+
+    from core import demo_severe
+
+    buf = io.BytesIO()
+    Image.fromarray(demo_severe.colorize(_demo_rate(frame)), "RGBA").save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
 def frame_png(frame):
     """화면에 겹칠 PNG (경위도 격자, 투명 바탕, Universal Blue 색). 1시간 캐시."""
     from PIL import Image
@@ -201,11 +222,10 @@ def frame_png(frame):
     if png:
         return png
     if frame.get("demo"):                 # 시연: 기상청 실황 레이더처럼 강수강도(mm/h) 색표로 칠한다
-        from core import demo_severe
-
-        buf = io.BytesIO()
-        Image.fromarray(demo_severe.colorize(_demo_rate(frame)), "RGBA").save(buf, "PNG", optimize=True)
-        png = buf.getvalue()
+        latest = max(f["ts"] for f in _demo_frames())
+        k = min(DEMO_FRAMES - 1, max(0, round((latest - frame["ts"]) / 600)))
+        stored = DEMO_STORE / f"k{k:02d}.png"
+        png = stored.read_bytes() if stored.is_file() else render_demo_png(frame)
         cache.set(key, png, 3600)
         return png
     grid = dbz_grid(frame)
@@ -326,7 +346,8 @@ def report(ts):
         return base
     try:
         fl = frames()
-        idx = next(i for i, f in enumerate(fl) if f["ts"] == int(ts))
+        want = demo_frame(ts)["ts"] if is_demo else int(ts)
+        idx = next(i for i, f in enumerate(fl) if f["ts"] == want)
         now = dbz_grid(fl[idx])
     except Exception as exc:  # noqa: BLE001 — 외부 서비스 실패는 화면에 알린다
         log.warning("radar report: %s", exc)

@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load static %}
+{% block heading %}기상위성{% endblock %}
+{% block sub %}적외(IR) 흑백 영상 · 히마와리-9 AHI Band 13 · {% if live %}최근 1시간 · 10분 간격{% else %}<b class="demo-src">저장 영상(지난 영상)</b>{% endif %}{% endblock %}
+{% block content %}
+{# 흑백 적외 영상(차가울수록 흰색)을 해안선·경계 지도에 깔고, 오른쪽에 위성영상 분석 보고서 (imagery/sat_ir.py, static/js/satlive.js, static/js/satreport.js) #}
+<div class="viewer">
+  <div class="card radar-card">
+    <div class="frame-bar"><button class="btn" id="satPlay" type="button">▶</button>
+      <input type="range" id="satSlider" min="0" max="{{ frames|length|add:'-1' }}" value="{{ frames|length|add:'-1' }}" aria-label="위성 영상 시각">
+      <b id="satTime"></b></div>
+    <div class="sat-box">
+      <svg id="satMap" role="img" aria-label="적외 위성영상 지도"></svg>
+      <div class="sat-title"><b>적외영상</b><span id="satStamp"></span>{% if not live %}<em>저장 영상</em>{% endif %}</div>
+      <div class="sat-scale" aria-label="밝기온도 범례(℃)"><span>-70℃</span><i></i><span>+35℃</span></div>
+    </div>
+    <p class="radar-src">위성: {{ source }}{% if not live %} · <b class="demo-src">인터넷 조회가 안 되어 저장해 둔 지난 영상을 보여 줍니다</b>{% endif %} · 밝기온도를 흑백으로 다시 칠함(차가운 구름일수록 흰색) · 해안선 Natural Earth</p>
+  </div>
+  <div class="card sat-report" id="satReport" data-url="{% url 'imagery:sat_report' %}">
+    <header class="dcard-head"><h3>위성영상 분석 보고서</h3><span class="badge unreviewed">자동 분석 · 예보관 검토 전</span></header>
+    <div id="satReportBody" aria-live="polite"><p class="muted">영상을 분석하고 있습니다…</p></div>
+  </div>
+</div>
+{{ frames|json_script:"satFrames" }}
+{{ bbox|json_script:"satBbox" }}
+{% endblock %}
+{% block scripts %}
+<script>window.SAT_URLS = {provinces: "{{ provinces_url }}", north: "{{ north_url }}", coast: "{{ coast_url }}"};</script>
+<script src="{% static 'js/satreport.js' %}?v=20261202c"></script>
+<script src="{% static 'js/satlive.js' %}?v=20261202b"></script>
+{% endblock %}

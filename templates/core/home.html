@@ -164,7 +164,7 @@
 {{ init|json_script:"mapInit" }}
 <script id="overlays" type="application/json">{
   "radar": {% if radar %}{"url": "{{ radar.image.url }}", "bbox": [{{ radar.west }}, {{ radar.south }}, {{ radar.east }}, {{ radar.north }}], "time": "{{ radar.valid_time|date:'H:i' }}"}{% else %}null{% endif %},
-  "satellite": {% if satellite %}{"url": "{{ satellite.image.url }}", "bbox": [{{ satellite.west }}, {{ satellite.south }}, {{ satellite.east }}, {{ satellite.north }}], "time": "{{ satellite.valid_time|date:'H:i' }}"}{% else %}null{% endif %}
+  "satellite": {% if satellite %}{"url": "{{ satellite.url }}", "bbox": {{ satellite.bbox }}, "time": "{{ satellite.time }}", "stored": true}{% else %}null{% endif %}
 }</script>
 {% endblock %}
 {% block footer_notice %}<footer class="foot">관측·예보 카드의 관측(METAR)·3일 예보(Open-Meteo)와 지도의 위성(NASA GIBS 히마와리)·레이더(RainViewer) 영상은 인터넷 공개 자료입니다. 지도의 날씨·기온·일강수는 Open-Meteo 모델값(관측 아님)이며 인터넷 조회가 안 되면 가상값으로 바뀝니다(지도 오른쪽 아래에 출처 표시). 그 밖의 수치(작전영향 판정, 차트 등)는 합성 시연 데이터입니다. 국방망(폐쇄망)에서는 LIVE_WEATHER=0 으로 인터넷 조회를 끕니다.</footer>{% endblock %}
@@ -172,7 +172,7 @@
 <script src="{% static 'js/weather-alerts.js' %}?v=20261201d" data-url="{% url 'core:weather_alerts' %}" defer></script>
 <script>window.URLS = {provinces: "{{ provinces_url }}", north: "{{ north_url }}", overlays: "{% url 'core:api_overlays' %}", live: "{% url 'core:api_live' %}", map: "{% url 'core:api_map' %}", aoi: "{% url 'core:api_aoi' %}", chat: "{% url 'assistant:chat' %}", station: "{% url 'observations:station' 'CODE' %}"};</script>
 <script src="{% static 'js/wxicons.js' %}?v=20261202a"></script>
-<script src="{% static 'js/map.js' %}?v=20261202g"></script>
+<script src="{% static 'js/map.js' %}?v=20261202i"></script>
 <script src="{% static 'js/viz.js' %}?v=20261201c"></script>
 <script src="{% static 'js/dash.js' %}?v=20261201c"></script>
 <script src="{% static 'js/live.js' %}?v=20261202d"></script>

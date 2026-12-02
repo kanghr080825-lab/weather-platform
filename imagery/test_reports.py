@@ -131,3 +131,64 @@ class RadarDemoTests(TestCase):
         self.assertIn("시연", r["notes"][0])
         png = radar_live.frame_png(fl[-1])
         self.assertEqual(png[:4], b"\x89PNG")
+
+
+class SatelliteIRTests(TestCase):
+    """흑백 적외 위성: 색표 → 밝기온도 → 회색(차가울수록 흰색), 인터넷이 안 되면 저장 영상."""
+    def setUp(self):
+        self.client.force_login(User.objects.create_user("sat", password="x"))
+
+    def test_gray_is_white_for_cold_and_dark_for_warm(self):
+        from imagery import sat_ir
+
+        cmap = ([(140, 140, 140), (0, 255, 0), (255, 26, 0)], [3.0, -40.0, -60.0])
+        img = np.zeros((1, 4, 4), dtype=np.uint8)
+        img[0, 0] = (140, 140, 140, 255)      # 3℃ → 어두운 회색
+        img[0, 1] = (0, 255, 0, 255)          # -40℃ → 밝은 회색
+        img[0, 2] = (255, 26, 0, 255)         # -60℃ → 거의 흰색
+        img[0, 3] = (0, 0, 0, 0)              # 자료 없음 → 투명
+        buf = io.BytesIO()
+        Image.fromarray(img, "RGBA").save(buf, "PNG")
+        t = sat_ir.temperature(buf.getvalue(), cmap, ([], []))
+        la = np.asarray(Image.open(io.BytesIO(sat_ir.gray_png(t))).convert("LA"))
+        g = la[0, :, 0]
+        self.assertLess(g[0], g[1])
+        self.assertLess(g[1], g[2])
+        self.assertGreater(g[2], 230)
+        self.assertEqual(la[0, 3, 1], 0)
+
+    def test_stored_frames_cover_offline(self):
+        from imagery import sat_ir
+
+        stored = sat_ir.stored()
+        self.assertGreaterEqual(len(stored), 6)                 # 저장소에 넣어 둔 지난 영상
+        with override_settings(PLATFORM={**settings.PLATFORM, "LIVE_WEATHER": False}):
+            fl, live = sat_ir.frames()
+            self.assertFalse(live)
+            self.assertEqual([f["ts"] for f in fl], stored[-6:])
+            page = self.client.get(reverse("imagery:satellite"))
+            self.assertContains(page, "저장 영상")
+            png = self.client.get(reverse("imagery:sat_frame", args=[stored[-1]]))
+            self.assertEqual(png.status_code, 200)
+            self.assertEqual(png.content[:4], b"\x89PNG")
+            self.assertEqual(self.client.get(reverse("imagery:sat_frame", args=[123])).status_code, 404)
+
+    def test_live_failure_falls_back_to_stored(self):
+        with patch("imagery.sat_ir.latest_ts", side_effect=OSError("offline")):
+            page = self.client.get(reverse("imagery:satellite"))
+        self.assertContains(page, "저장 영상")
+
+
+class RadarStoredFallbackTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_user("radar2", password="x"))
+
+    def test_offline_radar_uses_stored_demo_frames(self):
+        with patch("imagery.radar_live.frames", side_effect=OSError("offline")):
+            page = self.client.get(reverse("imagery:radar"))
+        self.assertContains(page, "?fb=1")
+        latest = max(f["ts"] for f in RL._demo_frames())
+        old = latest - 6 * 3600                                  # 목록에서 빠진 오래된 시각도 빈 화면이 아니다
+        r = self.client.get(reverse("imagery:radar_frame", args=[old]) + "?fb=1")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.content, (RL.DEMO_STORE / "k12.png").read_bytes())

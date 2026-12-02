@@ -512,6 +512,11 @@ textarea { width: 100%; }
 #map .dmz { fill: none; stroke: #b4544b; stroke-width: 2; stroke-dasharray: 6 4; stroke-linecap: round; }
 #map .prov-label { font-size: calc(13px / var(--z, 1)); font-weight: 700; fill: var(--prov-label); pointer-events: none; }
 #map .prov-label.sm { font-size: calc(10px / var(--z, 1)); }
+/* 위성(흑백 적외)을 켜면 땅 채움을 비워 영상을 보이고, 해안선·경계는 노랑 선으로 (기상청 적외 영상 느낌) */
+#map.sat-on .prov, #map.sat-on .prov:hover { fill: transparent; stroke: #f2d04b; stroke-width: .9; }
+#map.sat-on .land-far { fill: transparent; stroke: #f2d04b; stroke-width: .8; stroke-opacity: .8; }
+#map.sat-on .prov-label { fill: #fff; paint-order: stroke; stroke: rgba(0, 0, 0, .6); stroke-width: 2px; }
+#map.sat-on .grid { stroke: #9fb4c8; opacity: .4; }
 #map .grid-label { font-size: calc(9px / var(--z, 1)); fill: var(--muted); }
 #map .st-label { font-size: 15.8px; font-weight: 700; }  /* 지점 이름: 13.2px → 20% 더 키움 */
 #map .temp-text { font-size: 10px; font-weight: 800; fill: #fff; }
@@ -705,6 +710,22 @@ body { --land: #f6f3ea; --land-hover: #efe9d8; --land-far: #e8e4da; --land-line:
 .kma-scale li i { width: 14px; align-self: stretch; border: 1px solid #555; border-bottom: 0; }
 .kma-scale li:last-child i { border-bottom: 1px solid #555; }
 .kma-scale li span { font-variant-numeric: tabular-nums; line-height: 1; }
+/* 위성(흑백 적외): 기상청 적외 영상처럼 검은 바탕·흰 구름, 해안선은 노랑 실선 */
+.sat-box { position: relative; border-radius: 6px; overflow: hidden; background: #111; }
+#satMap { display: block; width: 100%; height: auto; }
+#satMap .s-bg { fill: #1a1a1a; }
+#satMap .s-coast polyline { fill: none; stroke: #f2d04b; stroke-width: 1; opacity: .9; }
+#satMap .s-prov path { fill: none; stroke: #f2d04b; stroke-width: .5; opacity: .55; }
+#satMap .s-prov .s-dmz { fill: none; stroke: #f2d04b; stroke-width: .9; stroke-dasharray: 4 3; opacity: .8; }
+#satMap .s-grid line { stroke: #9fb4c8; stroke-width: .5; stroke-dasharray: 3 4; opacity: .45; }
+#satMap .s-grid text { font-size: 11px; fill: #c9d4de; }
+.sat-title { position: absolute; left: 0; top: 0; display: flex; gap: 12px; align-items: baseline; padding: 4px 12px;
+  background: rgba(0, 0, 0, .55); color: #fff; font-size: 13px; border-bottom-right-radius: 6px; }
+.sat-title b { font-weight: 800; } .sat-title span { font-variant-numeric: tabular-nums; }
+.sat-title em { font-style: normal; font-size: 11px; font-weight: 800; color: #fbbf24; }
+.sat-scale { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 6px; align-items: center; padding: 3px 8px;
+  border-radius: 4px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 11px; }
+.sat-scale i { display: inline-block; width: 110px; height: 10px; border: 1px solid #777; background: linear-gradient(90deg, #fff, #000); }
 .sr-deep { background: #fde3c4; color: #8a4b00; }
 /* 작전영향 판단 (예정) */
 .planned-box { display: grid; place-items: center; min-height: 220px; border: 2px dashed var(--line); border-radius: 8px;

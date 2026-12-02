@@ -45,7 +45,7 @@
         : "구름이 생기고 사라지는 변화가 커서 이동 방향·속도를 믿을 만하게 잴 수 없습니다.") : "이전 영상을 받지 못해 이동을 계산하지 못했습니다."}</p>
       <h4>4. 작전 참고</h4>
       <ul class="sr-notes">${rep.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>
-      <p class="sr-src">분석 자료: ${esc(rep.source)} (${esc(rep.time_utc)}). 기준: ${esc(rep.thresholds)}. 색을 온도로 바꿔 계산한 자동 분석이며, 화면의 천리안(GK2A) 영상과 같은 시각의 다른 위성 자료입니다.</p>`;
+      <p class="sr-src">분석 자료: ${esc(rep.source)} (${esc(rep.time_utc)}). 기준: ${esc(rep.thresholds)}. ${String(want).startsWith("ts:") ? "화면 영상과 같은 자료의 밝기온도로 계산한 자동 분석입니다." : "색을 온도로 바꿔 계산한 자동 분석이며, 화면의 천리안(GK2A) 영상과 같은 시각의 다른 위성 자료입니다."}</p>`;
     // 예보관 평가 👍/👎 (해석 개선·강화학습 자료)
     if (window.WxFeedback) WxFeedback.mount(body, {kind: "sat_report", ref: `sat:${rep.time_utc}`, summary: rep.summary + "\n" + rep.notes.join("\n")});
   }
@@ -55,7 +55,8 @@
     if (memo.has(id)) { render(memo.get(id)); return; }
     body.classList.add("sr-loading");
     try {
-      const r = await fetch(`${card.dataset.url}?frame=${encodeURIComponent(id)}`);
+      const q = String(id).startsWith("ts:") ? `ts=${String(id).slice(3)}` : `frame=${encodeURIComponent(id)}`;
+      const r = await fetch(`${card.dataset.url}?${q}`);
       const rep = await r.json();
       memo.set(id, rep);
       if (want === id) render(rep);
@@ -73,4 +74,5 @@
   });
   const first = document.querySelector(".frame.on");
   if (first) load(first.dataset.id);
+  else if (window.WX_LAST_FRAME) load(window.WX_LAST_FRAME);
 })();
