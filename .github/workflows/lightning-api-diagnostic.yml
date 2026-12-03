@@ -1,0 +1,45 @@
+name: Lightning API diagnostic
+on:
+  push:
+    branches: [diagnostic/lightning-api-20261203]
+    paths: ['.github/workflows/lightning-api-diagnostic.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      KMA_API_KEY: ${{ secrets.KMA_API_KEY }}
+    steps:
+      - name: Probe lightning API only
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os, urllib.request, urllib.parse, urllib.error, datetime as dt, time, json
+          key=os.environ.get('KMA_API_KEY')
+          if not key: raise SystemExit('Missing API key')
+          kst=dt.timezone(dt.timedelta(hours=9))
+          now=dt.datetime.now(kst).replace(minute=0,second=0,microsecond=0)
+          for label,end in [('historical',dt.datetime(2026,12,2,23,tzinfo=kst)),('current',now)]:
+              for minutes in (5,10,30,60):
+                  begin=end-dt.timedelta(minutes=minutes)
+                  params={'tm1':begin.strftime('%Y%m%d%H%M'),'tm2':end.strftime('%Y%m%d%H%M'),'help':'0','authKey':key}
+                  url='https://apihub.kma.go.kr/api/typ01/url/lgt_kma_nx1.php?'+urllib.parse.urlencode(params)
+                  start=time.monotonic()
+                  result={'case':label,'minutes':minutes,'begin':params['tm1'],'end':params['tm2']}
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'weather-platform-live-test/1.0'}),timeout=45) as r:
+                          raw=r.read(8*1024*1024+1)
+                          result.update(status=r.status,bytes=len(raw),lines=len(raw.splitlines()),credential_echo=key.encode() in raw)
+                  except urllib.error.HTTPError as e:
+                      result.update(status=e.code)
+                  except urllib.error.URLError as e:
+                      result.update(error=type(e.reason).__name__)
+                  except Exception as e:
+                      result.update(error=type(e).__name__)
+                  result['seconds']=round(time.monotonic()-start,2)
+                  print(json.dumps(result),flush=True)
+                  time.sleep(10)
+          PY
