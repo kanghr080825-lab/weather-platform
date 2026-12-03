@@ -1,10 +1,5 @@
 name: ASOS recent seven-day observation trial
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/asos-year-backfill.yml']
-  schedule:
-    - cron: '35 2 * * *'
   workflow_dispatch:
 concurrency:
   group: weather-plan1-operations
