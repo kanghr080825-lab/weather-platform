@@ -1,0 +1,14 @@
+{
+  "question": "Does adding the newly collected national20day HSR/lightning data improve the existing learned six-head lightning ensemble?",
+  "CPTP_included": false,
+  "additional_roles": "Preserve preassigned roles:2023 twelve days added to classifier training;2024 eight days added to validation/calibration. Original2025 training8days and validation2days retained.",
+  "fixed_test_dates": ["2025-08-13", "2025-08-25", "2025-08-26", "2025-08-31"],
+  "architecture": "Clone exact existing estimator hyperparameters and random seeds; same174features, three algorithms per head, equal weights, six cumulative30/60min distance heads. Refit classifiers only on training rows.",
+  "calibration": "Same sigmoid logistic calibration procedure fitted only on expanded validation, followed by same frozen coherence projection algorithm.",
+  "thresholds": "Primary: same original procedure, validation-F1 thresholds fitted only on expanded validation. Also report candidate at old frozen thresholds to separate operating-point changes. No choice based on test.",
+  "comparison": "Unchanged saved existing model versus expanded-data candidate on EXACT SAME original test rows and labels, for all six heads; report TP FP FN TN POD FAR CSI AP Brier and per-day paired changes.",
+  "source_run": 45301734972,
+  "missing_policy": "Never create negative labels from missing sources. Verify gzip SHA256, CRC, byte length, product/grid/header timestamp; require every needed input frame. Exclude rows with any source header creation later than the origin, preserving original temporal policy. Native NULL features pass through the original model architecture's train-fitted imputer.",
+  "preservation": "Only new experiment paths, immutable original model and original datasets. Save new model separately. Do not replace the current model or deploy.",
+  "limits": ["Occurrence-based selected20case dates, not representative national annual performance", "Same previously inspected test4days, not new external validation", "Stations and adjacent hours are correlated", "Expanded validation includes preassigned2024dates while retained training includes2025dates; disjoint groups and all precede test, but not a strict train-before-validation chronological sequence", "Actual delivery latency and historical station relocation remain independently unverified"]
+}
